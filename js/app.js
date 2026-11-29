@@ -81,6 +81,7 @@ const state = {
   pendingDeleteId: null,
   pendingDeleteTimer: null,
   showcase: null,
+  lastNonShowcaseTab: 'studio',
   cutoutEngine: new WebCutoutEngine(),
   cutoutLoadedSrc: false,
   cutoutOriginalImg: null,
@@ -452,7 +453,7 @@ async function requestStreetLocation(targetCard, { forceAsk = false } = {}) {
       '是否开启街区位置记录？\n系统仅精确到城市/街道，绝不记录门牌号、楼栋或精确坐标，以保护宠物安全。'
     );
     state.locationConsent = ok ? 'granted' : 'denied';
-    try { localStorage.setItem('CatchPet_LocationConsent_v1', state.locationConsent); } catch {}
+    try { localStorage.setItem('CatchPet_LocationConsent_v1', state.locationConsent); } catch { }
     if (!ok) {
       targetCard.locationEnabled = false;
       targetCard.locationName = '保密街区';
@@ -480,7 +481,7 @@ async function requestStreetLocation(targetCard, { forceAsk = false } = {}) {
         rawLoc = [data.city, data.region].filter(Boolean).join(' · ');
       }
     }
-  } catch {}
+  } catch { }
   if (!rawLoc) {
     try {
       const res = await fetch('https://get.geojs.io/v1/ip/geo.json');
@@ -488,7 +489,7 @@ async function requestStreetLocation(targetCard, { forceAsk = false } = {}) {
         const data = await res.json();
         rawLoc = [data.city, data.region].filter(Boolean).join(' · ');
       }
-    } catch {}
+    } catch { }
   }
   const safeLoc = sanitizeStreetLocation(rawLoc || targetCard.locationName || '所在街区');
   targetCard.locationName = safeLoc;
@@ -1011,7 +1012,7 @@ async function startCameraStream(forcePrompt = false) {
     }
     state.captureStream = stream;
     dom.captureVideo.srcObject = stream;
-    await dom.captureVideo.play().catch(() => {});
+    await dom.captureVideo.play().catch(() => { });
     dom.captureStandby.hidden = true;
 
     const track = stream.getVideoTracks()[0];
@@ -1052,11 +1053,13 @@ function captureFromVideoOrFallback() {
 // ═══════════════════════ NAVIGATION & PANES ═══════════════════════
 async function switchTab(tabName) {
   state.activeTab = tabName;
+  if (tabName !== 'showcase') state.lastNonShowcaseTab = tabName;
+  const navActiveTab = tabName === 'showcase' ? (state.lastNonShowcaseTab || 'studio') : tabName;
   document.body.classList.toggle('tab-studio', tabName === 'studio');
   document.body.classList.toggle('tab-dex', tabName === 'dex');
 
-  dom.navPills.forEach((btn) => btn.classList.toggle('is-active', btn.dataset.tab === tabName));
-  dom.mobileTabs.forEach((btn) => btn.classList.toggle('is-active', btn.dataset.tab === tabName));
+  dom.navPills.forEach((btn) => btn.classList.toggle('is-active', btn.dataset.tab === navActiveTab));
+  dom.mobileTabs.forEach((btn) => btn.classList.toggle('is-active', btn.dataset.tab === navActiveTab));
   Object.entries(dom.views).forEach(([key, el]) => {
     if (el) el.classList.toggle('is-active', key === tabName);
   });
@@ -1693,10 +1696,25 @@ async function renderDexGrid() {
       state.cards = state.cards.filter((c) => c.id !== card.id);
       showToast(`已从萌宠图鉴移除「${getCardDisplayTitle(card)}」`);
       await renderDexGrid();
-      deleteCardFromCloud(card.id).catch(() => {});
+      deleteCardFromCloud(card.id).catch(() => { });
+    });
+
+    const btn3d = document.createElement('button');
+    btn3d.type = 'button';
+    btn3d.className = 'dex-btn';
+    btn3d.textContent = '3D';
+    btn3d.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      state.lastNonShowcaseTab = 'dex';
+      state.currentCard = deepClone(card);
+      await ensureCutoutLoaded(state.currentCard);
+      syncControlsFromCurrentCard();
+      renderStudioNow();
+      await switchTab('showcase');
     });
 
     actions.appendChild(btnEdit);
+    actions.appendChild(btn3d);
     actions.appendChild(btnDel);
     actions.addEventListener('click', (e) => e.stopPropagation());
 
@@ -1845,7 +1863,7 @@ async function saveCardEditModal() {
   await renderDexGrid();
   showToast(`已保存「${getCardDisplayTitle(target)}」的正背面信息与档案`);
 
-  pushCardToCloud(target, { includeCutout: true }).catch(() => {});
+  pushCardToCloud(target, { includeCutout: true }).catch(() => { });
 }
 
 // ═══════════════════════ CLOUD AUTH & SYNC UI ═══════════════════════
@@ -2098,7 +2116,7 @@ function bindEvents() {
     }
     updateDexBadgeCount();
     showToast(`「${getCardDisplayTitle(saved)}」已存入萌宠图鉴`);
-    pushCardToCloud(saved, { includeCutout: true }).catch(() => {});
+    pushCardToCloud(saved, { includeCutout: true }).catch(() => { });
   });
 
   // 4K Export (Studio & Showcase) -> Exact 63x88mm (3024x4224px)
@@ -2346,6 +2364,9 @@ function bindEvents() {
   });
 
   // 3D Showcase Dock controls
+  $('#btn-showcase-back')?.addEventListener('click', () => {
+    switchTab(state.lastNonShowcaseTab || 'studio');
+  });
   dom.camBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       dom.camBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
@@ -2672,7 +2693,7 @@ function bindEvents() {
     if (state.activeMattingPromise) {
       try {
         await state.activeMattingPromise;
-      } catch {}
+      } catch { }
     }
     const { tightDataUrl } = state.cutoutEngine.buildCompositeResult();
     finalizePhotoIntoStudio(tightDataUrl, dom.chkAutoAi.checked);
@@ -2748,7 +2769,7 @@ function bindEvents() {
     await upsertCard(card);
     renderInspectModalNow();
     await renderDexGrid();
-    pushCardToCloud(card, { includeCutout: false }).catch(() => {});
+    pushCardToCloud(card, { includeCutout: false }).catch(() => { });
   });
   dom.btnInspectDelete?.addEventListener('click', async () => {
     const card = getInspectedCard();
@@ -2759,7 +2780,7 @@ function bindEvents() {
     dom.modalInspect.hidden = true;
     await renderDexGrid();
     showToast(`已移除「${getCardDisplayTitle(card)}」`);
-    deleteCardFromCloud(card.id).catch(() => {});
+    deleteCardFromCloud(card.id).catch(() => { });
   });
   dom.btnInspectFlip?.addEventListener('click', () => {
     state.isInspectFlipped = !state.isInspectFlipped;
@@ -3026,7 +3047,7 @@ function bindEvents() {
     if (!window.confirm('确认注销账号并清除云端同步数据吗？此操作不可撤销（本机未同步的草稿仍保留）。')) return;
     try {
       for (const c of state.cards) {
-        await deleteCardFromCloud(c.id).catch(() => {});
+        await deleteCardFromCloud(c.id).catch(() => { });
       }
       logoutCloudAccount();
       refreshCloudSessionUI();

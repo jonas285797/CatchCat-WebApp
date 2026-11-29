@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>抓宠大作战 · CatchPet 4K 全定制制卡台</title>
-  <meta name="description" content="抓宠大作战 CatchPet Web Studio：上传猫狗小宠照片智能抠图，自由混搭边框、背景与全息箔纹特效，3D 4K 鉴赏并导出 63×88mm 宝可梦标准无边距闪卡，支持云端账号多端同步。">
+  <meta name="description"
+    content="抓宠大作战 CatchPet Web Studio：上传猫狗小宠照片智能抠图，自由混搭边框、背景与全息箔纹特效，3D 4K 鉴赏并导出 63×88mm 宝可梦标准无边距闪卡，支持云端账号多端同步。">
   <meta name="theme-color" content="#14171c">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -20,8 +22,9 @@
     }
   }
   </script>
-  <link rel="stylesheet" href="styles.css?v=20261128d">
+  <link rel="stylesheet" href="styles.css?v=20261129a">
 </head>
+
 <body>
   <div class="app-shell">
     <!-- 顶部仅桌面端保留 4 栏目纯切页导航；全面移除同步账号、设置与制作传图栏 -->
@@ -73,7 +76,10 @@
               </div>
               <div class="capture-hud-right">
                 <button type="button" class="capture-torch-btn" id="btn-toggle-torch" title="开关补光灯" hidden>
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 10-12h-7l0-8Z"/></svg>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1"
+                    aria-hidden="true">
+                    <path d="M13 2 4 14h7l-1 8 10-12h-7l0-8Z" />
+                  </svg>
                 </button>
               </div>
             </div>
@@ -85,7 +91,11 @@
               <span class="reticle-corner reticle-corner--bl"></span>
               <span class="reticle-corner reticle-corner--br"></span>
               <div class="reticle-tip">
-                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="12" cy="12" r="2.2"/></svg>
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"
+                  aria-hidden="true">
+                  <rect x="3" y="5" width="18" height="14" rx="3" />
+                  <circle cx="12" cy="12" r="2.2" />
+                </svg>
                 <span>将萌宠置于框内</span>
               </div>
               <div class="reticle-cross" aria-hidden="true">+</div>
@@ -112,18 +122,29 @@
           <!-- 底部大快门操控坞 -->
           <div class="capture-shutter-dock">
             <button type="button" class="shutter-side-btn" id="btn-capture-album">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5L7 20"/></svg>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+                aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="3" />
+                <circle cx="9" cy="10" r="1.6" />
+                <path d="m21 16-5-5L7 20" />
+              </svg>
               <span>相册制卡</span>
             </button>
 
             <button type="button" class="shutter-main-btn" id="btn-shutter" aria-label="抓拍萌宠">
               <span class="shutter-main-btn__core">
-                <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M9 4 7.17 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.17L15 4H9Zm3 13a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Z"/></svg>
+                <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true">
+                  <path
+                    d="M9 4 7.17 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.17L15 4H9Zm3 13a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Z" />
+                </svg>
               </span>
             </button>
 
             <button type="button" class="shutter-side-btn is-on" id="btn-capture-ai">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/></svg>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+                aria-hidden="true">
+                <path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z" />
+              </svg>
               <span id="capture-ai-label">云端识宠</span>
             </button>
           </div>
@@ -140,15 +161,33 @@
           </div>
           <div class="studio-ios-bar__actions">
             <label class="studio-mini-pill" for="photo-file-input" id="btn-studio-upload">
-              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="m21 16-5-5L7 20"/></svg>
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1"
+                aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="3" />
+                <circle cx="9" cy="10" r="1.5" />
+                <path d="m21 16-5-5L7 20" />
+              </svg>
               <span>传图</span>
             </label>
             <button type="button" class="studio-mini-pill" id="btn-toggle-sources">
-              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg>
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1"
+                aria-hidden="true">
+                <path d="m12 2 9 5-9 5-9-5 9-5Z" />
+                <path d="m3 12 9 5 9-5" />
+                <path d="m3 17 9 5 9-5" />
+              </svg>
               <span>素材</span>
             </button>
             <button type="button" class="studio-mini-dice" id="btn-randomize-ios" title="随机灵感" aria-label="随机搭配">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/></svg>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"
+                aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="4" />
+                <circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" />
+                <circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" />
+                <circle cx="12" cy="12" r="1.2" fill="currentColor" />
+                <circle cx="8.5" cy="15.5" r="1.2" fill="currentColor" />
+                <circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" />
+              </svg>
             </button>
           </div>
         </div>
@@ -162,7 +201,15 @@
                 <span class="stage-hint" id="studio-interaction-hint">滑过/按住卡面可 3D 摆动 · 双击翻背</span>
               </div>
               <button type="button" class="btn-icon-round" id="btn-randomize" title="随机搭配一套稀有卡面">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/></svg>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
+                  aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="4" />
+                  <circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" />
+                  <circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" />
+                  <circle cx="12" cy="12" r="1.2" fill="currentColor" />
+                  <circle cx="8.5" cy="15.5" r="1.2" fill="currentColor" />
+                  <circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" />
+                </svg>
                 <span>灵感</span>
               </button>
             </div>
@@ -185,20 +232,32 @@
                 </div>
               </div>
 
-              <!-- 舞台核心动作舱（3D 展厅暂隐藏保留代码，展示存入图鉴 & 4K 保存） -->
+              <!-- 舞台核心动作舱（3D 展厅 · 存入图鉴 · 4K 保存） -->
               <div class="stage-actions">
-                <button type="button" class="btn-accent-3d" id="btn-enter-3d" hidden>
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5Z"/><path d="M12 22V12M21 7l-9 5M3 7l9 5"/></svg>
+                <button type="button" class="btn-accent-3d" id="btn-enter-3d">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1"
+                    aria-hidden="true">
+                    <path d="M12 2 3 7v10l9 5 9-5V7l-9-5Z" />
+                    <path d="M12 22V12M21 7l-9 5M3 7l9 5" />
+                  </svg>
                   <span class="desk-only">3D 展厅</span>
                   <span class="mob-only">3D · 4K<br>展厅鉴赏</span>
                 </button>
                 <button type="button" class="btn-jade" id="btn-save-card">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"
+                    aria-hidden="true">
+                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z" />
+                    <path d="M17 21v-8H7v8M7 3v5h8" />
+                  </svg>
                   <span class="desk-only">存卡册</span>
                   <span class="mob-only">存入图鉴</span>
                 </button>
                 <button type="button" class="btn-outline" id="btn-export-4k">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1"
+                    aria-hidden="true">
+                    <path d="M12 3v12m0 0 4-4m-4 4-4-4" />
+                    <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+                  </svg>
                   <span class="desk-only">4K PNG</span>
                   <span class="mob-only">4K 存相册</span>
                 </button>
@@ -229,23 +288,41 @@
           <div class="controls-column">
             <div class="axis-tabs" role="tablist" aria-label="卡片定制维度">
               <button type="button" class="axis-tab is-active" data-axis="border">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><rect x="8" y="8" width="8" height="8" rx="1.5"/></svg>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"
+                  aria-hidden="true">
+                  <rect x="4" y="4" width="16" height="16" rx="3" />
+                  <rect x="8" y="8" width="8" height="8" rx="1.5" />
+                </svg>
                 <span>边框</span>
               </button>
               <button type="button" class="axis-tab" data-axis="background">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5-8 8"/></svg>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"
+                  aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="16" rx="2.5" />
+                  <circle cx="8.5" cy="9.5" r="1.5" />
+                  <path d="m21 16-5-5-8 8" />
+                </svg>
                 <span>背景</span>
               </button>
               <button type="button" class="axis-tab" data-axis="fx">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/></svg>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"
+                  aria-hidden="true">
+                  <path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z" />
+                </svg>
                 <span>特效</span>
               </button>
               <button type="button" class="axis-tab" data-axis="badge">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 18 2-10 4.5 4L12 5l2.5 7L19 8l2 10H3Z"/></svg>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"
+                  aria-hidden="true">
+                  <path d="m3 18 2-10 4.5 4L12 5l2.5 7L19 8l2 10H3Z" />
+                </svg>
                 <span>图标·文</span>
               </button>
               <button type="button" class="axis-tab" data-axis="framing">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"
+                  aria-hidden="true">
+                  <path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" />
+                </svg>
                 <span>宠位</span>
               </button>
             </div>
@@ -457,6 +534,7 @@
       <section class="view" id="view-showcase" aria-label="高级 3D 4K 展厅">
         <div class="showcase-stage">
           <div class="showcase-hud-top">
+            <button type="button" class="btn-chip" id="btn-showcase-back" aria-label="返回">‹ 返回</button>
             <div class="showcase-title">
               <strong id="showcase-card-title">大橘 ex</strong>
               <span class="badge-4k">3D PBR · 4K TEXTURE</span>
@@ -523,12 +601,12 @@
               <svg class="dex-ring-svg" viewBox="0 0 76 76" aria-hidden="true">
                 <defs>
                   <linearGradient id="dex-ring-grad" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stop-color="#ffb81a"/>
-                    <stop offset="100%" stop-color="#ff6b59"/>
+                    <stop offset="0%" stop-color="#ffb81a" />
+                    <stop offset="100%" stop-color="#ff6b59" />
                   </linearGradient>
                 </defs>
-                <circle class="dex-ring-track" cx="38" cy="38" r="32"/>
-                <circle class="dex-ring-arc" id="dex-ring-arc" cx="38" cy="38" r="32" stroke="url(#dex-ring-grad)"/>
+                <circle class="dex-ring-track" cx="38" cy="38" r="32" />
+                <circle class="dex-ring-arc" id="dex-ring-arc" cx="38" cy="38" r="32" stroke="url(#dex-ring-grad)" />
               </svg>
               <div class="dex-ring-center">
                 <strong id="dex-dash-count">0</strong>
@@ -613,7 +691,8 @@
                 <span class="dex-rarity-chip is-epic">★★★ 史诗 <em>ex</em></span>
                 <span class="dex-rarity-chip is-crown">👑 皇冠传说 <em>ex</em></span>
               </div>
-              <p class="dex-overview-desc" id="dex-overview-desc">覆盖猫猫(21)、狗狗(31)、鹦鹉(4)、豚鼠(4)与其他萌宠(4)，每个品种均具备专属特性与招式档案。</p>
+              <p class="dex-overview-desc" id="dex-overview-desc">覆盖猫猫(21)、狗狗(31)、鹦鹉(4)、豚鼠(4)与其他萌宠(4)，每个品种均具备专属特性与招式档案。
+              </p>
             </div>
             <div class="dex-subfilter-bar dex-catalog-scope-bar" id="dex-catalog-scope-bar"></div>
             <div class="dex-subfilter-bar dex-catalog-energy-bar" id="dex-catalog-energy-bar"></div>
@@ -718,19 +797,38 @@
     <!-- 底部原生态浮动 TabBar（与 iOS 端 1:1 对齐 4 个核心入口） -->
     <nav class="mobile-tabbar" aria-label="底部主导航">
       <button type="button" class="m-tab is-active" data-tab="capture">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M4 16v2a2 2 0 0 0 2 2h2M16 20h2a2 2 0 0 0 2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+          aria-hidden="true">
+          <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M4 16v2a2 2 0 0 0 2 2h2M16 20h2a2 2 0 0 0 2-2v-2" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
         <span>抓拍萌宠</span>
       </button>
       <button type="button" class="m-tab" data-tab="studio">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 19 10-10"/><path d="M15 4v3M13.5 5.5h3"/><path d="M9 4v2M8 5h2"/><path d="M19 9v2M18 10h2"/></svg>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m5 19 10-10" />
+          <path d="M15 4v3M13.5 5.5h3" />
+          <path d="M9 4v2M8 5h2" />
+          <path d="M19 9v2M18 10h2" />
+        </svg>
         <span>卡片定制</span>
       </button>
       <button type="button" class="m-tab" data-tab="dex">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v18H6.5A1.5 1.5 0 0 1 5 19.5v-15Z"/><path d="M8 3v18"/><path d="M11 8h5M11 12h4"/></svg>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+          aria-hidden="true">
+          <path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v18H6.5A1.5 1.5 0 0 1 5 19.5v-15Z" />
+          <path d="M8 3v18" />
+          <path d="M11 8h5M11 12h4" />
+        </svg>
         <span>萌宠图鉴</span>
       </button>
       <button type="button" class="m-tab" data-tab="profile">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.8 3.6-6 8-6s8 2.2 8 6"/></svg>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+          aria-hidden="true">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 20c0-3.8 3.6-6 8-6s8 2.2 8 6" />
+        </svg>
         <span>喵星档案</span>
       </button>
     </nav>
@@ -840,7 +938,9 @@
     <div class="inspect-shell" role="dialog" aria-modal="true" aria-labelledby="inspect-card-title">
       <div class="inspect-topbar">
         <button type="button" class="inspect-circle-btn" id="btn-inspect-close" aria-label="收起详览">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
         </button>
 
         <div class="inspect-title-box">
@@ -849,15 +949,29 @@
         </div>
 
         <div class="inspect-icon-group">
-          <button type="button" class="inspect-circle-btn inspect-circle-btn--cyan" id="btn-inspect-3d" title="进入 3D 亚克力展厅" aria-label="3D 展厅" hidden>
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5Z"/><path d="M12 22V12M21 7l-9 5M3 7l9 5"/></svg>
+          <button type="button" class="inspect-circle-btn inspect-circle-btn--cyan" id="btn-inspect-3d"
+            title="进入 3D 亚克力展厅" aria-label="3D 展厅">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2 3 7v10l9 5 9-5V7l-9-5Z" />
+              <path d="M12 22V12M21 7l-9 5M3 7l9 5" />
+            </svg>
           </button>
-          <button type="button" class="inspect-circle-btn inspect-circle-btn--amber" id="btn-inspect-edit" title="编辑正背面信息与档案" aria-label="编辑">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          <button type="button" class="inspect-circle-btn inspect-circle-btn--amber" id="btn-inspect-edit"
+            title="编辑正背面信息与档案" aria-label="编辑">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" />
+            </svg>
           </button>
-          <button type="button" class="inspect-circle-btn inspect-circle-btn--coral" id="btn-inspect-fav" title="收藏" aria-label="收藏">♥</button>
-          <button type="button" class="inspect-circle-btn inspect-circle-btn--danger" id="btn-inspect-delete" title="删除卡片" aria-label="删除">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg>
+          <button type="button" class="inspect-circle-btn inspect-circle-btn--coral" id="btn-inspect-fav" title="收藏"
+            aria-label="收藏">♥</button>
+          <button type="button" class="inspect-circle-btn inspect-circle-btn--danger" id="btn-inspect-delete"
+            title="删除卡片" aria-label="删除">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 6h18" />
+              <path d="M8 6V4h8v2" />
+              <path d="M6 6l1 14h10l1-14" />
+            </svg>
           </button>
         </div>
       </div>
@@ -906,7 +1020,8 @@
       <div class="inspect-bottom-bar">
         <button type="button" class="inspect-action-btn" id="btn-inspect-flip">↻ 看背面</button>
         <button type="button" class="inspect-action-btn" id="btn-inspect-archive">📋 档案编辑</button>
-        <button type="button" class="inspect-action-btn inspect-action-btn--export" id="btn-inspect-export">⬆ 导出 63×88mm 4K</button>
+        <button type="button" class="inspect-action-btn inspect-action-btn--export" id="btn-inspect-export">⬆ 导出 63×88mm
+          4K</button>
       </div>
     </div>
   </div>
@@ -930,7 +1045,8 @@
           </div>
           <div>
             <label for="edit-card-suffix">稀有后缀</label>
-            <select id="edit-card-suffix" style="width:100%; min-height:38px; border-radius:10px; background:var(--surface-2); color:var(--ink-1); border:1px solid var(--border); padding:0 10px;">
+            <select id="edit-card-suffix"
+              style="width:100%; min-height:38px; border-radius:10px; background:var(--surface-2); color:var(--ink-1); border:1px solid var(--border); padding:0 10px;">
               <option value="">标准版</option>
               <option value="ex">ex</option>
               <option value="VSTAR">VSTAR</option>
@@ -995,14 +1111,16 @@
         <div class="field-row edit-back-grid">
           <div>
             <label for="edit-back-style">卡背设计风格</label>
-            <select id="edit-back-style" style="width:100%; min-height:38px; border-radius:10px; background:var(--surface-2); color:var(--ink-1); border:1px solid var(--border); padding:0 10px;">
+            <select id="edit-back-style"
+              style="width:100%; min-height:38px; border-radius:10px; background:var(--surface-2); color:var(--ink-1); border:1px solid var(--border); padding:0 10px;">
               <option value="fullArtPet">全幅放大萌宠（新）</option>
               <option value="collectorOrb">抓宠球经典徽章</option>
             </select>
           </div>
           <div>
             <label for="edit-back-orientation">卡背方向排版</label>
-            <select id="edit-back-orientation" style="width:100%; min-height:38px; border-radius:10px; background:var(--surface-2); color:var(--ink-1); border:1px solid var(--border); padding:0 10px;">
+            <select id="edit-back-orientation"
+              style="width:100%; min-height:38px; border-radius:10px; background:var(--surface-2); color:var(--ink-1); border:1px solid var(--border); padding:0 10px;">
               <option value="auto">智能识别（猫立/狗横）</option>
               <option value="portrait">立式竖版</option>
               <option value="landscape">横版大画幅</option>
@@ -1054,7 +1172,10 @@
         </div>
         <label class="ai-checkbox" style="margin-top:8px; align-items:flex-start;">
           <input type="checkbox" id="chk-auth-agree">
-          <span style="font-size:11.5px; line-height:1.45;">我已阅读并同意 <button type="button" class="legal-inline-link" data-legal-tab="privacy">《隐私政策》</button><button type="button" class="legal-inline-link" data-legal-tab="terms">《用户协议》</button><button type="button" class="legal-inline-link" data-legal-tab="collection">《收集清单》</button></span>
+          <span style="font-size:11.5px; line-height:1.45;">我已阅读并同意 <button type="button" class="legal-inline-link"
+              data-legal-tab="privacy">《隐私政策》</button><button type="button" class="legal-inline-link"
+              data-legal-tab="terms">《用户协议》</button><button type="button" class="legal-inline-link"
+              data-legal-tab="collection">《收集清单》</button></span>
         </label>
         <p id="auth-error-msg" style="color:#ff7e8b; font-size:12px; margin:6px 0 0;" hidden></p>
         <div class="modal-foot" style="padding-top:12px; margin-top:8px;">
@@ -1063,16 +1184,20 @@
       </div>
 
       <div id="auth-signedin-panel" class="form-block" style="padding:12px 0;" hidden>
-        <div style="padding:14px; border-radius:14px; background:rgba(35,209,154,0.08); border:1px solid rgba(35,209,154,0.3); margin-bottom:12px;">
+        <div
+          style="padding:14px; border-radius:14px; background:rgba(35,209,154,0.08); border:1px solid rgba(35,209,154,0.3); margin-bottom:12px;">
           <strong id="auth-profile-name" style="display:block; font-size:15px; color:#ffffff;">—</strong>
-          <span id="auth-profile-meta" style="display:block; font-size:12px; color:rgba(214,224,242,0.75); margin-top:4px;">已连接云端图鉴库</span>
+          <span id="auth-profile-meta"
+            style="display:block; font-size:12px; color:rgba(214,224,242,0.75); margin-top:4px;">已连接云端图鉴库</span>
         </div>
         <div class="modal-foot" style="flex-wrap:wrap; gap:8px;">
           <button type="button" class="btn-outline" id="btn-auth-logout">退出登录</button>
           <button type="button" class="btn-jade" id="btn-auth-sync-now">立即双向同步</button>
         </div>
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.1);">
-          <button type="button" class="legal-inline-link" id="btn-auth-open-legal" data-legal-tab="privacy">合规与隐私公示中心</button>
+        <div
+          style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.1);">
+          <button type="button" class="legal-inline-link" id="btn-auth-open-legal"
+            data-legal-tab="privacy">合规与隐私公示中心</button>
           <button type="button" class="legal-danger-link" id="btn-auth-delete-account">注销账号并清除云端数据</button>
         </div>
       </div>
@@ -1135,7 +1260,7 @@
   <!-- 全局轻提示 -->
   <div class="toast" id="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="js/app.js?v=20261128d"></script>
+  <script type="module" src="js/app.js?v=20261129a"></script>
 </body>
-</html>
 
+</html>
