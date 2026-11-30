@@ -15,7 +15,7 @@ import {
   resolveSmartBackgroundForPet,
   sanitizeStreetLocation,
   formatCardGeneratedTime
-} from './presets.js?v=20261130d';
+} from './presets.js?v=20261130e';
 import { drawQRToCanvas } from './qr.js?v=20261128b';
 import { analyzeCutoutMoodMetrics } from './ai.js?v=20261130c';
 
@@ -1712,20 +1712,25 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
   const isClassic = layout === 'classicFrame';
   const frameShape = resolveEffectiveFrameShape(card, cutoutImg);
   const breakoutCfg = resolveBreakoutConfig(card);
-  const panelStyle = resolveEffectivePanelStyle(card, isFullArt);
+  const bgId = resolveEffectiveBgId(card, cutoutImg);
+  const bgPreset = BACKGROUND_PRESETS.find((b) => b.id === bgId) || BACKGROUND_PRESETS[1];
+  // 默认整卡满铺所选背景（让 20 套背景可以改整张卡底），用户也可一键切回「仅画窗内（属性底色）」
+  const bgScope = isFullArt ? 'fullCard' : (card.cardBgScope === 'windowOnly' ? 'windowOnly' : 'fullCard');
+  const useFullCardBg = bgScope === 'fullCard';
+  const effectiveDarkBody = isFullArt ? true : (useFullCardBg ? !bgPreset.bright : !energy.bright);
+  const panelStyle = resolveEffectivePanelStyle(card, effectiveDarkBody);
 
   const borderId = resolveEffectiveBorderId(card);
   const border = BORDER_PRESETS.find((b) => b.id === borderId) || BORDER_PRESETS[1];
-  const bgId = resolveEffectiveBgId(card, cutoutImg);
   const fxId = resolveEffectiveFXId(card, cutoutImg);
   const badgeId = resolveEffectiveBadgeId(card);
   const foilIntensity = card.foilIntensity ?? 0.85;
   const rimTint = getRimTintForCard(bgId, energy);
 
-  // 顶部标题文字色（始终随卡面明暗保持高对比）
-  const headerLightText = isFullArt ? true : !energy.bright;
-  const headerInk = isFullArt ? '#ffffff' : energy.ink;
-  const headerSubInk = headerLightText ? 'rgba(240, 246, 255, 0.86)' : 'rgba(20, 24, 30, 0.74)';
+  // 顶部标题文字色（始终随整张卡底背景明暗保持高对比）
+  const headerLightText = effectiveDarkBody;
+  const headerInk = headerLightText ? '#ffffff' : '#14171c';
+  const headerSubInk = headerLightText ? 'rgba(240, 246, 255, 0.86)' : 'rgba(20, 24, 30, 0.76)';
 
   // 下半区自由搭配面板主题（支持 7 套独立风格）
   const panelTheme = (() => {
@@ -1868,22 +1873,38 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
 
   // 2. Inner card plate
   const plate = { x: 10, y: 10, w: W - 20, h: H - 20, r: 13.5 };
+  // 半面破框画窗略收窄变紧凑，让 1.5x+ 的巨幅主体四面破框冲击力瞬间拉满！
   const artRect = isFullArt
     ? { x: plate.x, y: plate.y, w: plate.w, h: plate.h }
-    : (isClassic ? { x: 20, y: 49, w: 286, h: 184 } : { x: 22, y: 53, w: 282, h: 174 });
+    : (isClassic ? { x: 20, y: 49, w: 286, h: 184 } : { x: 26, y: 54, w: 274, h: 162 });
 
   ctx.save();
   roundPath(ctx, plate.x, plate.y, plate.w, plate.h, plate.r);
   ctx.clip();
 
-  if (isFullArt) {
-    // ── 全幅满画版：整卡满铺背景 + 全息箔纹 + 底层波导 ──
+  if (isFullArt || useFullCardBg) {
+    // ── 整卡满铺所选背景（20 套背景自由换整张卡底！）+ 全息箔纹 ──
     drawBackgroundStage(ctx, bgId, plate, energy, { radius: plate.r, isBack: true });
     const adaptive = resolveAdaptiveFX(card);
-    drawFXOverlay(ctx, fxId, adaptive.zone, foilIntensity * 0.88, plate, energy);
-    drawFoilMicroTexture(ctx, plate, foilIntensity * 1.05);
+    drawFXOverlay(ctx, fxId, adaptive.zone, foilIntensity * (isFullArt ? 0.88 : 0.62), plate, energy);
+    drawFoilMicroTexture(ctx, plate, foilIntensity * (isFullArt ? 1.05 : 0.78));
+    if (!isFullArt) {
+      // 给卡底叠加轻微柔和暗角与质感层，让内部金属画窗更有立体浮雕层次
+      const bodyShade = ctx.createLinearGradient(0, plate.y, 0, plate.y + plate.h);
+      bodyShade.addColorStop(0, bgPreset.bright ? 'rgba(255,255,255,0.16)' : 'rgba(4,8,20,0.28)');
+      bodyShade.addColorStop(0.55, 'rgba(0,0,0,0.08)');
+      bodyShade.addColorStop(1, bgPreset.bright ? 'rgba(255,255,255,0.10)' : 'rgba(4,8,20,0.38)');
+      ctx.fillStyle = bodyShade;
+      ctx.fillRect(plate.x, plate.y, plate.w, plate.h);
+    }
+    if (border.innerGold) {
+      roundPath(ctx, plate.x + 2.5, plate.y + 2.5, plate.w - 5, plate.h - 5, plate.r - 2);
+      ctx.strokeStyle = 'rgba(232, 190, 74, 0.72)';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+    }
   } else {
-    // ── 经典有框 / 半面破框：能量卡底 + 复古星爆放射箔 ──
+    // ── 仅画窗内模式：传统能量属性卡底 + 复古星爆放射箔 ──
     ctx.fillStyle = makeLinearGrad(ctx, plate.x, plate.y, plate.x + plate.w * 0.4, plate.y + plate.h, energy.base);
     ctx.fillRect(plate.x, plate.y, plate.w, plate.h);
 
@@ -1912,7 +1933,6 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
   if (hasFrontCutout) {
     const iw = sharpCutout.naturalWidth || sharpCutout.width;
     const ih = sharpCutout.naturalHeight || sharpCutout.height;
-    const aspect = iw / Math.max(1, ih);
     const userScale = Math.max(0.55, Math.min(2.1, Number(card.subjectScale || 1)));
     let baseW, baseH, dx, dy;
 
@@ -1931,7 +1951,7 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
       subjectBox = { x: dx, y: dy, w: drawW, h: drawH };
     } else if (isClassic) {
       // 经典有框版：舒适收纳于画框内部
-      const fit = Math.min((artRect.w * 0.90) / iw, (artRect.h * 0.92) / ih);
+      const fit = Math.min((artRect.w * 0.88) / iw, (artRect.h * 0.90) / ih);
       const drawW = iw * fit * userScale;
       const drawH = ih * fit * userScale;
       const ox = Number(card.subjectOffsetX || 0) * artRect.w;
@@ -1940,15 +1960,23 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
       dy = artRect.y + artRect.h - drawH - 2 + oy;
       subjectBox = { x: dx, y: dy, w: drawW, h: drawH };
     } else {
-      // 半面破框 ex 版：按用户选择的破框幅度（轻/标准/巨幅）明显跃出画窗上下沿！
-      const bScale = breakoutCfg.scale || 1.22;
-      const bPopY = breakoutCfg.popY || 11;
+      // 半面破框 ex 版：较经典有框放大 1.32× ~ 1.82×（默认标准破框 1.56×），突破画窗上下左右四边！
+      const bScale = breakoutCfg.scale || 1.56;
+      const bPopY = breakoutCfg.popY || 28;
       const fit = Math.min((artRect.w * 0.96) / iw, (artRect.h * 0.98) / ih);
-      baseW = Math.min(plate.w * 0.98, iw * fit * bScale);
-      baseH = baseW / aspect;
-      if (baseH > artRect.h * (bScale + 0.14)) {
-        baseH = artRect.h * (bScale + 0.14);
-        baseW = baseH * aspect;
+      baseW = iw * fit * bScale;
+      baseH = ih * fit * bScale;
+      const maxBreakW = plate.w * 1.24;
+      const maxBreakH = plate.h * 0.72;
+      if (baseW > maxBreakW) {
+        const k = maxBreakW / baseW;
+        baseW *= k;
+        baseH *= k;
+      }
+      if (baseH > maxBreakH) {
+        const k = maxBreakH / baseH;
+        baseW *= k;
+        baseH *= k;
       }
       const drawW = baseW * userScale;
       const drawH = baseH * userScale;
@@ -1964,7 +1992,7 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
   if (!isFullArt) {
     // Metallic bezel following the chosen frame shape
     ctx.save();
-    traceFrameShapePath(ctx, artRect, frameShape, 2.8);
+    traceFrameShapePath(ctx, artRect, frameShape, 3.0);
     ctx.fillStyle = makeLinearGrad(ctx, artRect.x, artRect.y, artRect.x + artRect.w, artRect.y + artRect.h, border.grad);
     ctx.fill();
     ctx.restore();
@@ -1994,10 +2022,31 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
     // Highlight inner rim stroke along the chosen frame shape
     ctx.save();
     traceFrameShapePath(ctx, artRect, frameShape, 0);
-    ctx.strokeStyle = border.innerGold ? 'rgba(255, 224, 120, 0.78)' : 'rgba(255,255,255,0.58)';
-    ctx.lineWidth = 1.35;
+    ctx.strokeStyle = border.innerGold ? 'rgba(255, 224, 120, 0.82)' : 'rgba(255,255,255,0.68)';
+    ctx.lineWidth = 1.5;
     ctx.stroke();
     ctx.restore();
+
+    // Half-Breakout ex: draw giant 1.5× hero pet + foreground VFX RIGHT OVER the frame bezel,
+    // BEFORE header & lower text panel so name/HP/skills remain 100% razor-sharp on top!
+    if (!isClassic) {
+      if (hasFrontCutout) {
+        drawRimLitSubject(ctx, sharpCutout, subjectBox.x, subjectBox.y, subjectBox.w, subjectBox.h, rimTint, {
+          softBottomFade: true,
+          rimStrength: 0.82,
+          clipRect: plate
+        });
+        drawForegroundSubjectFX(ctx, fxId, plate, subjectBox, metrics, energy, foilIntensity, layout);
+      } else {
+        ctx.save();
+        drawBadgeVector(ctx, 'paw', artRect.x + artRect.w * 0.5, artRect.y + artRect.h * 0.45, 36, 'rgba(255,255,255,0.62)');
+        ctx.restore();
+      }
+    } else if (!hasFrontCutout) {
+      ctx.save();
+      drawBadgeVector(ctx, 'paw', artRect.x + artRect.w * 0.5, artRect.y + artRect.h * 0.45, 36, 'rgba(255,255,255,0.62)');
+      ctx.restore();
+    }
   } else {
     // Full-Art: back aura behind pet -> giant rim-lit pet -> optional readability veil
     drawBackActionAura(ctx, fxId, plate, subjectBox, energy, foilIntensity);
@@ -2348,35 +2397,9 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
   ctx.font = `600 6.2px ${MONO_STACK}`;
   ctx.fillText('©2026 CatchPet · 抓宠大作战', W - 22, 435);
 
-  // 10. Hero Subject Layer (Half-Breakout ex Pop-out) + Foreground Anatomy-Anchored VFX Sandwich!
-  if (!isClassic) {
-    if (!isFullArt) {
-      if (hasFrontCutout) {
-        drawRimLitSubject(ctx, sharpCutout, subjectBox.x, subjectBox.y, subjectBox.w, subjectBox.h, rimTint, {
-          softBottomFade: true,
-          rimStrength: 0.78,
-          clipRect: plate
-        });
-      } else {
-        ctx.save();
-        ctx.fillStyle = 'rgba(255,255,255,0.28)';
-        drawBadgeVector(ctx, 'paw', artRect.x + artRect.w * 0.5, artRect.y + artRect.h * 0.45, 36, 'rgba(255,255,255,0.62)');
-        ctx.fillStyle = 'rgba(255,255,255,0.78)';
-        ctx.font = `700 9px ${FONT_STACK}`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(card.breedName || '等待同步萌宠抠图', artRect.x + artRect.w * 0.5, artRect.y + artRect.h * 0.68);
-        ctx.restore();
-      }
-    }
-    // Foreground VFX layer: claw slashes on paws, eye glint flares, wrapping aura ribbons, confetti!
-    if (hasFrontCutout) {
-      drawForegroundSubjectFX(ctx, fxId, plate, subjectBox, metrics, energy, foilIntensity, layout);
-    }
-  } else if (!hasFrontCutout) {
-    ctx.save();
-    drawBadgeVector(ctx, 'paw', artRect.x + artRect.w * 0.5, artRect.y + artRect.h * 0.45, 36, 'rgba(255,255,255,0.62)');
-    ctx.restore();
+  // 10. Full-Art Foreground VFX Sandwich (Half-Breakout pet & VFX already rendered cleanly over bezel under text!)
+  if (isFullArt && hasFrontCutout) {
+    drawForegroundSubjectFX(ctx, fxId, plate, subjectBox, metrics, energy, foilIntensity, layout);
   }
 
   ctx.restore();

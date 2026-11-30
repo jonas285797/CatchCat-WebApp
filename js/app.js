@@ -24,7 +24,7 @@ import {
   resolveCardSpecies,
   sanitizeStreetLocation,
   formatCardGeneratedTime
-} from './presets.js?v=20261130d';
+} from './presets.js?v=20261130e';
 import {
   loadImageCached,
   getEnergyConfig,
@@ -39,8 +39,8 @@ import {
   renderCardFrontToCanvas,
   renderCardBackToCanvas,
   exportCard4KBlob
-} from './cardRenderer.js?v=20261130d';
-import { PRINT_CRAFT_PRESETS, exportPrintPackageZip } from './printPackage.js?v=20261130d';
+} from './cardRenderer.js?v=20261130e';
+import { PRINT_CRAFT_PRESETS, exportPrintPackageZip } from './printPackage.js?v=20261130e';
 import { WebCutoutEngine, preloadNeuralMatting } from './cutout.js?v=20261130d';
 import { getAISettings, saveAISettings, analyzePetSmart, analyzeCutoutMoodMetrics } from './ai.js?v=20261130c';
 import { LEGAL_TABS, LEGAL_DOCUMENTS } from './legal.js?v=20261128c';
@@ -222,6 +222,9 @@ const dom = {
   panelStyleLabel: $('#panel-style-current-label'),
   borderGrid: $('#border-grid'),
   borderLabel: $('#border-current-label'),
+  bgScopeBlock: $('#bg-scope-block'),
+  bgScopeBtns: $$('#card-bg-scope-segment button[data-bg-scope]'),
+  bgScopeLabel: $('#bg-scope-current-label'),
   bgGrid: $('#background-grid'),
   bgLabel: $('#bg-current-label'),
   petMoodBtns: $$('#pet-mood-segment button[data-mood]'),
@@ -671,6 +674,16 @@ function syncControlsFromCurrentCard() {
   const activeBorder = BORDER_PRESETS.find((b) => b.id === borderId) || BORDER_PRESETS[0];
   dom.borderLabel.textContent = `${isBack ? '背面 · ' : ''}${activeBorder.name}`;
 
+  // Front background scope (fullCard vs windowOnly)
+  const bgScopeVal = card.cardBgScope === 'windowOnly' ? 'windowOnly' : 'fullCard';
+  if (dom.bgScopeBlock) dom.bgScopeBlock.hidden = isBack || resolvedLayoutId === 'fullArt';
+  dom.bgScopeBtns?.forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.bgScope === bgScopeVal);
+  });
+  if (dom.bgScopeLabel) {
+    dom.bgScopeLabel.textContent = bgScopeVal === 'windowOnly' ? '仅画窗内' : '整卡满铺';
+  }
+
   // Background swatches & smart mood alignment (independent per face)
   const bgId = isBack ? (card.backBackgroundStyle || 'auto') : (card.backgroundStyle || 'auto');
   $$('.swatch-card', dom.bgGrid).forEach((el) => {
@@ -868,6 +881,15 @@ function buildStaticPalettes() {
       scheduleStudioRender();
     });
     dom.bgGrid.appendChild(btn);
+  });
+
+  dom.bgScopeBtns?.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.currentCard.cardBgScope = btn.dataset.bgScope === 'windowOnly' ? 'windowOnly' : 'fullCard';
+      if (state.isFlipped) setStudioFlipped(false);
+      syncControlsFromCurrentCard();
+      scheduleStudioRender();
+    });
   });
 
   dom.petMoodBtns?.forEach((btn) => {
@@ -1737,6 +1759,7 @@ async function getCardThumbDataUrl(card) {
     card.cardFrameShape || 'auto',
     card.breakoutLevel || 'normal',
     card.cardPanelStyle || 'auto',
+    card.cardBgScope || 'fullCard',
     card.borderStyle,
     card.backgroundStyle,
     card.petMood || 'auto',

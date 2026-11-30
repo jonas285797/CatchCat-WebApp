@@ -24,9 +24,9 @@ export const CARD_FRAME_SHAPES = [
 ];
 
 export const CARD_BREAKOUT_LEVELS = [
-  { id: 'subtle', name: '轻破框', scale: 1.06, popY: 4 },
-  { id: 'normal', name: '标准破框', scale: 1.22, popY: 11 },
-  { id: 'mega', name: '巨幅破框', scale: 1.38, popY: 18 }
+  { id: 'subtle', name: '轻破框', scale: 1.32, popY: 16 },
+  { id: 'normal', name: '标准破框', scale: 1.56, popY: 28 },
+  { id: 'mega', name: '巨幅破框', scale: 1.82, popY: 42 }
 ];
 
 export const CARD_PANEL_STYLES = [

@@ -392,6 +392,16 @@
 
               <!-- 2. 背景 -->
               <div class="axis-pane" id="pane-background">
+                <div class="sub-block" id="bg-scope-block" style="margin-bottom:10px;">
+                  <div class="pane-head" style="margin-bottom:6px;">
+                    <h2>正面背景覆盖范围（可改整张卡底背景）</h2>
+                    <span id="bg-scope-current-label">整卡联动</span>
+                  </div>
+                  <div class="segmented" id="card-bg-scope-segment">
+                    <button type="button" data-bg-scope="fullCard" class="is-active">🌌 整卡满铺（改整张卡底）</button>
+                    <button type="button" data-bg-scope="windowOnly">🖼 仅画窗内（属性底色）</button>
+                  </div>
+                </div>
                 <div class="sub-block" style="margin-bottom:10px;">
                   <div class="pane-head" style="margin-bottom:6px;">
                     <h2>形态与气质智能搭配（爪击/眼芒/背景联动）</h2>
@@ -1374,7 +1384,7 @@
   <!-- 全局轻提示 -->
   <div class="toast" id="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="js/app.js?v=20261130d"></script>
+  <script type="module" src="js/app.js?v=20261130e"></script>
 </body>
 
 </html>
