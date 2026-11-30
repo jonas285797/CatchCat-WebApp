@@ -15,9 +15,9 @@ import {
   resolveSmartBackgroundForPet,
   sanitizeStreetLocation,
   formatCardGeneratedTime
-} from './presets.js?v=20261130g';
+} from './presets.js?v=20261130h';
 import { drawQRToCanvas } from './qr.js?v=20261128b';
-import { analyzeCutoutMoodMetrics } from './ai.js?v=20261130g';
+import { analyzeCutoutMoodMetrics } from './ai.js?v=20261130h';
 
 export const CARD_MM_W = 63;
 export const CARD_MM_H = 88;
@@ -2013,11 +2013,15 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
 
   // 3. Artwork Window (Non-FullArt layouts with customizable frameShape) OR Back Action Aura + Hero Pet (FullArt)
   if (!isFullArt) {
-    // 三层立体金属画窗框（外暗槽 + 金属拉丝框体 + 内高光沿，边界质感清晰利落）
+    // 三层立体金属画窗框（外暗槽 + 金属拉丝框体 + 内高光沿；禁止在渐变填充上叠 shadowBlur 以杜绝 iOS Safari 矩形灰底 Bug）
     ctx.save();
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.34)';
-    ctx.shadowBlur = 5;
-    ctx.shadowOffsetY = 2;
+    ctx.translate(0, 1.4);
+    traceFrameShapePath(ctx, artRect, frameShape, 2.8);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
     traceFrameShapePath(ctx, artRect, frameShape, 2.6);
     ctx.fillStyle = makeLinearGrad(ctx, artRect.x, artRect.y, artRect.x + artRect.w, artRect.y + artRect.h, border.grad);
     ctx.fill();
@@ -2124,9 +2128,6 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
   const stageH = 17.5;
 
   ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,0.34)';
-  ctx.shadowBlur = 3;
-  ctx.shadowOffsetY = 1;
   ctx.beginPath();
   ctx.moveTo(stageX, stageY + 3);
   ctx.quadraticCurveTo(stageX, stageY, stageX + 3.5, stageY);
@@ -2135,11 +2136,15 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
   ctx.lineTo(stageX + 3.5, stageY + stageH);
   ctx.quadraticCurveTo(stageX, stageY + stageH, stageX, stageY + stageH - 3);
   ctx.closePath();
+  ctx.save();
+  ctx.translate(0, 1.2);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.20)';
+  ctx.fill();
+  ctx.restore();
   ctx.fillStyle = makeLinearGrad(ctx, stageX, stageY, stageX + stageW, stageY + stageH, ['#ffffff', '#dce3ed', '#aeb8c7', '#eef2f8']);
   ctx.fill();
-  ctx.shadowBlur = 0;
   ctx.strokeStyle = 'rgba(20, 26, 38, 0.42)';
-  ctx.lineWidth = 0.7;
+  ctx.lineWidth = 0.75;
   ctx.stroke();
   ctx.strokeStyle = 'rgba(255,255,255,0.92)';
   ctx.lineWidth = 0.65;
@@ -2157,9 +2162,10 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
   const orbR = 12;
 
   ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,0.36)';
-  ctx.shadowBlur = 3;
-  ctx.shadowOffsetY = 1;
+  ctx.beginPath();
+  ctx.arc(orbX, orbY + 1.2, orbR + 0.3, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+  ctx.fill();
   const orbG = ctx.createRadialGradient(orbX - 3.5, orbY - 3.5, 1.5, orbX, orbY, orbR);
   orbG.addColorStop(0, energy.orb[0]);
   orbG.addColorStop(1, energy.orb[1]);
@@ -2167,7 +2173,6 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
   ctx.arc(orbX, orbY, orbR, 0, Math.PI * 2);
   ctx.fillStyle = orbG;
   ctx.fill();
-  ctx.shadowBlur = 0;
   ctx.strokeStyle = 'rgba(15,20,30,0.42)';
   ctx.lineWidth = 0.8;
   ctx.stroke();
@@ -2263,13 +2268,12 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
   const ribW = W - 32;
   const ribH = 16.5;
   ctx.save();
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.30)';
-  ctx.shadowBlur = 4;
-  ctx.shadowOffsetY = 1.2;
+  roundPath(ctx, ribX, ribY + 1.2, ribW, ribH, ribH * 0.5);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+  ctx.fill();
   roundPath(ctx, ribX, ribY, ribW, ribH, ribH * 0.5);
   ctx.fillStyle = makeLinearGrad(ctx, ribX, ribY, ribX, ribY + ribH, ['#ffffff', '#dfe5ef', '#bcc6d6', '#e3e9f2']);
   ctx.fill();
-  ctx.shadowBlur = 0;
   ctx.strokeStyle = 'rgba(18, 24, 36, 0.48)';
   ctx.lineWidth = 0.8;
   ctx.stroke();
@@ -2328,13 +2332,12 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
   if (card.abilityName) {
     // 1:1 官方立体红药丸胶囊「特  性」
     ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.38)';
-    ctx.shadowBlur = 3;
-    ctx.shadowOffsetY = 1;
+    roundPath(ctx, contentLeft, cursorY + 1.2, 44, 16, 8);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+    ctx.fill();
     roundPath(ctx, contentLeft, cursorY, 44, 16, 8);
     ctx.fillStyle = makeLinearGrad(ctx, contentLeft, cursorY, contentLeft, cursorY + 16, ['#f22630', '#c7111c', '#9c0a13']);
     ctx.fill();
-    ctx.shadowBlur = 0;
     ctx.strokeStyle = 'rgba(90, 6, 12, 0.72)';
     ctx.lineWidth = 0.75;
     ctx.stroke();
@@ -2399,9 +2402,10 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
     const px = contentLeft + 7.5 + idx * 16.5;
     const py = cursorY + 0.5;
     ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.34)';
-    ctx.shadowBlur = 2.5;
-    ctx.shadowOffsetY = 1;
+    ctx.beginPath();
+    ctx.arc(px, py + 1.1, 7.2, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+    ctx.fill();
     const pg = ctx.createRadialGradient(px - 2.2, py - 2.2, 1, px, py, 7.2);
     pg.addColorStop(0, energy.orb[0]);
     pg.addColorStop(1, energy.orb[1]);
@@ -2409,7 +2413,6 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
     ctx.arc(px, py, 7.2, 0, Math.PI * 2);
     ctx.fillStyle = pg;
     ctx.fill();
-    ctx.shadowBlur = 0;
     ctx.strokeStyle = 'rgba(12,18,28,0.42)';
     ctx.lineWidth = 0.7;
     ctx.stroke();
@@ -2458,20 +2461,21 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
   const barLeft = 13;
   const barRight = W - 13;
   ctx.save();
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.30)';
-  ctx.shadowBlur = 4;
-  ctx.shadowOffsetY = 1.2;
   ctx.beginPath();
   ctx.moveTo(barLeft + slant, statY);
   ctx.lineTo(barRight - slant, statY);
   ctx.lineTo(barRight, statY + statH);
   ctx.lineTo(barLeft, statY + statH);
   ctx.closePath();
+  ctx.save();
+  ctx.translate(0, 1.3);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+  ctx.fill();
+  ctx.restore();
   ctx.fillStyle = panelTheme.barBg === 'metallic'
     ? makeLinearGrad(ctx, barLeft, statY, barLeft, statY + statH, ['#ffffff', '#dce3ed', '#b8c3d4', '#e8edf5'])
     : panelTheme.barBg;
   ctx.fill();
-  ctx.shadowBlur = 0;
   ctx.strokeStyle = panelTheme.barBg === 'metallic' ? 'rgba(20, 26, 38, 0.52)' : (panelTheme.barStroke || 'rgba(255,255,255,0.35)');
   ctx.lineWidth = 0.85;
   ctx.stroke();
@@ -2524,15 +2528,14 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
   const capH = 28;
   const useMetallicCap = panelTheme.flavBg === 'metallic' || panelTheme.barBg === 'metallic';
   ctx.save();
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
-  ctx.shadowBlur = 4;
-  ctx.shadowOffsetY = 1.2;
+  roundPath(ctx, capX, capY + 1.3, capW, capH, capH * 0.5);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+  ctx.fill();
   roundPath(ctx, capX, capY, capW, capH, capH * 0.5);
   ctx.fillStyle = useMetallicCap
     ? makeLinearGrad(ctx, capX, capY, capX, capY + capH, ['#ffffff', '#dce3ed', '#bcc6d6', '#eaeff6'])
     : (panelTheme.flavBg && panelTheme.flavBg !== 'rgba(0,0,0,0)' ? panelTheme.flavBg : 'rgba(20, 26, 40, 0.72)');
   ctx.fill();
-  ctx.shadowBlur = 0;
   ctx.strokeStyle = useMetallicCap ? 'rgba(20, 26, 38, 0.56)' : (panelTheme.flavStroke || 'rgba(255,255,255,0.34)');
   ctx.lineWidth = 0.9;
   ctx.stroke();

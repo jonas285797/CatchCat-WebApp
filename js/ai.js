@@ -3,7 +3,7 @@ import {
   inferPetMoodProfile,
   resolveSmartBackgroundForPet,
   pickRandomPetTraits
-} from './presets.js?v=20261130g';
+} from './presets.js?v=20261130h';
 
 const moodMetricsCache = new WeakMap();
 
