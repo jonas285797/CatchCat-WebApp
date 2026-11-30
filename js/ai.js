@@ -555,9 +555,53 @@ export async function analyzePetSmart(cutoutImgEl, options = {}) {
     return attachMoodMetadata(localAnalyzeCutout(cutoutImgEl, 'dog', ''), cutoutImgEl, json.mood);
   }
 
-  const shortName = cleanBreed.replace(/\(.*?\)/g, '');
+  const exactDisplay = String(json.displayName || '').trim();
+  const shortName = exactDisplay || cleanBreed.replace(/\(.*?\)/g, '');
   const bcs = Number(json.bcsLevel || 5);
   const hp = Math.min(320, Math.max(120, Math.round((160 + bcs * 14) / 10) * 10));
+  const rawSpecies = String(json.species || '').trim();
+  const isParrot = rawSpecies === 'parrot' || /鹦鹉|金刚|葵花|凤头|玄凤|虎皮|牡丹|和尚|parrot|macaw|cockatoo/i.test(`${cleanBreed} ${exactDisplay}`);
+  const isGuineaPig = rawSpecies === 'guineaPig' || /豚鼠|荷兰猪|天竺鼠|guinea/i.test(`${cleanBreed} ${exactDisplay}`);
+  const isOtherPet = rawSpecies === 'other' || rawSpecies === 'small' || /兔|仓鼠|金丝熊|龙猫|刺猬|柯尔鸭|鸭|乌龟|守宫|蜜袋鼯|小宠/i.test(`${cleanBreed} ${exactDisplay}`);
+
+  if (isParrot) {
+    return attachMoodMetadata({
+      species: 'parrot',
+      name: shortName,
+      breedName: exactDisplay || cleanBreed,
+      coatPattern: json.coatPattern || '流光彩羽',
+      energyType: 'swift',
+      hp,
+      suffix: hp >= 220 ? 'ex' : '',
+      flavorText: json.reasoning || '羽色绚丽、聪明机灵的飞羽小精灵。'
+    }, cutoutImgEl, json.mood);
+  }
+
+  if (isGuineaPig) {
+    return attachMoodMetadata({
+      species: 'guineaPig',
+      name: shortName,
+      breedName: exactDisplay || cleanBreed,
+      coatPattern: json.coatPattern || '软萌绒团',
+      energyType: 'food',
+      hp,
+      suffix: hp >= 220 ? 'ex' : '',
+      flavorText: json.reasoning || '圆润可爱、听见撕菜叶就开唱的小糯米豚。'
+    }, cutoutImgEl, json.mood);
+  }
+
+  if (isOtherPet) {
+    return attachMoodMetadata({
+      species: 'other',
+      name: shortName,
+      breedName: exactDisplay || cleanBreed,
+      coatPattern: json.coatPattern || '星尘绒羽',
+      energyType: 'charm',
+      hp,
+      suffix: hp >= 220 ? 'ex' : '',
+      flavorText: json.reasoning || '治愈系宝藏小萌宠，自带满分可爱光环。'
+    }, cutoutImgEl, json.mood);
+  }
 
   if (speciesIsDog) {
     const dogMeta = enrichDogMetadata(cleanBreed, json.coatPattern);
