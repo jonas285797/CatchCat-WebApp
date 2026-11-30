@@ -36,7 +36,7 @@ import { WebCutoutEngine, preloadNeuralMatting } from './cutout.js?v=20261128b';
 import { getAISettings, saveAISettings, analyzePetSmart, analyzeCutoutMoodMetrics } from './ai.js?v=20261128b';
 import { LEGAL_TABS, LEGAL_DOCUMENTS } from './legal.js?v=20261128c';
 import { loadAllCards, upsertCard, removeCard, getTrainerLevelInfo, grantTrainerXP } from './storage.js?v=20261128b';
-import { Card3DShowcase } from './showcase3d.js?v=20261128b';
+import { Card3DShowcase } from './showcase3d.js?v=20261130b';
 import {
   getCloudSession,
   registerCloudAccount,
