@@ -30,7 +30,8 @@ import {
   renderCardFrontToCanvas,
   renderCardBackToCanvas,
   exportCard4KBlob
-} from './cardRenderer.js?v=20261128b';
+} from './cardRenderer.js?v=20261130a';
+import { PRINT_CRAFT_PRESETS, exportPrintPackageZip } from './printPackage.js?v=20261130a';
 import { WebCutoutEngine, preloadNeuralMatting } from './cutout.js?v=20261128b';
 import { getAISettings, saveAISettings, analyzePetSmart, analyzeCutoutMoodMetrics } from './ai.js?v=20261128b';
 import { LEGAL_TABS, LEGAL_DOCUMENTS } from './legal.js?v=20261128c';
@@ -108,7 +109,11 @@ const state = {
   inspectDragStart: { clientX: 0, clientY: 0, ox: 0, oy: 0 },
   editCardId: null,
   authMode: 'login',
-  isSyncingCloud: false
+  isSyncingCloud: false,
+  printTargetCard: null,
+  printTargetCutout: null,
+  printCraft: 'holoFlash',
+  isExportingPrint: false
 };
 
 const dom = {
@@ -2906,25 +2911,113 @@ function bindEvents() {
   dom.inspectCardTilt?.addEventListener('pointerleave', () => resetInspectTilt(null));
   dom.inspectCardTilt?.addEventListener('pointercancel', () => resetInspectTilt(null));
 
-  dom.btnInspectExport?.addEventListener('click', async () => {
-    const card = getInspectedCard();
-    if (!card) return;
-    const side = state.isInspectFlipped ? 'back' : 'front';
-    showToast('正在导出 63×88mm（3024×4224px）宝可梦标准 4K PNG…', 4000);
-    const blob = await exportCard4KBlob(card, state.inspectCutoutImg, { side });
-    if (!blob) {
-      showToast('导出失败，请重试');
-      return;
-    }
+  const downloadBlobFile = (blob, filename) => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${getCardDisplayTitle(card).replace(/[\\/:*?"<>|\s]+/g, '_')}_${side}_63x88mm_4K.png`;
+    a.download = filename;
     document.body.appendChild(a);
     a.click();
     a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
-    showToast('已下载 63×88mm 实体规格 4K PNG');
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  };
+
+  dom.btnInspectExport?.addEventListener('click', async () => {
+    const card = getInspectedCard();
+    if (!card) return;
+    showToast('正在配套渲染正面 + 背面 4K 实体闪卡…', 4500);
+    const safeTitle = getCardDisplayTitle(card).replace(/[\\/:*?"<>|\s]+/g, '_');
+    const [frontBlob, backBlob] = await Promise.all([
+      exportCard4KBlob(card, state.inspectCutoutImg, { side: 'front' }),
+      exportCard4KBlob(card, state.inspectCutoutImg, { side: 'back' })
+    ]);
+    if (!frontBlob || !backBlob) {
+      showToast('导出失败，请重试');
+      return;
+    }
+    downloadBlobFile(frontBlob, `${safeTitle}_正面_63x88mm_4K.png`);
+    setTimeout(() => {
+      downloadBlobFile(backBlob, `${safeTitle}_背面_63x88mm_4K.png`);
+    }, 380);
+    showToast('已配套导出正面 + 背面 4K 实体闪卡');
+  });
+
+  // ── 印厂级分层工程包导出弹窗（工坊 / 3D 展厅 / 图鉴详览三端共用） ──
+  const modalPrint = $('#modal-print-package');
+  const printCraftList = $('#print-craft-list');
+  const printSubtitle = $('#print-modal-subtitle');
+  const printProgress = $('#print-progress-line');
+  const btnStartPrint = $('#btn-start-print-export');
+
+  const renderPrintCraftOptions = () => {
+    if (!printCraftList) return;
+    printCraftList.innerHTML = '';
+    PRINT_CRAFT_PRESETS.forEach((preset) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `print-craft-card${preset.id === state.printCraft ? ' is-active' : ''}`;
+      btn.innerHTML = `
+        <div class="print-craft-head">
+          <strong>${preset.name}</strong>
+          <span class="print-craft-badge">${preset.badge}</span>
+        </div>
+        <p>${preset.desc}</p>
+      `;
+      btn.addEventListener('click', () => {
+        state.printCraft = preset.id;
+        renderPrintCraftOptions();
+      });
+      printCraftList.appendChild(btn);
+    });
+  };
+
+  const openPrintPackageModal = (card, cutoutImg) => {
+    if (!modalPrint || !card) return;
+    state.printTargetCard = deepClone(card);
+    state.printTargetCutout = cutoutImg || null;
+    if (printSubtitle) {
+      printSubtitle.textContent = `【${getCardDisplayTitle(card)}】· 正反双面 600 DPI · 含 3mm 出血 4 层 PSD`;
+    }
+    if (printProgress) { printProgress.hidden = true; printProgress.textContent = ''; }
+    if (btnStartPrint) { btnStartPrint.disabled = false; btnStartPrint.textContent = '一键生成工程包 (.zip)'; }
+    renderPrintCraftOptions();
+    modalPrint.hidden = false;
+  };
+
+  $('#btn-studio-print')?.addEventListener('click', () => openPrintPackageModal(state.currentCard, state.activeCutoutImg));
+  $('#btn-3d-print')?.addEventListener('click', () => openPrintPackageModal(state.currentCard, state.activeCutoutImg));
+  $('#btn-inspect-print')?.addEventListener('click', () => {
+    const card = getInspectedCard();
+    if (card) openPrintPackageModal(card, state.inspectCutoutImg);
+  });
+  $('#btn-close-print-package')?.addEventListener('click', () => { if (modalPrint && !state.isExportingPrint) modalPrint.hidden = true; });
+  $('#btn-cancel-print-package')?.addEventListener('click', () => { if (modalPrint && !state.isExportingPrint) modalPrint.hidden = true; });
+  modalPrint?.addEventListener('click', (e) => {
+    if (e.target === modalPrint && !state.isExportingPrint) modalPrint.hidden = true;
+  });
+  btnStartPrint?.addEventListener('click', async () => {
+    if (state.isExportingPrint || !state.printTargetCard) return;
+    state.isExportingPrint = true;
+    btnStartPrint.disabled = true;
+    btnStartPrint.textContent = '正在生成双面 600DPI 工程包…';
+    if (printProgress) { printProgress.hidden = false; printProgress.textContent = '正在准备渲染 600 DPI 画布…'; }
+    try {
+      const { blob, filename } = await exportPrintPackageZip(state.printTargetCard, state.printTargetCutout, {
+        craft: state.printCraft,
+        onProgress: (msg) => {
+          if (printProgress) printProgress.textContent = msg;
+        }
+      });
+      downloadBlobFile(blob, filename);
+      if (modalPrint) modalPrint.hidden = true;
+      showToast('双面 600DPI 分层印厂工程包 (.zip) 已开始下载！', 3800);
+    } catch (err) {
+      showToast(`工程包导出失败：${err?.message || '请重试'}`, 3400);
+    } finally {
+      state.isExportingPrint = false;
+      btnStartPrint.disabled = false;
+      btnStartPrint.textContent = '一键生成工程包 (.zip)';
+    }
   });
 
   // ── Card Edit Modal Events ──

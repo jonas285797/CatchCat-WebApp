@@ -7,7 +7,7 @@
   <title>抓宠大作战 · CatchPet 4K 全定制制卡台</title>
   <meta name="description"
     content="抓宠大作战 CatchPet Web Studio：上传猫狗小宠照片智能抠图，自由混搭边框、背景与全息箔纹特效，3D 4K 鉴赏并导出 63×88mm 宝可梦标准无边距闪卡，支持云端账号多端同步。">
-  <meta name="theme-color" content="#14171c">
+  <meta name="theme-color" content="#142138">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.webmanifest">
@@ -22,7 +22,7 @@
     }
   }
   </script>
-  <link rel="stylesheet" href="styles.css?v=20261129a">
+  <link rel="stylesheet" href="styles.css?v=20261130a">
 </head>
 
 <body>
@@ -270,11 +270,12 @@
             </div>
             <p class="ai-explicit-badge">✨ 部分品种识别、技能文案与抠图由 AI 辅助生成，仅供娱乐参考</p>
 
-            <!-- 正反面独立切换条 + 横版卡背一键横置 -->
+            <!-- 正反面独立切换条 + 印厂工程包 + 横版卡背一键横置 -->
             <div class="studio-face-bar" id="studio-face-bar">
               <div class="studio-face-group">
                 <button type="button" class="face-pill is-active" id="btn-face-front">正面设计</button>
                 <button type="button" class="face-pill" id="btn-face-back">背面设计</button>
+                <button type="button" class="face-pill face-pill--amber" id="btn-studio-print" title="导出双面 600DPI 含 3mm 出血分层 PSD 工程包">🖨 印厂工程包</button>
               </div>
               <button type="button" class="face-pill face-pill--jade" id="btn-toggle-landscape" hidden>卡片横置</button>
               <span class="face-hint-label" id="studio-face-hint">当前仅调正面</span>
@@ -539,7 +540,10 @@
               <strong id="showcase-card-title">大橘 ex</strong>
               <span class="badge-4k">3D PBR · 4K TEXTURE</span>
             </div>
-            <button type="button" class="btn-primary-sm" id="btn-3d-export-4k">导出 4K 存图</button>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button type="button" class="btn-chip" id="btn-3d-print" title="导出双面 600DPI 分层 PSD 工程包">🖨 工程包</button>
+              <button type="button" class="btn-primary-sm" id="btn-3d-export-4k">导出 4K 存图</button>
+            </div>
           </div>
 
           <div class="webgl-container" id="webgl-container">
@@ -730,38 +734,33 @@
 
           <div class="profile-stats-grid">
             <div class="profile-stat-card">
+              <span class="profile-stat-icon profile-stat-icon--amber" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm6 3.5-1.2 3.1L7.7 12l3.1 1.2L12 16.3l1.2-3.1 3.1-1.2-3.1-1.2L12 7.5Z"/></svg>
+              </span>
               <strong id="profile-stat-cards">0 张</strong>
               <span>抓拍全息闪卡</span>
             </div>
             <div class="profile-stat-card">
+              <span class="profile-stat-icon profile-stat-icon--pink" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="m3 18 2-10 4.5 4L12 5l2.5 7L19 8l2 10H3Z"/></svg>
+              </span>
               <strong id="profile-stat-rarity">0 / 5 阶</strong>
-              <span>已集稀有品阶</span>
+              <span>稀有度等级</span>
             </div>
             <div class="profile-stat-card">
+              <span class="profile-stat-icon profile-stat-icon--cyan" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v18H6.5A1.5 1.5 0 0 1 5 19.5v-15Zm3 0V19h9V5H8Z"/></svg>
+              </span>
               <strong id="profile-stat-pct">0%</strong>
-              <span id="profile-stat-unlocked">已点亮 0/64 品种</span>
+              <span id="profile-stat-unlocked">相猫经全貌 · 0/64</span>
             </div>
             <div class="profile-stat-card">
+              <span class="profile-stat-icon profile-stat-icon--jade" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M6.5 19h11a4.5 4.5 0 0 0 .9-8.9A6 6 0 0 0 6.7 8.4 4 4 0 0 0 6.5 19Z"/></svg>
+              </span>
               <strong id="profile-stat-cloud">仅本地保存</strong>
               <span>云端存证状态</span>
             </div>
-          </div>
-
-          <div class="profile-section-card">
-            <div class="profile-section-head">工具与本地备份</div>
-            <button type="button" class="profile-row-btn" id="btn-profile-ai-settings">
-              <span>🤖 云端识宠引擎配置</span>
-              <span class="profile-row-arrow">›</span>
-            </button>
-            <button type="button" class="profile-row-btn" id="btn-backup-export">
-              <span>💾 导出本机卡册 JSON 备份</span>
-              <span class="profile-row-arrow">›</span>
-            </button>
-            <label class="profile-row-btn" for="backup-file-input">
-              <span>📥 从备份 JSON 恢复卡册</span>
-              <span class="profile-row-arrow">›</span>
-            </label>
-            <input id="backup-file-input" type="file" accept="application/json" hidden>
           </div>
 
           <div class="profile-section-card">
@@ -783,6 +782,31 @@
               <span class="profile-row-arrow">›</span>
             </button>
           </div>
+
+          <details class="profile-collapsible-card" id="profile-tools-drawer">
+            <summary class="profile-collapsible-summary">
+              <div class="profile-collapsible-title">
+                <strong>⚙️ 高级工具与本地备份</strong>
+                <small>识宠引擎配置 · 导出 / 恢复本机 JSON 卡册</small>
+              </div>
+              <span class="profile-collapsible-chevron" aria-hidden="true">›</span>
+            </summary>
+            <div class="profile-collapsible-body">
+              <button type="button" class="profile-row-btn" id="btn-profile-ai-settings">
+                <span>🤖 云端识宠引擎配置</span>
+                <span class="profile-row-arrow">›</span>
+              </button>
+              <button type="button" class="profile-row-btn" id="btn-backup-export">
+                <span>💾 导出本机卡册 JSON 备份</span>
+                <span class="profile-row-arrow">›</span>
+              </button>
+              <label class="profile-row-btn" for="backup-file-input">
+                <span>📥 从备份 JSON 恢复卡册</span>
+                <span class="profile-row-arrow">›</span>
+              </label>
+              <input id="backup-file-input" type="file" accept="application/json" hidden>
+            </div>
+          </details>
 
           <div class="profile-danger-zone" id="profile-signedin-actions" hidden>
             <button type="button" class="profile-logout-btn" id="btn-profile-logout">退出当前账号</button>
@@ -949,6 +973,14 @@
         </div>
 
         <div class="inspect-icon-group">
+          <button type="button" class="inspect-circle-btn inspect-circle-btn--amber" id="btn-inspect-print"
+            title="导出双面 600DPI 分层印厂工程包" aria-label="导出印厂工程包">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M6 9V3h12v6" />
+              <rect x="4" y="9" width="16" height="8" rx="2" />
+              <path d="M6 17h12v4H6z" />
+            </svg>
+          </button>
           <button type="button" class="inspect-circle-btn inspect-circle-btn--cyan" id="btn-inspect-3d"
             title="进入 3D 亚克力展厅" aria-label="3D 展厅">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
@@ -1020,8 +1052,7 @@
       <div class="inspect-bottom-bar">
         <button type="button" class="inspect-action-btn" id="btn-inspect-flip">↻ 看背面</button>
         <button type="button" class="inspect-action-btn" id="btn-inspect-archive">📋 档案编辑</button>
-        <button type="button" class="inspect-action-btn inspect-action-btn--export" id="btn-inspect-export">⬆ 导出 63×88mm
-          4K</button>
+        <button type="button" class="inspect-action-btn inspect-action-btn--export" id="btn-inspect-export">⬆ 导出卡片</button>
       </div>
     </div>
   </div>
@@ -1257,10 +1288,40 @@
     </div>
   </div>
 
+  <!-- ═══════════════════════ MODAL 8: 印厂级分层印刷工程包导出器（双面 600DPI PSD + 3mm 出血） ═══════════════════════ -->
+  <div class="modal-backdrop" id="modal-print-package" hidden>
+    <div class="modal-sheet modal-sheet--sm" role="dialog" aria-modal="true" aria-labelledby="print-modal-title">
+      <div class="modal-head">
+        <div>
+          <h3 id="print-modal-title">印厂级分层工程包导出</h3>
+          <p id="print-modal-subtitle">63×88mm 宝可梦标准规格 · 正反双面 600 DPI · 4 层独立 PSD</p>
+        </div>
+        <button type="button" class="btn-icon-close" id="btn-close-print-package" aria-label="关闭">✕</button>
+      </div>
+      <div class="form-block" style="padding:10px 0;">
+        <div class="print-spec-strip">
+          <span class="print-spec-pill">69×94mm (含3mm出血)</span>
+          <span class="print-spec-pill">600 DPI · 1630×2220</span>
+          <span class="print-spec-pill">正反双面 PSD + 8 PNG</span>
+        </div>
+        <div class="print-craft-list" id="print-craft-list"></div>
+        <div class="print-layer-summary">
+          <strong>工程包内含 4 层标准结构：</strong><br>
+          01 印刷层（边缘延展 3mm 无重影出血）· 02 白墨层（主体/文字实白防透底）· 03 光油层（逆向局部 UV，自动避开背面二维码）· 04 刀模线（R3 圆角裁切参考，默认隐藏）
+        </div>
+        <p id="print-progress-line" style="font-size:12px; color:#23d19a; margin-top:8px;" hidden></p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-outline" id="btn-cancel-print-package">取消</button>
+        <button type="button" class="btn-jade" id="btn-start-print-export">一键生成工程包 (.zip)</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 全局轻提示 -->
   <div class="toast" id="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="js/app.js?v=20261129a"></script>
+  <script type="module" src="js/app.js?v=20261130a"></script>
 </body>
 
 </html>

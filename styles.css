@@ -1,11 +1,13 @@
 /* finesse · register=product+h5 · palette=cool-slate-jade-citrine · type=system-ui-sans · engine=canvas4k-threejs-pbr */
 
 :root {
-  --page: #14171c;
-  --bg: #1c2028;
-  --panel: #232833;
-  --panel-2: #2b313e;
-  --border: rgba(255, 255, 255, 0.08);
+  /* 统一对齐 iOS 深海皇室蓝体系 (rgb(20,33,56) -> rgb(13,23,41)) */
+  --page: #0d1729;
+  --page-top: #142138;
+  --bg: #16233b;
+  --panel: #1c2940;
+  --panel-2: #24334e;
+  --border: rgba(255, 255, 255, 0.09);
   --border-strong: rgba(255, 255, 255, 0.16);
   --ink-1: #eef1f6;
   --ink-2: #b9c3d4;
@@ -67,7 +69,14 @@ button {
   height: 100%;
   display: flex;
   flex-direction: column;
-  background: radial-gradient(120% 70% at 50% 0%, rgba(35, 209, 154, 0.07) 0%, transparent 55%), var(--page);
+  background: linear-gradient(180deg, rgb(20, 33, 56) 0%, rgb(13, 23, 41) 100%);
+}
+
+#view-capture,
+#view-studio,
+#view-dex,
+#view-profile {
+  background: linear-gradient(180deg, rgb(20, 33, 56) 0%, rgb(13, 23, 41) 100%);
 }
 
 /* ── 顶栏（手机端隐藏；仅桌面端居中纯 4 栏目切页） ── */
@@ -3234,8 +3243,22 @@ input[type="range"] {
   border: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
+
+.profile-stat-icon {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 2px;
+}
+
+.profile-stat-icon--amber { color: #ffb81a; }
+.profile-stat-icon--pink { color: #ff5ca8; }
+.profile-stat-icon--cyan { color: #54c6ff; }
+.profile-stat-icon--jade { color: #23d19a; }
 
 .profile-stat-card strong {
   font-size: 17px;
@@ -3246,6 +3269,147 @@ input[type="range"] {
 .profile-stat-card span {
   font-size: 11px;
   color: rgba(255, 255, 255, 0.6);
+}
+
+/* 默认折叠的工具与本地备份抽屉 */
+.profile-collapsible-card {
+  border-radius: 16px;
+  background: rgb(28, 41, 64);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  overflow: hidden;
+}
+
+.profile-collapsible-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 14px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.profile-collapsible-summary::-webkit-details-marker {
+  display: none;
+}
+
+.profile-collapsible-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.profile-collapsible-title strong {
+  font-size: 13px;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.90);
+}
+
+.profile-collapsible-title small {
+  font-size: 10.5px;
+  color: rgba(196, 212, 236, 0.62);
+}
+
+.profile-collapsible-chevron {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.50);
+  transition: transform 0.2s var(--ease);
+}
+
+.profile-collapsible-card[open] .profile-collapsible-chevron {
+  transform: rotate(90deg);
+}
+
+.profile-collapsible-body {
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+/* 印厂分层工程包弹窗样式 */
+.print-spec-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.print-spec-pill {
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #ffb81a;
+  background: rgba(245, 184, 46, 0.14);
+  border: 1px solid rgba(245, 184, 46, 0.32);
+}
+
+.print-craft-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.print-craft-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 13px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  text-align: left;
+  transition: border-color 0.18s, background 0.18s;
+}
+
+.print-craft-card.is-active {
+  border-color: #ffb81a;
+  background: rgba(245, 184, 46, 0.12);
+}
+
+.print-craft-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.print-craft-head strong {
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.print-craft-badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #14171c;
+  background: #ffb81a;
+}
+
+.print-craft-card p {
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: rgba(214, 224, 242, 0.78);
+}
+
+.print-layer-summary {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(35, 209, 154, 0.08);
+  border: 1px solid rgba(35, 209, 154, 0.25);
+  font-size: 11px;
+  line-height: 1.55;
+  color: rgba(226, 240, 250, 0.88);
+}
+
+.face-pill--amber {
+  color: #ffb81a;
+  border-color: rgba(245, 184, 46, 0.42);
+  background: rgba(245, 184, 46, 0.12);
 }
 
 .profile-section-card {
