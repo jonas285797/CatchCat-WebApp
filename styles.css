@@ -463,10 +463,14 @@ body.tab-dex .topbar {
   position: absolute;
   inset: 0;
   backface-visibility: hidden;
-  border-radius: 4.762% / 3.409%;
+  border-radius: 5.98% / 4.28%;
   overflow: hidden;
   background: transparent;
   box-shadow: var(--shadow-card);
+}
+
+.is-landscape-back .card-face {
+  border-radius: 4.28% / 5.98%;
 }
 
 .card-face--back {
@@ -498,7 +502,7 @@ body.tab-dex .topbar {
   position: absolute;
   inset: 0;
   border: 2px dashed var(--citrine);
-  border-radius: 4.762% / 3.409%;
+  border-radius: 5.98% / 4.28%;
   pointer-events: none;
   display: flex;
   align-items: flex-end;

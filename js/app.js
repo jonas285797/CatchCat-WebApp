@@ -25,7 +25,7 @@ import {
   sanitizeStreetLocation,
   formatCardGeneratedTime,
   pickRandomPetTraits
-} from './presets.js?v=20261130f';
+} from './presets.js?v=20261130g';
 import {
   loadImageCached,
   getEnergyConfig,
@@ -40,10 +40,10 @@ import {
   renderCardFrontToCanvas,
   renderCardBackToCanvas,
   exportCard4KBlob
-} from './cardRenderer.js?v=20261130f';
-import { PRINT_CRAFT_PRESETS, exportPrintPackageZip } from './printPackage.js?v=20261130f';
+} from './cardRenderer.js?v=20261130g';
+import { PRINT_CRAFT_PRESETS, exportPrintPackageZip } from './printPackage.js?v=20261130g';
 import { WebCutoutEngine, preloadNeuralMatting } from './cutout.js?v=20261130d';
-import { getAISettings, saveAISettings, analyzePetSmart, analyzeCutoutMoodMetrics } from './ai.js?v=20261130f';
+import { getAISettings, saveAISettings, analyzePetSmart, analyzeCutoutMoodMetrics } from './ai.js?v=20261130g';
 import { LEGAL_TABS, LEGAL_DOCUMENTS } from './legal.js?v=20261128c';
 import { loadAllCards, upsertCard, removeCard, getTrainerLevelInfo, grantTrainerXP } from './storage.js?v=20261128b';
 import { Card3DShowcase } from './showcase3d.js?v=20261130b';

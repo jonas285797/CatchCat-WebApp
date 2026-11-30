@@ -15,15 +15,15 @@ import {
   resolveSmartBackgroundForPet,
   sanitizeStreetLocation,
   formatCardGeneratedTime
-} from './presets.js?v=20261130f';
+} from './presets.js?v=20261130g';
 import { drawQRToCanvas } from './qr.js?v=20261128b';
-import { analyzeCutoutMoodMetrics } from './ai.js?v=20261130f';
+import { analyzeCutoutMoodMetrics } from './ai.js?v=20261130g';
 
 export const CARD_MM_W = 63;
 export const CARD_MM_H = 88;
 export const CARD_LOGICAL_W = 326;
 export const CARD_LOGICAL_H = CARD_LOGICAL_W * (CARD_MM_H / CARD_MM_W); // 455.365 (exact 63:88)
-export const CARD_OUTER_RADIUS = 15.5; // ~3.0mm Pokemon TCG standard corner radius
+export const CARD_OUTER_RADIUS = 19.5; // 对齐 iOS 圆润同心外圆角，彻底消除尖角切边感
 export const CARD_EXPORT_PX_W = 3024;  // 63mm * 48 = 1219.2 DPI 4K Print Master
 export const CARD_EXPORT_PX_H = 4224;  // 88mm * 48 = exact 63:88 physical aspect
 
@@ -1717,7 +1717,8 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
   const bodyBgId = card.cardBodyBgStyle || 'energy';
   const bodyBgPreset = bodyBgId !== 'energy' ? (BACKGROUND_PRESETS.find((b) => b.id === bodyBgId) || null) : null;
   const effectiveDarkBody = isFullArt ? true : (bodyBgPreset ? !bodyBgPreset.bright : !energy.bright);
-  const panelStyle = resolveEffectivePanelStyle(card, effectiveDarkBody);
+  // 默认自动模式只在「全幅满画」启用全幅渐隐压底；经典有框与半面破窗默认直接铺在卡底上，杜绝两侧缝隙与分裂感！
+  const panelStyle = resolveEffectivePanelStyle(card, isFullArt);
 
   const borderId = resolveEffectiveBorderId(card);
   const border = BORDER_PRESETS.find((b) => b.id === borderId) || BORDER_PRESETS[1];
@@ -1729,77 +1730,81 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
   // 顶部标题文字色（始终随整张卡底背景明暗保持高对比）
   const headerLightText = effectiveDarkBody;
   const headerInk = headerLightText ? '#ffffff' : '#14171c';
-  const headerSubInk = headerLightText ? 'rgba(240, 246, 255, 0.86)' : 'rgba(20, 24, 30, 0.76)';
+  const headerSubInk = headerLightText ? 'rgba(240, 246, 255, 0.88)' : 'rgba(20, 24, 30, 0.78)';
 
-  // 下半区自由搭配面板主题（支持 7 套独立风格）
+  // 下半区自由搭配面板主题（除极简透明外，性格/爱好三栏与 ex 档案始终保持高质感 3D 金属银！）
   const panelTheme = (() => {
     switch (panelStyle) {
       case 'glassDark':
         return {
           useLight: true,
           ink: '#ffffff',
-          subInk: 'rgba(236, 244, 255, 0.88)',
+          subInk: 'rgba(238, 245, 255, 0.90)',
           abilityBg: '#e11d48',
-          abilityInk: '#fda4af',
-          divider: 'rgba(255, 255, 255, 0.22)',
-          panelBg: 'rgba(8, 14, 28, 0.74)',
-          panelStroke: 'rgba(255, 255, 255, 0.22)',
-          barBg: 'rgba(255, 255, 255, 0.14)',
-          barStroke: 'rgba(255, 255, 255, 0.28)',
-          barInk: '#f8fafc',
-          flavBg: 'rgba(0, 0, 0, 0.34)',
-          flavStroke: 'rgba(255, 255, 255, 0.14)',
+          abilityInk: '#ff4f5a',
+          abilityStroke: 'rgba(10, 14, 24, 0.85)',
+          divider: 'rgba(255, 255, 255, 0.20)',
+          panelBg: isFullArt ? null : 'rgba(10, 16, 30, 0.56)',
+          panelStroke: isFullArt ? null : 'rgba(255, 255, 255, 0.16)',
+          barBg: 'metallic',
+          barStroke: 'rgba(20, 26, 38, 0.45)',
+          barInk: '#141820',
+          flavBg: 'metallic',
+          flavStroke: 'rgba(24, 30, 44, 0.52)',
           shadow: true
         };
       case 'glassLight':
         return {
           useLight: false,
           ink: '#151922',
-          subInk: 'rgba(24, 28, 38, 0.78)',
+          subInk: 'rgba(24, 28, 38, 0.84)',
           abilityBg: '#dc2626',
-          abilityInk: '#b91c1c',
+          abilityInk: '#d91926',
+          abilityStroke: 'rgba(255, 255, 255, 0.92)',
           divider: 'rgba(20, 24, 34, 0.16)',
-          panelBg: 'rgba(255, 251, 244, 0.82)',
-          panelStroke: 'rgba(255, 255, 255, 0.92)',
-          barBg: 'rgba(255, 255, 255, 0.86)',
-          barStroke: 'rgba(180, 165, 140, 0.42)',
-          barInk: '#1b202b',
-          flavBg: 'rgba(246, 238, 224, 0.76)',
-          flavStroke: 'rgba(180, 165, 140, 0.34)',
+          panelBg: 'rgba(255, 251, 244, 0.78)',
+          panelStroke: 'rgba(255, 255, 255, 0.85)',
+          barBg: 'metallic',
+          barStroke: 'rgba(40, 46, 58, 0.42)',
+          barInk: '#141820',
+          flavBg: 'metallic',
+          flavStroke: 'rgba(40, 46, 58, 0.48)',
           shadow: false
         };
       case 'neonCyber':
         return {
           useLight: true,
           ink: '#eefaff',
-          subInk: 'rgba(198, 238, 255, 0.88)',
+          subInk: 'rgba(206, 242, 255, 0.90)',
           abilityBg: '#db2777',
           abilityInk: '#67e8f9',
-          divider: 'rgba(56, 189, 248, 0.42)',
-          panelBg: 'rgba(9, 14, 38, 0.82)',
-          panelStroke: 'rgba(56, 189, 248, 0.78)',
-          barBg: 'rgba(30, 58, 138, 0.46)',
-          barStroke: 'rgba(244, 114, 182, 0.62)',
-          barInk: '#e0f2fe',
-          flavBg: 'rgba(15, 23, 56, 0.70)',
-          flavStroke: 'rgba(56, 189, 248, 0.45)',
+          abilityStroke: 'rgba(8, 16, 40, 0.88)',
+          divider: 'rgba(56, 189, 248, 0.36)',
+          panelBg: 'rgba(10, 16, 42, 0.68)',
+          panelStroke: 'rgba(56, 189, 248, 0.65)',
+          barBg: 'metallic',
+          barStroke: 'rgba(56, 189, 248, 0.55)',
+          barInk: '#141820',
+          flavBg: 'metallic',
+          flavStroke: 'rgba(56, 189, 248, 0.55)',
           shadow: true
         };
       case 'goldRoyal':
         return {
           useLight: true,
           ink: '#fff7dc',
-          subInk: 'rgba(248, 230, 184, 0.88)',
-          abilityBg: '#b45309',
+          subInk: 'rgba(248, 232, 188, 0.90)',
+          abilityBg: '#c2410c',
           abilityInk: '#fde047',
-          divider: 'rgba(234, 179, 8, 0.44)',
-          panelBg: 'rgba(14, 12, 18, 0.86)',
-          panelStroke: 'rgba(234, 179, 8, 0.78)',
-          barBg: 'rgba(234, 179, 8, 0.18)',
-          barStroke: 'rgba(250, 204, 21, 0.65)',
-          barInk: '#fef3c7',
-          flavBg: 'rgba(28, 22, 12, 0.68)',
-          flavStroke: 'rgba(234, 179, 8, 0.42)',
+          abilityStroke: 'rgba(18, 14, 10, 0.88)',
+          divider: 'rgba(234, 179, 8, 0.38)',
+          panelBg: 'rgba(16, 14, 22, 0.72)',
+          panelStroke: 'rgba(234, 179, 8, 0.72)',
+          barBg: 'metallic',
+          barStroke: 'rgba(234, 179, 8, 0.65)',
+          barInk: '#141820',
+          flavBg: 'metallic',
+          flavStroke: 'rgba(234, 179, 8, 0.62)',
           shadow: true
         };
       case 'minimalClear':
@@ -1807,35 +1812,37 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
           useLight: headerLightText,
           ink: headerInk,
           subInk: headerSubInk,
-          abilityBg: '#cf2d39',
-          abilityInk: headerLightText ? '#ffd1d6' : '#b41b28',
-          divider: headerLightText ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.14)',
+          abilityBg: '#d91f2a',
+          abilityInk: headerLightText ? '#ff525a' : '#d81924',
+          abilityStroke: headerLightText ? 'rgba(12, 16, 26, 0.78)' : 'rgba(255, 255, 255, 0.88)',
+          divider: headerLightText ? 'rgba(255,255,255,0.20)' : 'rgba(0,0,0,0.14)',
           panelBg: null,
           panelStroke: null,
-          barBg: headerLightText ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.28)',
-          barStroke: headerLightText ? 'rgba(255,255,255,0.20)' : 'rgba(0,0,0,0.12)',
+          barBg: headerLightText ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.42)',
+          barStroke: headerLightText ? 'rgba(255,255,255,0.28)' : 'rgba(0,0,0,0.18)',
           barInk: headerInk,
           flavBg: 'rgba(0,0,0,0)',
           flavStroke: null,
-          shadow: isFullArt
+          shadow: true
         };
       case 'tcgClassic':
       default:
         return {
-          useLight: !energy.bright,
-          ink: energy.ink,
-          subInk: !energy.bright ? 'rgba(240, 246, 255, 0.86)' : 'rgba(20, 24, 30, 0.74)',
-          abilityBg: '#cf2d39',
-          abilityInk: !energy.bright ? '#ff9aa4' : '#b41b28',
-          divider: !energy.bright ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.14)',
-          panelBg: isFullArt ? (energy.bright ? 'rgba(255,255,255,0.72)' : 'rgba(12,18,32,0.72)') : null,
-          panelStroke: isFullArt ? 'rgba(255,255,255,0.38)' : null,
+          useLight: effectiveDarkBody,
+          ink: effectiveDarkBody ? '#ffffff' : '#12151c',
+          subInk: effectiveDarkBody ? 'rgba(242, 247, 255, 0.90)' : 'rgba(20, 24, 32, 0.82)',
+          abilityBg: '#df1d28',
+          abilityInk: effectiveDarkBody ? '#ff4646' : '#e01622',
+          abilityStroke: effectiveDarkBody ? 'rgba(16, 10, 28, 0.78)' : 'rgba(255, 255, 255, 0.90)',
+          divider: effectiveDarkBody ? 'rgba(255,255,255,0.20)' : 'rgba(0,0,0,0.15)',
+          panelBg: null,
+          panelStroke: null,
           barBg: 'metallic',
-          barStroke: 'rgba(0,0,0,0.18)',
-          barInk: '#1c202a',
-          flavBg: energy.bright ? 'rgba(255,255,255,0.44)' : 'rgba(0,0,0,0.24)',
-          flavStroke: null,
-          shadow: false
+          barStroke: 'rgba(24, 30, 42, 0.45)',
+          barInk: '#141820',
+          flavBg: 'metallic',
+          flavStroke: 'rgba(24, 30, 42, 0.50)',
+          shadow: effectiveDarkBody
         };
     }
   })();
@@ -1845,39 +1852,41 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
   roundPath(ctx, 0, 0, W, H, CARD_OUTER_RADIUS);
   ctx.clip();
 
-  // 1. Metallic / Glitter / Aura-Ribbon outer rim border
+  // 1. 精致纤细高质感金属外框（7px 等宽 + 100% 数学同心圆角，彻底告别粗黑缝与切边感）
   ctx.fillStyle = makeLinearGrad(ctx, 0, 0, W, H, border.grad);
   ctx.fillRect(0, 0, W, H);
 
-  const rimGloss = ctx.createLinearGradient(0, 0, W, H * 0.75);
-  rimGloss.addColorStop(0, 'rgba(255,255,255,0.34)');
-  rimGloss.addColorStop(0.45, 'rgba(255,255,255,0.02)');
-  rimGloss.addColorStop(1, 'rgba(0,0,0,0.22)');
+  const rimGloss = ctx.createLinearGradient(0, 0, W, H * 0.78);
+  rimGloss.addColorStop(0, 'rgba(255,255,255,0.42)');
+  rimGloss.addColorStop(0.45, 'rgba(255,255,255,0.03)');
+  rimGloss.addColorStop(1, 'rgba(0,0,0,0.26)');
   ctx.fillStyle = rimGloss;
   ctx.fillRect(0, 0, W, H);
 
   drawBorderMaterialOverlay(ctx, border, W, H, foilIntensity);
 
-  roundPath(ctx, 1.5, 1.5, W - 3, H - 3, CARD_OUTER_RADIUS - 1.5);
-  ctx.strokeStyle = border.innerGold ? 'rgba(245, 200, 82, 0.58)' : 'rgba(255,255,255,0.34)';
-  ctx.lineWidth = 1.1;
+  // 外沿高光倒角细线（精确同心）
+  roundPath(ctx, 0.8, 0.8, W - 1.6, H - 1.6, CARD_OUTER_RADIUS - 0.8);
+  ctx.strokeStyle = makeLinearGrad(ctx, 0, 0, W, H, ['rgba(255,255,255,0.88)', 'rgba(255,255,255,0.28)', 'rgba(0,0,0,0.34)']);
+  ctx.lineWidth = 1.4;
   ctx.stroke();
 
+  // 黑金/古铜专属精细内金线（精确同心 r = 19.5 - 2.6 = 16.9）
   if (border.innerGold) {
-    roundPath(ctx, 5.5, 5.5, W - 11, H - 11, CARD_OUTER_RADIUS - 5);
-    ctx.strokeStyle = 'rgba(245, 200, 82, 0.46)';
-    ctx.lineWidth = 0.85;
+    roundPath(ctx, 2.6, 2.6, W - 5.2, H - 5.2, CARD_OUTER_RADIUS - 2.6);
+    ctx.strokeStyle = makeLinearGrad(ctx, 0, 0, W, H, ['rgba(255, 224, 118, 0.86)', 'rgba(196, 146, 48, 0.56)']);
+    ctx.lineWidth = 1.0;
     ctx.stroke();
   }
 
-  // 2. Inner card plate
-  const plate = { x: 10, y: 10, w: W - 20, h: H - 20, r: 13.5 };
-  // 半面破窗直接放大「破窗画窗本身」(204 / 234 / 262px 高)，宠物保持自然舒服比例！
+  // 2. Inner card plate（7px 纤细边宽，精确同心内圆角 r = 19.5 - 7 = 12.5）
+  const plate = { x: 7, y: 7, w: W - 14, h: H - 14, r: CARD_OUTER_RADIUS - 7 };
+  // 半面破窗直接放大「破窗画窗本身」，并固定为下方银色编号胶囊条与底部档案留白预留黄金比例
   const artRect = isFullArt
     ? { x: plate.x, y: plate.y, w: plate.w, h: plate.h }
     : (isClassic
-      ? { x: 20, y: 49, w: 286, h: 178 }
-      : { x: breakoutCfg.winX || 16, y: breakoutCfg.winY || 44, w: breakoutCfg.winW || 294, h: breakoutCfg.winH || 234 });
+      ? { x: 15, y: 44, w: 296, h: 164 }
+      : { x: breakoutCfg.winX || 13, y: breakoutCfg.winY || 41, w: breakoutCfg.winW || 300, h: breakoutCfg.winH || 204 });
 
   ctx.save();
   roundPath(ctx, plate.x, plate.y, plate.w, plate.h, plate.r);
@@ -1930,13 +1939,21 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
       drawCardBodyRetroFoil(ctx, plate, energy, foilIntensity);
     }
 
-    if (border.innerGold) {
-      roundPath(ctx, plate.x + 2.5, plate.y + 2.5, plate.w - 5, plate.h - 5, plate.r - 2);
-      ctx.strokeStyle = 'rgba(232, 190, 74, 0.72)';
-      ctx.lineWidth = 1.1;
-      ctx.stroke();
-    }
   }
+  ctx.restore();
+
+  // 内外卡面超精细双层金属分隔线（仅 0.9px 暗槽 + 0.9px 亮沿，内外色彩分隔极其干脆且毫不占宽！）
+  ctx.save();
+  roundPath(ctx, plate.x, plate.y, plate.w, plate.h, plate.r);
+  ctx.strokeStyle = 'rgba(8, 12, 20, 0.52)';
+  ctx.lineWidth = 1.1;
+  ctx.stroke();
+  roundPath(ctx, plate.x + 0.9, plate.y + 0.9, plate.w - 1.8, plate.h - 1.8, Math.max(4, plate.r - 0.9));
+  ctx.strokeStyle = border.innerGold
+    ? 'rgba(248, 214, 108, 0.68)'
+    : (effectiveDarkBody ? 'rgba(255, 255, 255, 0.34)' : 'rgba(255, 255, 255, 0.62)');
+  ctx.lineWidth = 0.85;
+  ctx.stroke();
   ctx.restore();
 
   // Compute subject bounding box upfront so back-aura & foreground VFX align with the pet's exact coordinates!
@@ -1996,11 +2013,21 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
 
   // 3. Artwork Window (Non-FullArt layouts with customizable frameShape) OR Back Action Aura + Hero Pet (FullArt)
   if (!isFullArt) {
-    // Metallic bezel following the chosen frame shape
+    // 三层立体金属画窗框（外暗槽 + 金属拉丝框体 + 内高光沿，边界质感清晰利落）
     ctx.save();
-    traceFrameShapePath(ctx, artRect, frameShape, 3.0);
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.34)';
+    ctx.shadowBlur = 5;
+    ctx.shadowOffsetY = 2;
+    traceFrameShapePath(ctx, artRect, frameShape, 2.6);
     ctx.fillStyle = makeLinearGrad(ctx, artRect.x, artRect.y, artRect.x + artRect.w, artRect.y + artRect.h, border.grad);
     ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    traceFrameShapePath(ctx, artRect, frameShape, 2.6);
+    ctx.strokeStyle = 'rgba(10, 14, 24, 0.62)';
+    ctx.lineWidth = 0.85;
+    ctx.stroke();
     ctx.restore();
 
     // Clipped interior of the chosen frame shape (roundedRect / arch / ellipse / diagonal / wave)
@@ -2025,11 +2052,15 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
     }
     ctx.restore();
 
-    // Highlight inner rim stroke along the chosen frame shape
+    // 内沿暗槽 + 亮金属反光线，让画窗内外色彩分隔得一清二楚
     ctx.save();
-    traceFrameShapePath(ctx, artRect, frameShape, 0);
-    ctx.strokeStyle = border.innerGold ? 'rgba(255, 224, 120, 0.82)' : 'rgba(255,255,255,0.68)';
-    ctx.lineWidth = 1.5;
+    traceFrameShapePath(ctx, artRect, frameShape, 0.3);
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+    ctx.lineWidth = 1.0;
+    ctx.stroke();
+    traceFrameShapePath(ctx, artRect, frameShape, -0.5);
+    ctx.strokeStyle = border.innerGold ? 'rgba(255, 226, 128, 0.88)' : 'rgba(255, 255, 255, 0.82)';
+    ctx.lineWidth = 1.05;
     ctx.stroke();
     ctx.restore();
 
@@ -2084,87 +2115,107 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
     ctx.restore();
   }
 
-  // 4. Header (Metallic Silver Stage Trapezoid + Card Name + Suffix + HP + Energy Orb)
+  // 4. Header (对齐 iOS 金属银梯形阶级标 + 粗体名称 + 立体蓝绿渐变 ex + HP + 水晶能量球)
   const stageText = (card.stage || '基础形态').slice(0, 6);
-  ctx.font = `800 8.2px ${FONT_STACK}`;
-  const stageW = Math.min(62, Math.max(46, ctx.measureText(stageText).width + 16));
-  const stageX = 18;
-  const stageY = 20.5;
-  const stageH = 17;
+  ctx.font = `900 8.2px ${FONT_STACK}`;
+  const stageW = Math.min(60, Math.max(46, ctx.measureText(stageText).width + 15));
+  const stageX = 14;
+  const stageY = 17;
+  const stageH = 17.5;
 
   ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.34)';
+  ctx.shadowBlur = 3;
+  ctx.shadowOffsetY = 1;
   ctx.beginPath();
-  ctx.moveTo(stageX, stageY + 2);
-  ctx.quadraticCurveTo(stageX, stageY, stageX + 3, stageY);
-  ctx.lineTo(stageX + stageW, stageY);
-  ctx.lineTo(stageX + stageW - 6, stageY + stageH);
-  ctx.lineTo(stageX + 3, stageY + stageH);
-  ctx.quadraticCurveTo(stageX, stageY + stageH, stageX, stageY + stageH - 2);
+  ctx.moveTo(stageX, stageY + 3);
+  ctx.quadraticCurveTo(stageX, stageY, stageX + 3.5, stageY);
+  ctx.lineTo(stageX + stageW - 7, stageY);
+  ctx.lineTo(stageX + stageW, stageY + stageH);
+  ctx.lineTo(stageX + 3.5, stageY + stageH);
+  ctx.quadraticCurveTo(stageX, stageY + stageH, stageX, stageY + stageH - 3);
   ctx.closePath();
-  ctx.fillStyle = makeLinearGrad(ctx, stageX, stageY, stageX + stageW, stageY + stageH, ['#fcfdff', '#cfd7e3', '#a6b0bf', '#e8edf5']);
+  ctx.fillStyle = makeLinearGrad(ctx, stageX, stageY, stageX + stageW, stageY + stageH, ['#ffffff', '#dce3ed', '#aeb8c7', '#eef2f8']);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-  ctx.lineWidth = 0.85;
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = 'rgba(20, 26, 38, 0.42)';
+  ctx.lineWidth = 0.7;
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+  ctx.lineWidth = 0.65;
   ctx.stroke();
   ctx.restore();
 
-  ctx.fillStyle = '#14171e';
+  ctx.fillStyle = '#12151c';
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'center';
-  ctx.fillText(stageText, stageX + (stageW - 3) * 0.5, stageY + stageH * 0.5 + 0.4);
+  ctx.fillText(stageText, stageX + (stageW - 4) * 0.5, stageY + stageH * 0.5 + 0.5);
 
   // Right side: Energy Orb + HP
-  const orbX = 294;
-  const orbY = 29;
-  const orbR = 13;
+  const orbX = 299;
+  const orbY = 26;
+  const orbR = 12;
 
-  const orbG = ctx.createRadialGradient(orbX - 4, orbY - 4, 2, orbX, orbY, orbR);
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.36)';
+  ctx.shadowBlur = 3;
+  ctx.shadowOffsetY = 1;
+  const orbG = ctx.createRadialGradient(orbX - 3.5, orbY - 3.5, 1.5, orbX, orbY, orbR);
   orbG.addColorStop(0, energy.orb[0]);
   orbG.addColorStop(1, energy.orb[1]);
   ctx.beginPath();
   ctx.arc(orbX, orbY, orbR, 0, Math.PI * 2);
   ctx.fillStyle = orbG;
   ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,0.72)';
-  ctx.lineWidth = 1.2;
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = 'rgba(15,20,30,0.42)';
+  ctx.lineWidth = 0.8;
   ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(orbX, orbY, orbR - 0.7, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255,255,255,0.78)';
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
+  ctx.restore();
 
   ctx.beginPath();
-  ctx.ellipse(orbX - 3.5, orbY - 5.5, 6.2, 3.2, -0.45, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(255,255,255,0.34)';
+  ctx.ellipse(orbX - 3.2, orbY - 4.8, 5.4, 2.8, -0.45, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.42)';
   ctx.fill();
 
-  drawBadgeVector(ctx, badgeId, orbX, orbY + 0.5, 8.6, '#ffffff');
+  drawBadgeVector(ctx, badgeId, orbX, orbY + 0.4, 8.2, '#ffffff');
 
   ctx.save();
-  if (isFullArt) { ctx.shadowColor = 'rgba(0,0,0,0.65)'; ctx.shadowBlur = 4; }
+  ctx.shadowColor = headerLightText ? 'rgba(0,0,0,0.68)' : 'rgba(255,255,255,0.82)';
+  ctx.shadowBlur = 3;
+  ctx.shadowOffsetY = 0.6;
   const hpVal = String(card.hp ?? 180);
   ctx.textAlign = 'right';
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = headerInk;
   ctx.font = `900 18.5px ${FONT_STACK}`;
   const hpNumW = ctx.measureText(hpVal).width;
-  const hpNumX = orbX - orbR - 6;
-  ctx.fillText(hpVal, hpNumX, 35.5);
+  const hpNumX = orbX - orbR - 5;
+  ctx.fillText(hpVal, hpNumX, 32.5);
 
-  ctx.font = `800 8.5px ${FONT_STACK}`;
+  ctx.font = `italic 900 8.6px ${FONT_STACK}`;
   const hpLabelW = ctx.measureText('HP').width;
   ctx.fillStyle = headerSubInk;
-  ctx.fillText('HP', hpNumX - hpNumW - 2.5, 35);
+  ctx.fillText('HP', hpNumX - hpNumW - 2.5, 32);
 
-  const titleLeft = stageX + stageW + 7;
-  const titleRight = hpNumX - hpNumW - hpLabelW - 8;
+  const titleLeft = stageX + stageW + 6;
+  const titleRight = hpNumX - hpNumW - hpLabelW - 7;
   const maxTitleW = Math.max(40, titleRight - titleLeft);
   const rawName = (card.customNickname && card.customNickname.trim()) || card.name || '神秘猫猫';
   const suffix = card.suffix ? card.suffix.trim() : '';
 
-  let nameFontSize = 18;
-  let suffixPillW = 0;
+  let nameFontSize = 17.5;
+  let suffixTextW = 0;
   let suffixReserveW = 0;
   if (suffix) {
-    ctx.font = `900 italic 10px ${FONT_STACK}`;
-    suffixPillW = Math.max(22, ctx.measureText(suffix).width + 10);
-    suffixReserveW = suffixPillW + 6;
+    ctx.font = `italic 900 ${suffix.length > 2 ? 11.5 : 15.5}px ${FONT_STACK}`;
+    suffixTextW = ctx.measureText(suffix).width;
+    suffixReserveW = suffixTextW + 6;
   }
   ctx.font = `900 ${nameFontSize}px ${FONT_STACK}`;
   while (ctx.measureText(rawName).width + suffixReserveW > maxTitleW && nameFontSize > 11.0) {
@@ -2180,250 +2231,351 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = headerInk;
-  ctx.fillText(drawnName, titleLeft, 35.5);
-  // 关键修复：必须在 ctx.restore() 重置字体之前测量 drawnName 的实际像素宽度，确保 ex 徽章紧跟名字末尾绝不遮挡！
+  ctx.fillText(drawnName, titleLeft, 32.5);
   const drawnNameWidth = ctx.measureText(drawnName).width;
   ctx.restore();
 
+  // 1:1 复刻 iOS 官方立体青绿渐变斜体 ex（带黑描边与微高光，彻底取代呆板橙色方块）
   if (suffix) {
-    const sx = titleLeft + drawnNameWidth + 5;
-    const sy = 21.5;
-    const sw = suffixPillW;
-    roundPath(ctx, sx, sy, sw, 15, 4);
-    ctx.fillStyle = makeLinearGrad(ctx, sx, sy, sx + sw, sy + 15, ['#ffe97a', '#ff9f43']);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.65)';
-    ctx.lineWidth = 0.7;
-    ctx.stroke();
-
-    ctx.fillStyle = '#181410';
-    ctx.font = `900 italic 10px ${FONT_STACK}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(suffix, sx + sw * 0.5, sy + 8);
-  }
-
-  // 5. Metallic Cylinder Taxonomy Ribbon (Classic Frame only; Half-Breakout gives space to the enlarged window)
-  if (isClassic) {
-    const ribY = 232;
-    roundPath(ctx, 21, ribY, W - 42, 15, 7.5);
-    ctx.fillStyle = panelTheme.barBg === 'metallic'
-      ? makeLinearGrad(ctx, 21, ribY, 21, ribY + 15, ['#f3f6fa', '#c6cedb', '#e9edf4'])
-      : (panelTheme.panelBg || panelTheme.barBg);
-    ctx.fill();
-    ctx.strokeStyle = panelTheme.barStroke || 'rgba(0,0,0,0.22)';
-    ctx.lineWidth = 0.7;
-    ctx.stroke();
-
-    const shortNo = String(card.serialNumber || '001').split('/')[0];
-    const ribLabel = `NO.${shortNo}  ${card.breedName || '中华田园猫'} · ${card.coatPattern || '特色毛色'}${card.tnrClipped ? ' · 已TNR' : ''}`;
-    ctx.fillStyle = panelTheme.barInk || '#181c24';
-    ctx.font = `700 8.3px ${FONT_STACK}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(ribLabel.slice(0, 36), W * 0.5, ribY + 7.8);
-  }
-
-  // 5b. Lower-Half Custom Panel Backdrop (glassDark / glassLight / neonCyber / goldRoyal)
-  const skillTopY = isFullArt
-    ? 266
-    : (isClassic ? 255 : Math.min(282, Math.max(256, artRect.y + artRect.h + 8)));
-  if (panelTheme.panelBg) {
-    const pTop = Math.max(250, skillTopY - 8);
-    const pH = H - pTop - 13;
+    const sx = titleLeft + drawnNameWidth + 4.5;
+    const sy = 32.5;
+    const isVstar = suffix.toUpperCase() === 'VSTAR';
     ctx.save();
-    roundPath(ctx, 15, pTop, W - 30, pH, 10);
+    ctx.font = `italic 900 ${isVstar ? 11.5 : 15.5}px ${FONT_STACK}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(10, 14, 22, 0.92)';
+    ctx.lineWidth = 2.6;
+    ctx.strokeText(suffix, sx, sy);
+    ctx.fillStyle = makeLinearGrad(ctx, sx, sy - 12, sx + suffixTextW, sy, isVstar
+      ? ['#fff5a0', '#ffbe2e', '#64e9ff']
+      : ['#38e0ff', '#58f79b']);
+    ctx.fillText(suffix, sx, sy);
+    ctx.restore();
+  }
+
+  // 5. 固定常驻「No.001 品种 体态·体重 【花色】」拟物金属银圆柱胶囊条（所有版式都固定保留！）
+  const ribY = isFullArt
+    ? 250
+    : Math.min(266, artRect.y + artRect.h + 4);
+  const ribX = 16;
+  const ribW = W - 32;
+  const ribH = 16.5;
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.30)';
+  ctx.shadowBlur = 4;
+  ctx.shadowOffsetY = 1.2;
+  roundPath(ctx, ribX, ribY, ribW, ribH, ribH * 0.5);
+  ctx.fillStyle = makeLinearGrad(ctx, ribX, ribY, ribX, ribY + ribH, ['#ffffff', '#dfe5ef', '#bcc6d6', '#e3e9f2']);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = 'rgba(18, 24, 36, 0.48)';
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+  roundPath(ctx, ribX + 0.8, ribY + 0.8, ribW - 1.6, ribH - 1.6, (ribH - 1.6) * 0.5);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+  ctx.lineWidth = 0.7;
+  ctx.stroke();
+
+  const shortNo = String(card.serialNumber || '001').split('/')[0].replace(/[^0-9A-Za-z]/g, '') || '001';
+  const bodyLen = card.bodyLength || (card.species === 'dog' ? '48cm' : '36cm');
+  const bodyWt = card.bodyWeight || (card.species === 'dog' ? '12.5kg' : '4.8kg');
+  const leftSpec = `No.${shortNo}  ${card.breedName || '中华田园猫'}  ${bodyLen} · ${bodyWt}${card.tnrClipped ? ' · TNR' : ''}`;
+  const coatTag = `【${(card.coatPattern || '全息珍藏').slice(0, 6)}】`;
+
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#141820';
+  ctx.font = `800 7.3px ${FONT_STACK}`;
+  ctx.fillText(leftSpec.slice(0, 28), ribX + 9, ribY + ribH * 0.5 + 0.5);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#9e4708';
+  ctx.font = `900 7.4px ${FONT_STACK}`;
+  ctx.fillText(coatTag, ribX + ribW - 8, ribY + ribH * 0.5 + 0.5);
+  ctx.restore();
+
+  // 5b. 下半区面板底衬（若用户主动选了玻璃/赛博/黑金，严格满宽贴合内卡边 plate.x..plate.x+plate.w，彻底零左右宽缝隙！）
+  const skillTopY = ribY + ribH + 7;
+  if (panelTheme.panelBg) {
+    const pTop = skillTopY - 5;
+    const pH = plate.y + plate.h - pTop;
+    ctx.save();
+    roundPath(ctx, plate.x, plate.y, plate.w, plate.h, plate.r);
+    ctx.clip();
     ctx.fillStyle = panelTheme.panelBg;
-    ctx.fill();
+    ctx.fillRect(plate.x, pTop, plate.w, pH);
     if (panelTheme.panelStroke) {
       ctx.strokeStyle = panelTheme.panelStroke;
-      ctx.lineWidth = panelStyle === 'neonCyber' || panelStyle === 'goldRoyal' ? 1.2 : 0.85;
-      ctx.stroke();
-    }
-    if (panelStyle === 'goldRoyal') {
-      roundPath(ctx, 18, pTop + 3, W - 36, pH - 6, 8);
-      ctx.strokeStyle = 'rgba(234, 179, 8, 0.36)';
-      ctx.lineWidth = 0.7;
+      ctx.lineWidth = panelStyle === 'neonCyber' || panelStyle === 'goldRoyal' ? 1.2 : 0.8;
+      ctx.beginPath();
+      ctx.moveTo(plate.x, pTop + 0.5);
+      ctx.lineTo(plate.x + plate.w, pTop + 0.5);
       ctx.stroke();
     }
     ctx.restore();
   }
 
-  // 6. Ability & Attack Section
+  // 6. Ability & Attack Section（紧致分组于上半段，与底部档案条拉开呼吸间距，字体饱满有印刷浮雕感）
   let cursorY = skillTopY;
-  const compactSkills = cursorY >= 274;
+  const compactSkills = cursorY >= 278;
+  const contentLeft = 15;
+  const contentRight = W - 15;
+  const contentW = contentRight - contentLeft;
+
   ctx.save();
-  if (panelTheme.shadow || (!isClassic && !isFullArt && artRect.y + artRect.h > skillTopY - 4)) {
-    ctx.shadowColor = 'rgba(0,0,0,0.58)';
-    ctx.shadowBlur = 4;
-  }
   if (card.abilityName) {
-    roundPath(ctx, 22, cursorY, 34, 15, 4);
-    ctx.fillStyle = panelTheme.abilityBg;
+    // 1:1 官方立体红药丸胶囊「特  性」
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.38)';
+    ctx.shadowBlur = 3;
+    ctx.shadowOffsetY = 1;
+    roundPath(ctx, contentLeft, cursorY, 44, 16, 8);
+    ctx.fillStyle = makeLinearGrad(ctx, contentLeft, cursorY, contentLeft, cursorY + 16, ['#f22630', '#c7111c', '#9c0a13']);
     ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(90, 6, 12, 0.72)';
+    ctx.lineWidth = 0.75;
+    ctx.stroke();
+    roundPath(ctx, contentLeft + 0.8, cursorY + 0.8, 42.4, 14.4, 7.2);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.lineWidth = 0.65;
+    ctx.stroke();
+    ctx.restore();
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = `800 8.5px ${FONT_STACK}`;
+    ctx.font = `900 8.5px ${FONT_STACK}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('特性', 39, cursorY + 7.8);
+    ctx.fillText('特  性', contentLeft + 22, cursorY + 8.3);
 
-    ctx.fillStyle = panelTheme.abilityInk;
-    ctx.font = `800 12.2px ${FONT_STACK}`;
+    // 特性标题：900 超粗黑 + 清晰对比描边与光影，彻底告别报纸平字感
+    const abName = (card.abilityName || '').slice(0, 14);
+    ctx.save();
+    ctx.font = `900 13.2px ${FONT_STACK}`;
     ctx.textAlign = 'left';
-    ctx.fillText((card.abilityName || '').slice(0, 14), 62, cursorY + 7.8);
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = panelTheme.abilityStroke || 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 2.4;
+    ctx.strokeText(abName, contentLeft + 51, cursorY + 8.3);
+    ctx.fillStyle = panelTheme.abilityInk;
+    ctx.fillText(abName, contentLeft + 51, cursorY + 8.3);
+    ctx.restore();
 
-    cursorY += 18.5;
+    cursorY += 19.5;
+    ctx.save();
+    if (panelTheme.shadow) {
+      ctx.shadowColor = 'rgba(0,0,0,0.62)';
+      ctx.shadowBlur = 2.5;
+    }
     ctx.fillStyle = panelTheme.subInk;
-    ctx.font = `500 9.4px ${FONT_STACK}`;
+    ctx.font = `600 9.4px ${FONT_STACK}`;
+    ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    const abLines = wrapTextLines(ctx, card.abilityDesc || '', W - 46, compactSkills ? 1 : 2);
+    const abLines = wrapTextLines(ctx, card.abilityDesc || '', contentW - 4, compactSkills ? 1 : 2);
     abLines.forEach((line, i) => {
-      ctx.fillText(line, 22, cursorY + i * 12.5);
+      ctx.fillText(line, contentLeft + 1, cursorY + i * 12.2);
     });
-    cursorY += Math.max(14, abLines.length * 12.5) + (compactSkills ? 5 : 6);
+    ctx.restore();
+    cursorY += Math.max(13, abLines.length * 12.2) + (compactSkills ? 5 : 7);
   } else {
-    cursorY += 10;
+    cursorY += 8;
   }
 
+  // 柔和微分隔线
   ctx.strokeStyle = panelTheme.divider;
-  ctx.lineWidth = 0.8;
+  ctx.lineWidth = 0.7;
   ctx.beginPath();
-  ctx.moveTo(22, cursorY);
-  ctx.lineTo(W - 22, cursorY);
+  ctx.moveTo(contentLeft, cursorY);
+  ctx.lineTo(contentRight, cursorY);
   ctx.stroke();
 
   cursorY += compactSkills ? 13 : 15;
 
-  // Attack Row
+  // Attack Row（立体高光水晶能量球 + 900 重磅技能名 + 20px 冲击力伤害大数字）
   [0, 1].forEach((idx) => {
-    const px = 29 + idx * 15;
-    const py = cursorY + 1;
-    const pg = ctx.createRadialGradient(px - 2, py - 2, 1, px, py, 6.2);
+    const px = contentLeft + 7.5 + idx * 16.5;
+    const py = cursorY + 0.5;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.34)';
+    ctx.shadowBlur = 2.5;
+    ctx.shadowOffsetY = 1;
+    const pg = ctx.createRadialGradient(px - 2.2, py - 2.2, 1, px, py, 7.2);
     pg.addColorStop(0, energy.orb[0]);
     pg.addColorStop(1, energy.orb[1]);
     ctx.beginPath();
-    ctx.arc(px, py, 6.2, 0, Math.PI * 2);
+    ctx.arc(px, py, 7.2, 0, Math.PI * 2);
     ctx.fillStyle = pg;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.6)';
-    ctx.lineWidth = 0.8;
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(12,18,28,0.42)';
+    ctx.lineWidth = 0.7;
     ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(px, py, 6.4, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(px - 2.2, py - 2.4, 2.0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.68)';
+    ctx.fill();
+    ctx.restore();
   });
 
+  ctx.save();
+  ctx.shadowColor = panelTheme.useLight ? 'rgba(0,0,0,0.62)' : 'rgba(255,255,255,0.65)';
+  ctx.shadowBlur = 2.5;
+  ctx.shadowOffsetY = 0.6;
   const dmgText = String(card.attackDamage ?? 120);
   ctx.fillStyle = panelTheme.ink;
-  ctx.font = `900 17.5px ${FONT_STACK}`;
+  ctx.font = `900 20px ${FONT_STACK}`;
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
-  ctx.fillText(dmgText, W - 22, cursorY + 1.5);
+  ctx.fillText(dmgText, contentRight, cursorY + 1);
   const dmgW = ctx.measureText(dmgText).width;
 
-  const atkX = 58;
-  const maxAtkW = W - 22 - dmgW - 10 - atkX;
-  let atkFont = 13.2;
-  ctx.font = `800 ${atkFont}px ${FONT_STACK}`;
+  const atkX = contentLeft + 38;
+  const maxAtkW = contentRight - dmgW - 10 - atkX;
+  let atkFont = 13.8;
+  ctx.font = `900 ${atkFont}px ${FONT_STACK}`;
   const atkName = card.attackName || '呼噜震击';
   while (ctx.measureText(atkName).width > maxAtkW && atkFont > 10.5) {
     atkFont -= 0.5;
-    ctx.font = `800 ${atkFont}px ${FONT_STACK}`;
+    ctx.font = `900 ${atkFont}px ${FONT_STACK}`;
   }
   ctx.textAlign = 'left';
-  ctx.fillText(atkName, atkX, cursorY + 1.5);
+  ctx.fillText(atkName, atkX, cursorY + 1);
+  ctx.restore();
   ctx.restore();
 
-  // 7. 经典宝可梦 TCG 倾斜梯形金属 3 栏档案条（性格 / 爱好 / 花色体态）
-  const statY = 355;
-  const statH = 20;
-  const slant = 5;
+  // 7. 经典宝可梦 TCG 倾斜梯形 3D 金属银 3 栏档案条（下沉至 y=374，与上方技能区形成清晰分区呼吸感！）
+  const statY = 374;
+  const statH = 19;
+  const slant = 5.5;
+  const barLeft = 13;
+  const barRight = W - 13;
   ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.30)';
+  ctx.shadowBlur = 4;
+  ctx.shadowOffsetY = 1.2;
   ctx.beginPath();
-  ctx.moveTo(18 + slant, statY);
-  ctx.lineTo(W - 18 - slant, statY);
-  ctx.lineTo(W - 18, statY + statH);
-  ctx.lineTo(18, statY + statH);
+  ctx.moveTo(barLeft + slant, statY);
+  ctx.lineTo(barRight - slant, statY);
+  ctx.lineTo(barRight, statY + statH);
+  ctx.lineTo(barLeft, statY + statH);
   ctx.closePath();
   ctx.fillStyle = panelTheme.barBg === 'metallic'
-    ? makeLinearGrad(ctx, 18, statY, 18, statY + statH, ['#f2f5fa', '#c2cbd8', '#e6ebf3'])
+    ? makeLinearGrad(ctx, barLeft, statY, barLeft, statY + statH, ['#ffffff', '#dce3ed', '#b8c3d4', '#e8edf5'])
     : panelTheme.barBg;
   ctx.fill();
-  ctx.strokeStyle = panelTheme.barBg === 'metallic' ? 'rgba(255,255,255,0.86)' : (panelTheme.barStroke || 'rgba(255,255,255,0.35)');
-  ctx.lineWidth = 0.9;
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = panelTheme.barBg === 'metallic' ? 'rgba(20, 26, 38, 0.52)' : (panelTheme.barStroke || 'rgba(255,255,255,0.35)');
+  ctx.lineWidth = 0.85;
   ctx.stroke();
+  if (panelTheme.barBg === 'metallic') {
+    ctx.beginPath();
+    ctx.moveTo(barLeft + slant + 1, statY + 0.9);
+    ctx.lineTo(barRight - slant - 1, statY + 0.9);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.94)';
+    ctx.lineWidth = 0.85;
+    ctx.stroke();
+  }
 
   const pLabel = (card.personalityTag || card.abilityName || '元气粘人').slice(0, 6);
   const hLabel = (card.hobbyTag || card.attackName || '晒太阳贴贴').slice(0, 7);
-  const cLabel = (card.coatPattern || '全息珍藏').slice(0, 6);
+  const wtLabel = card.bodyWeight || (card.species === 'dog' ? '12.5kg' : '4.8kg');
 
   ctx.textBaseline = 'middle';
-  ctx.font = `800 7.6px ${FONT_STACK}`;
+  ctx.font = `900 7.6px ${FONT_STACK}`;
   ctx.fillStyle = panelTheme.barInk;
   ctx.textAlign = 'left';
-  ctx.fillText(`性格 ${pLabel}`, 27, statY + statH * 0.5 + 0.5);
+  ctx.fillText(`性格 ${pLabel}`, barLeft + 10, statY + statH * 0.5 + 0.5);
   ctx.textAlign = 'center';
   ctx.fillText(`爱好 ${hLabel}`, W * 0.51, statY + statH * 0.5 + 0.5);
   ctx.textAlign = 'right';
-  ctx.fillText(cLabel, W - 27, statY + statH * 0.5 + 0.5);
+  ctx.fillText(`体态 ${wtLabel}`, barRight - 10, statY + statH * 0.5 + 0.5);
 
-  ctx.strokeStyle = panelTheme.barBg === 'metallic' ? 'rgba(55,65,80,0.42)' : panelTheme.divider;
-  ctx.lineWidth = 1.0;
-  [W * 0.365, W * 0.69].forEach((vx) => {
+  // 立体双线斜刻痕分割（暗槽 + 亮高光）
+  [W * 0.36, W * 0.70].forEach((vx) => {
+    ctx.strokeStyle = panelTheme.barBg === 'metallic' ? 'rgba(24, 30, 42, 0.45)' : panelTheme.divider;
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
-    ctx.moveTo(vx + 2.5, statY + 3);
-    ctx.lineTo(vx - 1.5, statY + statH - 3);
+    ctx.moveTo(vx + 2.5, statY + 2.5);
+    ctx.lineTo(vx - 1.5, statY + statH - 2.5);
     ctx.stroke();
+    if (panelTheme.barBg === 'metallic') {
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.82)';
+      ctx.lineWidth = 0.75;
+      ctx.beginPath();
+      ctx.moveTo(vx + 3.4, statY + 2.5);
+      ctx.lineTo(vx - 0.6, statY + statH - 2.5);
+      ctx.stroke();
+    }
   });
   ctx.restore();
 
-  // 8. 右下角经典「ex 档案」黑梯形顶标 + 金属圆角胶囊
-  const capX = 138;
-  const capY = 389;
-  const capW = W - capX - 16;
-  const capH = 31;
+  // 8. 右下角经典「ex 档案」黑梯形顶标 + 立体金属银圆角胶囊（紧凑贴合底区）
+  const capX = 136;
+  const capY = 403;
+  const capW = W - capX - 13;
+  const capH = 28;
+  const useMetallicCap = panelTheme.flavBg === 'metallic' || panelTheme.barBg === 'metallic';
   ctx.save();
-  roundPath(ctx, capX, capY, capW, capH, 15.5);
-  ctx.fillStyle = panelTheme.barBg === 'metallic' || panelStyle === 'glassLight'
-    ? makeLinearGrad(ctx, capX, capY, capX, capY + capH, ['#f5f8fc', '#c7cfdc', '#eaeff6'])
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+  ctx.shadowBlur = 4;
+  ctx.shadowOffsetY = 1.2;
+  roundPath(ctx, capX, capY, capW, capH, capH * 0.5);
+  ctx.fillStyle = useMetallicCap
+    ? makeLinearGrad(ctx, capX, capY, capX, capY + capH, ['#ffffff', '#dce3ed', '#bcc6d6', '#eaeff6'])
     : (panelTheme.flavBg && panelTheme.flavBg !== 'rgba(0,0,0,0)' ? panelTheme.flavBg : 'rgba(20, 26, 40, 0.72)');
   ctx.fill();
-  ctx.strokeStyle = panelTheme.flavStroke || (panelTheme.barBg === 'metallic' ? 'rgba(30, 36, 48, 0.48)' : 'rgba(255,255,255,0.34)');
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = useMetallicCap ? 'rgba(20, 26, 38, 0.56)' : (panelTheme.flavStroke || 'rgba(255,255,255,0.34)');
   ctx.lineWidth = 0.9;
   ctx.stroke();
+  if (useMetallicCap) {
+    roundPath(ctx, capX + 0.9, capY + 0.9, capW - 1.8, capH - 1.8, (capH - 1.8) * 0.5);
+    ctx.strokeStyle = 'rgba(255,255,255,0.90)';
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
+  }
 
   const tabLabel = card.suffix ? `${card.suffix.trim()} 档案` : '萌宠档案';
   const tabW = 58;
-  const tabH = 12;
+  const tabH = 11.5;
   const tabX = capX + (capW - tabW) * 0.5;
-  const tabY = capY - 7;
+  const tabY = capY - 6;
   ctx.beginPath();
   ctx.moveTo(tabX + 4, tabY);
   ctx.lineTo(tabX + tabW - 4, tabY);
   ctx.lineTo(tabX + tabW, tabY + tabH);
   ctx.lineTo(tabX, tabY + tabH);
   ctx.closePath();
-  ctx.fillStyle = '#0d1017';
+  ctx.fillStyle = makeLinearGrad(ctx, tabX, tabY, tabX, tabY + tabH, ['#222733', '#090b10']);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,0.62)';
-  ctx.lineWidth = 0.7;
+  ctx.strokeStyle = 'rgba(255,255,255,0.70)';
+  ctx.lineWidth = 0.75;
   ctx.stroke();
 
   ctx.fillStyle = '#ffffff';
-  ctx.font = `900 italic 7.2px ${FONT_STACK}`;
+  ctx.font = `900 italic 7.1px ${FONT_STACK}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(tabLabel, tabX + tabW * 0.5, tabY + tabH * 0.5 + 0.4);
 
-  const capInk = (panelTheme.barBg === 'metallic' || panelStyle === 'glassLight') ? '#151922' : panelTheme.ink;
-  ctx.fillStyle = capInk;
-  ctx.font = `700 7.4px ${FONT_STACK}`;
+  ctx.fillStyle = useMetallicCap ? '#12161e' : panelTheme.ink;
+  ctx.font = `800 7.3px ${FONT_STACK}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const flavLines = wrapTextLines(ctx, card.flavorText || '珍藏级全息萌宠闪卡 · 专属日常印记。', capW - 22, 2);
+  const flavLines = wrapTextLines(ctx, card.flavorText || '珍藏级全息萌宠闪卡 · 专属日常印记。', capW - 20, 2);
   if (flavLines.length === 1) {
-    ctx.fillText(flavLines[0], capX + capW * 0.5, capY + capH * 0.5 + 2.5);
+    ctx.fillText(flavLines[0], capX + capW * 0.5, capY + capH * 0.5 + 2.2);
   } else {
     flavLines.forEach((line, i) => {
-      ctx.fillText(line, capX + capW * 0.5, capY + 12.5 + i * 9.5);
+      ctx.fillText(line, capX + capW * 0.5, capY + 11.5 + i * 9.0);
     });
   }
   ctx.restore();
@@ -2432,46 +2584,49 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
   ctx.save();
   ctx.fillStyle = panelTheme.ink;
   ctx.textBaseline = 'middle';
-  ctx.font = `italic 800 7.6px ${FONT_STACK}`;
+  ctx.font = `italic 800 7.5px ${FONT_STACK}`;
   ctx.textAlign = 'left';
-  ctx.fillText('Illus. 抓宠大作战', 19, 393);
+  ctx.fillText('Illus. 抓宠大作战', 15, 408);
 
-  roundPath(ctx, 19, 403, 16, 12.5, 3.2);
+  roundPath(ctx, 15, 417, 15.5, 12, 3);
   ctx.fillStyle = '#ffffff';
   ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+  ctx.lineWidth = 0.5;
+  ctx.stroke();
   ctx.fillStyle = '#11141c';
-  ctx.font = `900 7.6px ${MONO_STACK}`;
+  ctx.font = `900 7.5px ${MONO_STACK}`;
   ctx.textAlign = 'center';
-  ctx.fillText('J', 27, 409.5);
+  ctx.fillText('J', 22.75, 423.2);
 
-  roundPath(ctx, 38, 403, 30, 12.5, 6.2);
-  ctx.fillStyle = panelTheme.useLight ? 'rgba(255,255,255,0.20)' : 'rgba(255,255,255,0.42)';
+  roundPath(ctx, 33.5, 417, 30, 12, 6);
+  ctx.fillStyle = panelTheme.useLight ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.48)';
   ctx.fill();
   ctx.fillStyle = panelTheme.ink;
   ctx.font = `800 6.4px ${MONO_STACK}`;
-  ctx.fillText('CAT1 F', 53, 409.5);
+  ctx.fillText('CAT1 F', 48.5, 423.2);
 
   const cleanSerial = String(card.serialNumber || '001/165').replace(/[★☆\s]+/g, '');
   ctx.textAlign = 'left';
   ctx.fillStyle = panelTheme.ink;
   ctx.font = `800 7.2px ${MONO_STACK}`;
-  ctx.fillText(cleanSerial, 71, 409.5);
+  ctx.fillText(cleanSerial, 66.5, 423.2);
   const serW = ctx.measureText(cleanSerial).width;
   const rarityCode = String(card.suffix || '').toUpperCase() === 'VSTAR' ? 'SAR' : (Number(card.hp || 0) >= 260 ? 'SR' : 'RR');
   ctx.fillStyle = '#ffd447';
   ctx.font = `900 7.5px ${MONO_STACK}`;
-  ctx.fillText(rarityCode, 71 + serW + 3, 409.5);
+  ctx.fillText(rarityCode, 66.5 + serW + 3, 423.2);
 
   ctx.fillStyle = panelTheme.subInk;
-  ctx.font = `600 6.8px ${FONT_STACK}`;
+  ctx.font = `700 6.5px ${FONT_STACK}`;
   const locText = card.locationEnabled
     ? `📍 ${sanitizeStreetLocation(card.locationName).slice(0, 14)}`
     : '🛡️ 街区隐私保护';
-  ctx.fillText(locText, 19, 433);
+  ctx.fillText(locText, 15, 440.5);
 
   ctx.textAlign = 'right';
-  ctx.font = `600 6.4px ${MONO_STACK}`;
-  ctx.fillText('©2026 CatchPet · 抓宠大作战', W - 18, 433);
+  ctx.font = `600 6.2px ${MONO_STACK}`;
+  ctx.fillText('©2026 CatchPet · 抓宠大作战', W - 15, 440.5);
   ctx.restore();
 
   // 10. Full-Art Foreground VFX Sandwich (Half-Breakout pet & VFX already rendered cleanly over bezel under text!)
@@ -2529,12 +2684,20 @@ export function renderCardBackToCanvas(canvas, card, cutoutImg = null, scale = 2
     drawBorderMaterialOverlay(ctx, border, W, H, backFoil);
   }
 
-  roundPath(ctx, 1.5, 1.5, W - 3, H - 3, CARD_OUTER_RADIUS - 1.5);
-  ctx.strokeStyle = 'rgba(255,255,255,0.28)';
-  ctx.lineWidth = 0.9;
+  // 背面同样采用 7px 纤细金属框 + 100% 精确同心圆角（r = 19.5 - 7 = 12.5）
+  roundPath(ctx, 0.8, 0.8, W - 1.6, H - 1.6, CARD_OUTER_RADIUS - 0.8);
+  ctx.strokeStyle = makeLinearGrad(ctx, 0, 0, W, H, ['rgba(255,255,255,0.84)', 'rgba(255,255,255,0.24)', 'rgba(0,0,0,0.32)']);
+  ctx.lineWidth = 1.3;
   ctx.stroke();
 
-  const plate = { x: 10, y: 10, w: W - 20, h: H - 20, r: 11 };
+  if (hasCustomBackBorder && border.innerGold) {
+    roundPath(ctx, 2.6, 2.6, W - 5.2, H - 5.2, CARD_OUTER_RADIUS - 2.6);
+    ctx.strokeStyle = 'rgba(255, 224, 118, 0.82)';
+    ctx.lineWidth = 1.0;
+    ctx.stroke();
+  }
+
+  const plate = { x: 7, y: 7, w: W - 14, h: H - 14, r: CARD_OUTER_RADIUS - 7 };
   ctx.save();
   roundPath(ctx, plate.x, plate.y, plate.w, plate.h, plate.r);
   ctx.clip();
@@ -2582,9 +2745,14 @@ export function renderCardBackToCanvas(canvas, card, cutoutImg = null, scale = 2
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, BW, BH);
 
-    roundPath(ctx, 16, 16, BW - 32, BH - 32, 8);
-    ctx.strokeStyle = isBrightBg ? 'rgba(255, 252, 228, 0.78)' : 'rgba(255, 240, 176, 0.52)';
-    ctx.lineWidth = 1.2;
+    // 背面内沿超精细分隔线 + 同心礼框线（圆角精确贴合外框）
+    roundPath(ctx, 7, 7, BW - 14, BH - 14, CARD_OUTER_RADIUS - 7);
+    ctx.strokeStyle = 'rgba(8, 12, 20, 0.45)';
+    ctx.lineWidth = 1.0;
+    ctx.stroke();
+    roundPath(ctx, 12, 12, BW - 24, BH - 24, CARD_OUTER_RADIUS - 12);
+    ctx.strokeStyle = isBrightBg ? 'rgba(255, 252, 228, 0.82)' : 'rgba(255, 240, 176, 0.58)';
+    ctx.lineWidth = 1.1;
     ctx.stroke();
 
     // 4. 背面独立平移/缩放的大画幅萌宠主体（应用智能超分锐化，杜绝背面模糊）
