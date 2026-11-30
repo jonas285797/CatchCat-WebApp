@@ -14,6 +14,31 @@ export const CARD_LAYOUT_PRESETS = [
   { id: 'classicFrame', name: '经典有框', desc: '元祖方框画窗+复古星箔', icon: '🖼' }
 ];
 
+export const CARD_FRAME_SHAPES = [
+  { id: 'auto', name: '智能画窗', desc: '按形态自动选框', icon: '✨' },
+  { id: 'roundedRect', name: '经典方框', desc: '标准 TCG 圆角画窗', icon: '▭' },
+  { id: 'arch', name: '拱门弧框', desc: '柔美穹顶半圆拱窗', icon: '⌒' },
+  { id: 'ellipse', name: '椭圆徽章', desc: '复古肖像椭圆画框', icon: '◯' },
+  { id: 'diagonal', name: '斜切动感', desc: '凌厉斜角战斗切窗', icon: '▱' },
+  { id: 'wave', name: '波浪柔弧', desc: '底边波浪灵动曲线', icon: '〰' }
+];
+
+export const CARD_BREAKOUT_LEVELS = [
+  { id: 'subtle', name: '轻破框', scale: 1.06, popY: 4 },
+  { id: 'normal', name: '标准破框', scale: 1.22, popY: 11 },
+  { id: 'mega', name: '巨幅破框', scale: 1.38, popY: 18 }
+];
+
+export const CARD_PANEL_STYLES = [
+  { id: 'auto', name: '智能适配', desc: '随版式与明暗自动选', icon: '✨' },
+  { id: 'glassDark', name: '暗夜磨砂', desc: '深邃毛玻璃+亮白锐字', icon: '🖤' },
+  { id: 'glassLight', name: '奶油柔光', desc: '通透浅色玻璃+深墨字', icon: '🤍' },
+  { id: 'tcgClassic', name: '元祖金属', desc: '经典宝可梦银灰档案条', icon: '🪙' },
+  { id: 'neonCyber', name: '霓虹光边', desc: '深蓝赛博+青粉霓虹框', icon: '💠' },
+  { id: 'goldRoyal', name: '黑金典藏', desc: '黑丝绒底+鎏金双线框', icon: '👑' },
+  { id: 'minimalClear', name: '极简透明', desc: '去底框·最大露图露宠', icon: '🫧' }
+];
+
 export const BORDER_PRESETS = [
   { id: 'auto', name: '智能随性', desc: '跟随属性自动匹配', grad: ['#ffe97a', '#d7a832'], rim: '#e4bd46' },
   { id: 'classicGold', name: '经典流金', desc: 'TCG 元祖暖金雕边', grad: ['#fff085', '#e4b228', '#c68d16'], rim: '#e7b93a' },

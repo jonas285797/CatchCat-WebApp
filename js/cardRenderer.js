@@ -1,17 +1,21 @@
 import {
   ENERGY_TYPES,
   CARD_LAYOUT_PRESETS,
+  CARD_FRAME_SHAPES,
+  CARD_BREAKOUT_LEVELS,
+  CARD_PANEL_STYLES,
   BORDER_PRESETS,
   BACKGROUND_PRESETS,
   FX_PRESETS,
   BADGE_PRESETS,
   resolveAdaptiveFX,
+  inferPetMoodProfile,
   resolveSmartLayoutForPet,
   resolveSmartFXForPet,
   resolveSmartBackgroundForPet,
   sanitizeStreetLocation,
   formatCardGeneratedTime
-} from './presets.js?v=20261130c';
+} from './presets.js?v=20261130d';
 import { drawQRToCanvas } from './qr.js?v=20261128b';
 import { analyzeCutoutMoodMetrics } from './ai.js?v=20261130c';
 
@@ -28,7 +32,68 @@ const MONO_STACK = `'SF Mono', 'JetBrains Mono', 'Menlo', monospace`;
 
 const imageCache = new Map();
 const trimBoxCache = new WeakMap();
+const enhancedCutoutCache = new WeakMap();
 let cachedBackEmblemImg = null;
+
+/**
+ * 智能超分锐化增强器：对偏软/小尺寸原片平滑升采样至 ~1280px 并做 3×3 亮度 USM 锐化（100% 保护透明通道），
+ * 让正反面萌宠毛发、胡须与眼神在 4K 放大与卡背大图下始终高清通透。
+ */
+function getEnhancedCutoutSource(img) {
+  if (!img || !(img.naturalWidth || img.width)) return null;
+  if (enhancedCutoutCache.has(img)) return enhancedCutoutCache.get(img);
+  try {
+    const iw = img.naturalWidth || img.width;
+    const ih = img.naturalHeight || img.height;
+    const maxSide = Math.max(iw, ih);
+    if (maxSide <= 0) return img;
+    const targetMax = maxSide < 1150 ? Math.min(1320, Math.round(maxSide * 1.65)) : Math.min(1680, maxSide);
+    const scale = targetMax / maxSide;
+    const tw = Math.max(16, Math.round(iw * scale));
+    const th = Math.max(16, Math.round(ih * scale));
+
+    const c = document.createElement('canvas');
+    c.width = tw;
+    c.height = th;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, tw, th);
+
+    const imgData = ctx.getImageData(0, 0, tw, th);
+    const src = imgData.data;
+    const out = new Uint8ClampedArray(src);
+    const amount = maxSide < 780 ? 0.44 : (maxSide < 1150 ? 0.30 : 0.18);
+    const stride = tw * 4;
+
+    for (let y = 1; y < th - 1; y += 1) {
+      let idx = y * stride + 4;
+      for (let x = 1; x < tw - 1; x += 1, idx += 4) {
+        const a = src[idx + 3];
+        if (a < 24) continue;
+        if (src[idx - 1] < 24 || src[idx + 7] < 24 || src[idx - stride + 3] < 24 || src[idx + stride + 3] < 24) {
+          continue;
+        }
+        for (let ch = 0; ch < 3; ch += 1) {
+          const i = idx + ch;
+          const center = src[i];
+          const blur = (src[i - 4] + src[i + 4] + src[i - stride] + src[i + stride]) * 0.25;
+          const diff = center - blur;
+          if (Math.abs(diff) > 2) {
+            const v = center + diff * amount;
+            out[i] = v < 0 ? 0 : (v > 255 ? 255 : v);
+          }
+        }
+      }
+    }
+    imgData.data.set(out);
+    ctx.putImageData(imgData, 0, 0);
+    enhancedCutoutCache.set(img, c);
+    return c;
+  } catch {
+    return img;
+  }
+}
 
 function measureCutoutTrimBox(img) {
   if (!img || !(img.naturalWidth || img.width)) return null;
@@ -158,6 +223,92 @@ export function resolveEffectiveBorderId(card, { forBack = false } = {}) {
 export function resolveEffectiveLayout(card, cutoutImg = null) {
   const metrics = cutoutImg ? analyzeCutoutMoodMetrics(cutoutImg) : null;
   return resolveSmartLayoutForPet(card, metrics);
+}
+
+export function resolveEffectiveFrameShape(card, cutoutImg = null) {
+  const raw = card?.cardFrameShape;
+  if (raw && raw !== 'auto' && CARD_FRAME_SHAPES.some((s) => s.id === raw)) return raw;
+  const layout = resolveEffectiveLayout(card, cutoutImg);
+  if (layout === 'classicFrame') return 'roundedRect';
+  const metrics = cutoutImg ? analyzeCutoutMoodMetrics(cutoutImg) : null;
+  const { mood } = inferPetMoodProfile(card, metrics);
+  if (mood === 'battle') return 'diagonal';
+  if (mood === 'serene') return 'arch';
+  if (mood === 'mystic') return 'ellipse';
+  return 'wave';
+}
+
+export function resolveBreakoutConfig(card) {
+  const id = card?.breakoutLevel || 'normal';
+  return CARD_BREAKOUT_LEVELS.find((b) => b.id === id) || CARD_BREAKOUT_LEVELS[1];
+}
+
+export function resolveEffectivePanelStyle(card, isFullArt = false) {
+  const raw = card?.cardPanelStyle;
+  if (raw && raw !== 'auto' && CARD_PANEL_STYLES.some((p) => p.id === raw)) return raw;
+  return isFullArt ? 'glassDark' : 'tcgClassic';
+}
+
+function traceFrameShapePath(ctx, rect, shapeId = 'roundedRect', expand = 0) {
+  const x = rect.x - expand;
+  const y = rect.y - expand;
+  const w = rect.w + expand * 2;
+  const h = rect.h + expand * 2;
+  const cx = x + w * 0.5;
+  const cy = y + h * 0.5;
+
+  if (shapeId === 'arch') {
+    const rBot = 10 + expand * 0.4;
+    const archH = Math.min(h * 0.54, w * 0.40);
+    ctx.beginPath();
+    ctx.moveTo(x, y + archH);
+    ctx.bezierCurveTo(x, y - archH * 0.12, x + w, y - archH * 0.12, x + w, y + archH);
+    ctx.lineTo(x + w, y + h - rBot);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rBot, y + h);
+    ctx.lineTo(x + rBot, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rBot);
+    ctx.closePath();
+    return;
+  }
+
+  if (shapeId === 'ellipse') {
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, w * 0.5, h * 0.5, 0, 0, Math.PI * 2);
+    ctx.closePath();
+    return;
+  }
+
+  if (shapeId === 'diagonal') {
+    const skew = 16;
+    const cut = 10;
+    ctx.beginPath();
+    ctx.moveTo(x + cut, y + 6);
+    ctx.lineTo(x + w - cut, y);
+    ctx.lineTo(x + w, y + cut);
+    ctx.lineTo(x + w - skew, y + h - cut);
+    ctx.lineTo(x + w - skew - cut, y + h);
+    ctx.lineTo(x + cut, y + h - 8);
+    ctx.lineTo(x, y + h - 8 - cut);
+    ctx.lineTo(x + 4, y + cut + 4);
+    ctx.closePath();
+    return;
+  }
+
+  if (shapeId === 'wave') {
+    const rTop = 12 + expand * 0.4;
+    ctx.beginPath();
+    ctx.moveTo(x + rTop, y);
+    ctx.lineTo(x + w - rTop, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rTop);
+    ctx.lineTo(x + w, y + h - 14);
+    ctx.bezierCurveTo(x + w * 0.72, y + h + 10, x + w * 0.30, y + h - 22, x, y + h - 6);
+    ctx.lineTo(x, y + rTop);
+    ctx.quadraticCurveTo(x, y, x + rTop, y);
+    ctx.closePath();
+    return;
+  }
+
+  roundPath(ctx, x, y, w, h, 8 + expand * 0.6);
 }
 
 export function resolveEffectiveBgId(card, cutoutImg = null, { forBack = false } = {}) {
@@ -1549,27 +1700,141 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
   if (!ctx) return;
 
   ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
   ctx.clearRect(0, 0, W, H);
 
+  const sharpCutout = getEnhancedCutoutSource(cutoutImg) || cutoutImg;
   const energy = getEnergyConfig(card.energyType);
   const metrics = cutoutImg ? analyzeCutoutMoodMetrics(cutoutImg) : null;
   const layout = resolveEffectiveLayout(card, cutoutImg); // 'classicFrame' | 'halfBreakout' | 'fullArt'
   const isFullArt = layout === 'fullArt';
   const isClassic = layout === 'classicFrame';
+  const frameShape = resolveEffectiveFrameShape(card, cutoutImg);
+  const breakoutCfg = resolveBreakoutConfig(card);
+  const panelStyle = resolveEffectivePanelStyle(card, isFullArt);
 
   const borderId = resolveEffectiveBorderId(card);
   const border = BORDER_PRESETS.find((b) => b.id === borderId) || BORDER_PRESETS[1];
   const bgId = resolveEffectiveBgId(card, cutoutImg);
-  const bgPreset = BACKGROUND_PRESETS.find((b) => b.id === bgId) || BACKGROUND_PRESETS[1];
   const fxId = resolveEffectiveFXId(card, cutoutImg);
   const badgeId = resolveEffectiveBadgeId(card);
   const foilIntensity = card.foilIntensity ?? 0.85;
   const rimTint = getRimTintForCard(bgId, energy);
 
-  // 全幅满画版采用高对比浅色文字+磨砂暗底护读层；其他版式沿用能量卡面色系
-  const useLightText = isFullArt ? true : !energy.bright;
-  const inkColor = isFullArt ? '#ffffff' : energy.ink;
-  const secondaryInk = useLightText ? 'rgba(240, 246, 255, 0.86)' : 'rgba(20, 24, 30, 0.74)';
+  // 顶部标题文字色（始终随卡面明暗保持高对比）
+  const headerLightText = isFullArt ? true : !energy.bright;
+  const headerInk = isFullArt ? '#ffffff' : energy.ink;
+  const headerSubInk = headerLightText ? 'rgba(240, 246, 255, 0.86)' : 'rgba(20, 24, 30, 0.74)';
+
+  // 下半区自由搭配面板主题（支持 7 套独立风格）
+  const panelTheme = (() => {
+    switch (panelStyle) {
+      case 'glassDark':
+        return {
+          useLight: true,
+          ink: '#ffffff',
+          subInk: 'rgba(236, 244, 255, 0.88)',
+          abilityBg: '#e11d48',
+          abilityInk: '#fda4af',
+          divider: 'rgba(255, 255, 255, 0.22)',
+          panelBg: 'rgba(8, 14, 28, 0.74)',
+          panelStroke: 'rgba(255, 255, 255, 0.22)',
+          barBg: 'rgba(255, 255, 255, 0.14)',
+          barStroke: 'rgba(255, 255, 255, 0.28)',
+          barInk: '#f8fafc',
+          flavBg: 'rgba(0, 0, 0, 0.34)',
+          flavStroke: 'rgba(255, 255, 255, 0.14)',
+          shadow: true
+        };
+      case 'glassLight':
+        return {
+          useLight: false,
+          ink: '#151922',
+          subInk: 'rgba(24, 28, 38, 0.78)',
+          abilityBg: '#dc2626',
+          abilityInk: '#b91c1c',
+          divider: 'rgba(20, 24, 34, 0.16)',
+          panelBg: 'rgba(255, 251, 244, 0.82)',
+          panelStroke: 'rgba(255, 255, 255, 0.92)',
+          barBg: 'rgba(255, 255, 255, 0.86)',
+          barStroke: 'rgba(180, 165, 140, 0.42)',
+          barInk: '#1b202b',
+          flavBg: 'rgba(246, 238, 224, 0.76)',
+          flavStroke: 'rgba(180, 165, 140, 0.34)',
+          shadow: false
+        };
+      case 'neonCyber':
+        return {
+          useLight: true,
+          ink: '#eefaff',
+          subInk: 'rgba(198, 238, 255, 0.88)',
+          abilityBg: '#db2777',
+          abilityInk: '#67e8f9',
+          divider: 'rgba(56, 189, 248, 0.42)',
+          panelBg: 'rgba(9, 14, 38, 0.82)',
+          panelStroke: 'rgba(56, 189, 248, 0.78)',
+          barBg: 'rgba(30, 58, 138, 0.46)',
+          barStroke: 'rgba(244, 114, 182, 0.62)',
+          barInk: '#e0f2fe',
+          flavBg: 'rgba(15, 23, 56, 0.70)',
+          flavStroke: 'rgba(56, 189, 248, 0.45)',
+          shadow: true
+        };
+      case 'goldRoyal':
+        return {
+          useLight: true,
+          ink: '#fff7dc',
+          subInk: 'rgba(248, 230, 184, 0.88)',
+          abilityBg: '#b45309',
+          abilityInk: '#fde047',
+          divider: 'rgba(234, 179, 8, 0.44)',
+          panelBg: 'rgba(14, 12, 18, 0.86)',
+          panelStroke: 'rgba(234, 179, 8, 0.78)',
+          barBg: 'rgba(234, 179, 8, 0.18)',
+          barStroke: 'rgba(250, 204, 21, 0.65)',
+          barInk: '#fef3c7',
+          flavBg: 'rgba(28, 22, 12, 0.68)',
+          flavStroke: 'rgba(234, 179, 8, 0.42)',
+          shadow: true
+        };
+      case 'minimalClear':
+        return {
+          useLight: headerLightText,
+          ink: headerInk,
+          subInk: headerSubInk,
+          abilityBg: '#cf2d39',
+          abilityInk: headerLightText ? '#ffd1d6' : '#b41b28',
+          divider: headerLightText ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.14)',
+          panelBg: null,
+          panelStroke: null,
+          barBg: headerLightText ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.28)',
+          barStroke: headerLightText ? 'rgba(255,255,255,0.20)' : 'rgba(0,0,0,0.12)',
+          barInk: headerInk,
+          flavBg: 'rgba(0,0,0,0)',
+          flavStroke: null,
+          shadow: isFullArt
+        };
+      case 'tcgClassic':
+      default:
+        return {
+          useLight: !energy.bright,
+          ink: energy.ink,
+          subInk: !energy.bright ? 'rgba(240, 246, 255, 0.86)' : 'rgba(20, 24, 30, 0.74)',
+          abilityBg: '#cf2d39',
+          abilityInk: !energy.bright ? '#ff9aa4' : '#b41b28',
+          divider: !energy.bright ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.14)',
+          panelBg: isFullArt ? (energy.bright ? 'rgba(255,255,255,0.72)' : 'rgba(12,18,32,0.72)') : null,
+          panelStroke: isFullArt ? 'rgba(255,255,255,0.38)' : null,
+          barBg: 'metallic',
+          barStroke: 'rgba(0,0,0,0.18)',
+          barInk: '#1c202a',
+          flavBg: energy.bright ? 'rgba(255,255,255,0.44)' : 'rgba(0,0,0,0.24)',
+          flavStroke: null,
+          shadow: false
+        };
+    }
+  })();
 
   // Master rounded clip (clean edges, zero outer bleed)
   ctx.save();
@@ -1605,7 +1870,7 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
   const plate = { x: 10, y: 10, w: W - 20, h: H - 20, r: 13.5 };
   const artRect = isFullArt
     ? { x: plate.x, y: plate.y, w: plate.w, h: plate.h }
-    : { x: 20, y: 49, w: 286, h: 184 };
+    : (isClassic ? { x: 20, y: 49, w: 286, h: 184 } : { x: 22, y: 53, w: 282, h: 174 });
 
   ctx.save();
   roundPath(ctx, plate.x, plate.y, plate.w, plate.h, plate.r);
@@ -1642,11 +1907,11 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
   ctx.restore();
 
   // Compute subject bounding box upfront so back-aura & foreground VFX align with the pet's exact coordinates!
-  const hasFrontCutout = cutoutImg && (cutoutImg.naturalWidth || cutoutImg.width) > 0 && (cutoutImg.naturalHeight || cutoutImg.height) > 0;
+  const hasFrontCutout = sharpCutout && (sharpCutout.naturalWidth || sharpCutout.width) > 0 && (sharpCutout.naturalHeight || sharpCutout.height) > 0;
   let subjectBox = { x: artRect.x + 40, y: artRect.y + 10, w: artRect.w - 80, h: artRect.h - 20 };
   if (hasFrontCutout) {
-    const iw = cutoutImg.naturalWidth || cutoutImg.width;
-    const ih = cutoutImg.naturalHeight || cutoutImg.height;
+    const iw = sharpCutout.naturalWidth || sharpCutout.width;
+    const ih = sharpCutout.naturalHeight || sharpCutout.height;
     const aspect = iw / Math.max(1, ih);
     const userScale = Math.max(0.55, Math.min(2.1, Number(card.subjectScale || 1)));
     let baseW, baseH, dx, dy;
@@ -1675,19 +1940,14 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
       dy = artRect.y + artRect.h - drawH - 2 + oy;
       subjectBox = { x: dx, y: dy, w: drawW, h: drawH };
     } else {
-      // 半面破框 ex 版：主体放大跃出画框上下沿
-      const maxPopW = artRect.w * 1.08;
-      if (aspect < 0.78) {
-        const rawH = artRect.h * 1.18;
-        baseW = Math.min(maxPopW, rawH * aspect);
-        baseH = baseW / aspect;
-      } else if (aspect < 1.12) {
-        const rawH = artRect.h * 1.16;
-        baseW = Math.min(maxPopW, rawH * aspect);
-        baseH = Math.min(artRect.h * 1.20, baseW / aspect);
-      } else {
-        baseW = maxPopW;
-        baseH = Math.min(artRect.h * 1.16, baseW / aspect);
+      // 半面破框 ex 版：按用户选择的破框幅度（轻/标准/巨幅）明显跃出画窗上下沿！
+      const bScale = breakoutCfg.scale || 1.22;
+      const bPopY = breakoutCfg.popY || 11;
+      const fit = Math.min((artRect.w * 0.96) / iw, (artRect.h * 0.98) / ih);
+      baseW = Math.min(plate.w * 0.98, iw * fit * bScale);
+      baseH = baseW / aspect;
+      if (baseH > artRect.h * (bScale + 0.14)) {
+        baseH = artRect.h * (bScale + 0.14);
         baseW = baseH * aspect;
       }
       const drawW = baseW * userScale;
@@ -1695,62 +1955,71 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
       const ox = Number(card.subjectOffsetX || 0) * artRect.w;
       const oy = Number(card.subjectOffsetY || 0) * artRect.h;
       dx = artRect.x + (artRect.w - drawW) * 0.5 + ox;
-      dy = artRect.y + artRect.h - drawH + 8 + oy;
+      dy = artRect.y + artRect.h - drawH + bPopY + oy;
       subjectBox = { x: dx, y: dy, w: drawW, h: drawH };
     }
   }
 
-  // 3. Artwork Window (Non-FullArt layouts) OR Back Action Aura + Hero Pet (FullArt)
+  // 3. Artwork Window (Non-FullArt layouts with customizable frameShape) OR Back Action Aura + Hero Pet (FullArt)
   if (!isFullArt) {
-    // Bezel border around art window
-    roundPath(ctx, artRect.x - 2.5, artRect.y - 2.5, artRect.w + 5, artRect.h + 5, 10);
+    // Metallic bezel following the chosen frame shape
+    ctx.save();
+    traceFrameShapePath(ctx, artRect, frameShape, 2.8);
     ctx.fillStyle = makeLinearGrad(ctx, artRect.x, artRect.y, artRect.x + artRect.w, artRect.y + artRect.h, border.grad);
     ctx.fill();
+    ctx.restore();
 
-    drawBackgroundStage(ctx, bgId, artRect, energy);
+    // Clipped interior of the chosen frame shape (roundedRect / arch / ellipse / diagonal / wave)
+    ctx.save();
+    traceFrameShapePath(ctx, artRect, frameShape, 0);
+    ctx.clip();
+
+    drawBackgroundStage(ctx, bgId, artRect, energy, { radius: frameShape === 'roundedRect' ? 8 : 0 });
     const adaptive = resolveAdaptiveFX(card);
     drawFXOverlay(ctx, fxId, adaptive.zone, foilIntensity, artRect, energy);
     drawFoilMicroTexture(ctx, artRect, foilIntensity);
     drawBackActionAura(ctx, fxId, artRect, subjectBox, energy, foilIntensity);
 
-    // Classic Frame: pet sits cleanly clipped INSIDE artRect with rim-light fusion & foreground sparks
-    if (isClassic) {
-      if (hasFrontCutout) {
-        drawRimLitSubject(ctx, cutoutImg, subjectBox.x, subjectBox.y, subjectBox.w, subjectBox.h, rimTint, {
-          softBottomFade: false,
-          rimStrength: 0.65,
-          clipRect: { x: artRect.x, y: artRect.y, w: artRect.w, h: artRect.h, r: 8 }
-        });
-        drawForegroundSubjectFX(ctx, fxId, { x: artRect.x, y: artRect.y, w: artRect.w, h: artRect.h, r: 8 }, subjectBox, metrics, energy, foilIntensity * 0.85, layout);
-      }
+    // Classic Frame: pet sits cleanly clipped INSIDE the chosen frame shape
+    if (isClassic && hasFrontCutout) {
+      drawRimLitSubject(ctx, sharpCutout, subjectBox.x, subjectBox.y, subjectBox.w, subjectBox.h, rimTint, {
+        softBottomFade: false,
+        rimStrength: 0.65,
+        clipRect: null
+      });
+      drawForegroundSubjectFX(ctx, fxId, { x: artRect.x, y: artRect.y, w: artRect.w, h: artRect.h, r: 0 }, subjectBox, metrics, energy, foilIntensity * 0.85, layout);
     }
+    ctx.restore();
 
-    roundPath(ctx, artRect.x, artRect.y, artRect.w, artRect.h, 8);
-    ctx.strokeStyle = border.innerGold ? 'rgba(255, 224, 120, 0.72)' : 'rgba(255,255,255,0.48)';
-    ctx.lineWidth = 1.25;
+    // Highlight inner rim stroke along the chosen frame shape
+    ctx.save();
+    traceFrameShapePath(ctx, artRect, frameShape, 0);
+    ctx.strokeStyle = border.innerGold ? 'rgba(255, 224, 120, 0.78)' : 'rgba(255,255,255,0.58)';
+    ctx.lineWidth = 1.35;
     ctx.stroke();
+    ctx.restore();
   } else {
-    // Full-Art: back aura behind pet -> giant rim-lit pet -> bottom dark frosted readability veil
+    // Full-Art: back aura behind pet -> giant rim-lit pet -> optional readability veil
     drawBackActionAura(ctx, fxId, plate, subjectBox, energy, foilIntensity);
     if (hasFrontCutout) {
-      drawRimLitSubject(ctx, cutoutImg, subjectBox.x, subjectBox.y, subjectBox.w, subjectBox.h, rimTint, {
+      drawRimLitSubject(ctx, sharpCutout, subjectBox.x, subjectBox.y, subjectBox.w, subjectBox.h, rimTint, {
         softBottomFade: true,
         rimStrength: 0.85,
         clipRect: plate
       });
     }
-    // Lower frosted gradient veil so skill text is ultra-crisp over full-art background
     ctx.save();
     roundPath(ctx, plate.x, plate.y, plate.w, plate.h, plate.r);
     ctx.clip();
-    const veil = ctx.createLinearGradient(0, 232, 0, H - 10);
-    veil.addColorStop(0, 'rgba(6, 12, 24, 0)');
-    veil.addColorStop(0.24, 'rgba(8, 14, 28, 0.64)');
-    veil.addColorStop(0.58, 'rgba(6, 11, 24, 0.80)');
-    veil.addColorStop(1, 'rgba(4, 8, 18, 0.90)');
-    ctx.fillStyle = veil;
-    ctx.fillRect(plate.x, 232, plate.w, H - 242);
-
+    if (panelStyle === 'glassDark' || panelStyle === 'minimalClear') {
+      const veil = ctx.createLinearGradient(0, 232, 0, H - 10);
+      veil.addColorStop(0, 'rgba(6, 12, 24, 0)');
+      veil.addColorStop(0.24, panelStyle === 'minimalClear' ? 'rgba(8, 14, 28, 0.34)' : 'rgba(8, 14, 28, 0.64)');
+      veil.addColorStop(0.62, panelStyle === 'minimalClear' ? 'rgba(6, 11, 24, 0.56)' : 'rgba(6, 11, 24, 0.80)');
+      veil.addColorStop(1, panelStyle === 'minimalClear' ? 'rgba(4, 8, 18, 0.72)' : 'rgba(4, 8, 18, 0.90)');
+      ctx.fillStyle = veil;
+      ctx.fillRect(plate.x, 232, plate.w, H - 242);
+    }
     // Top subtle readability scrim for header
     const topScrim = ctx.createLinearGradient(0, plate.y, 0, 56);
     topScrim.addColorStop(0, 'rgba(6, 10, 22, 0.62)');
@@ -1817,7 +2086,7 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
   const hpVal = String(card.hp ?? 180);
   ctx.textAlign = 'right';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = inkColor;
+  ctx.fillStyle = headerInk;
   ctx.font = `900 18.5px ${FONT_STACK}`;
   const hpNumW = ctx.measureText(hpVal).width;
   const hpNumX = orbX - orbR - 6;
@@ -1825,44 +2094,46 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
 
   ctx.font = `800 8.5px ${FONT_STACK}`;
   const hpLabelW = ctx.measureText('HP').width;
-  ctx.fillStyle = secondaryInk;
+  ctx.fillStyle = headerSubInk;
   ctx.fillText('HP', hpNumX - hpNumW - 2.5, 35);
 
   const titleLeft = stageX + stageW + 7;
-  const titleRight = hpNumX - hpNumW - hpLabelW - 10;
+  const titleRight = hpNumX - hpNumW - hpLabelW - 8;
   const maxTitleW = Math.max(40, titleRight - titleLeft);
   const rawName = (card.customNickname && card.customNickname.trim()) || card.name || '神秘猫猫';
   const suffix = card.suffix ? card.suffix.trim() : '';
 
   let nameFontSize = 18;
-  ctx.font = `900 ${nameFontSize}px ${FONT_STACK}`;
-  let suffixW = 0;
+  let suffixPillW = 0;
+  let suffixReserveW = 0;
   if (suffix) {
-    ctx.font = `900 italic 11px ${FONT_STACK}`;
-    suffixW = ctx.measureText(suffix).width + 10;
+    ctx.font = `900 italic 10px ${FONT_STACK}`;
+    suffixPillW = Math.max(22, ctx.measureText(suffix).width + 10);
+    suffixReserveW = suffixPillW + 6;
   }
   ctx.font = `900 ${nameFontSize}px ${FONT_STACK}`;
-  while (ctx.measureText(rawName).width + suffixW > maxTitleW && nameFontSize > 11.5) {
+  while (ctx.measureText(rawName).width + suffixReserveW > maxTitleW && nameFontSize > 11.0) {
     nameFontSize -= 0.5;
     ctx.font = `900 ${nameFontSize}px ${FONT_STACK}`;
   }
 
   let drawnName = rawName;
-  while (drawnName.length > 1 && ctx.measureText(drawnName).width + suffixW > maxTitleW) {
+  while (drawnName.length > 1 && ctx.measureText(drawnName).width + suffixReserveW > maxTitleW) {
     drawnName = `${drawnName.slice(0, -2)}…`;
   }
 
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = inkColor;
+  ctx.fillStyle = headerInk;
   ctx.fillText(drawnName, titleLeft, 35.5);
+  // 关键修复：必须在 ctx.restore() 重置字体之前测量 drawnName 的实际像素宽度，确保 ex 徽章紧跟名字末尾绝不遮挡！
+  const drawnNameWidth = ctx.measureText(drawnName).width;
   ctx.restore();
 
   if (suffix) {
-    const nw = ctx.measureText(drawnName).width;
-    const sx = titleLeft + nw + 4;
+    const sx = titleLeft + drawnNameWidth + 5;
     const sy = 21.5;
-    const sw = Math.max(20, suffixW - 4);
+    const sw = suffixPillW;
     roundPath(ctx, sx, sy, sw, 15, 4);
     ctx.fillStyle = makeLinearGrad(ctx, sx, sy, sx + sw, sy + 15, ['#ffe97a', '#ff9f43']);
     ctx.fill();
@@ -1879,30 +2150,54 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
 
   // 5. Metallic Cylinder Taxonomy Ribbon (Classic & Half-Breakout)
   if (!isFullArt) {
-    const ribY = 238;
+    const ribY = 236;
     roundPath(ctx, 21, ribY, W - 42, 15, 7.5);
-    ctx.fillStyle = makeLinearGrad(ctx, 21, ribY, 21, ribY + 15, ['#f3f6fa', '#c6cedb', '#e9edf4']);
+    ctx.fillStyle = panelTheme.barBg === 'metallic'
+      ? makeLinearGrad(ctx, 21, ribY, 21, ribY + 15, ['#f3f6fa', '#c6cedb', '#e9edf4'])
+      : (panelTheme.panelBg || panelTheme.barBg);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+    ctx.strokeStyle = panelTheme.barStroke || 'rgba(0,0,0,0.22)';
     ctx.lineWidth = 0.7;
     ctx.stroke();
 
     const shortNo = String(card.serialNumber || '001').split('/')[0];
     const ribLabel = `NO.${shortNo}  ${card.breedName || '中华田园猫'} · ${card.coatPattern || '特色毛色'}${card.tnrClipped ? ' · 已TNR' : ''}`;
-    ctx.fillStyle = '#181c24';
+    ctx.fillStyle = panelTheme.barInk || '#181c24';
     ctx.font = `700 8.3px ${FONT_STACK}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(ribLabel.slice(0, 36), W * 0.5, ribY + 7.8);
   }
 
+  // 5b. Lower-Half Custom Panel Backdrop (glassDark / glassLight / neonCyber / goldRoyal)
+  if (panelTheme.panelBg) {
+    const pTop = isFullArt ? 258 : 256;
+    const pH = H - pTop - 14;
+    ctx.save();
+    roundPath(ctx, 15, pTop, W - 30, pH, 10);
+    ctx.fillStyle = panelTheme.panelBg;
+    ctx.fill();
+    if (panelTheme.panelStroke) {
+      ctx.strokeStyle = panelTheme.panelStroke;
+      ctx.lineWidth = panelStyle === 'neonCyber' || panelStyle === 'goldRoyal' ? 1.2 : 0.85;
+      ctx.stroke();
+    }
+    if (panelStyle === 'goldRoyal') {
+      roundPath(ctx, 18, pTop + 3, W - 36, pH - 6, 8);
+      ctx.strokeStyle = 'rgba(234, 179, 8, 0.36)';
+      ctx.lineWidth = 0.7;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   // 6. Ability & Attack Section
   let cursorY = isFullArt ? 268 : 264;
   ctx.save();
-  if (isFullArt) { ctx.shadowColor = 'rgba(0,0,0,0.68)'; ctx.shadowBlur = 4; }
+  if (panelTheme.shadow) { ctx.shadowColor = 'rgba(0,0,0,0.65)'; ctx.shadowBlur = 4; }
   if (card.abilityName) {
     roundPath(ctx, 22, cursorY, 34, 15, 4);
-    ctx.fillStyle = '#cf2d39';
+    ctx.fillStyle = panelTheme.abilityBg;
     ctx.fill();
 
     ctx.fillStyle = '#ffffff';
@@ -1911,13 +2206,13 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
     ctx.textBaseline = 'middle';
     ctx.fillText('特性', 39, cursorY + 7.8);
 
-    ctx.fillStyle = useLightText ? '#ff9aa4' : '#b41b28';
+    ctx.fillStyle = panelTheme.abilityInk;
     ctx.font = `800 12.5px ${FONT_STACK}`;
     ctx.textAlign = 'left';
     ctx.fillText((card.abilityName || '').slice(0, 14), 62, cursorY + 7.8);
 
     cursorY += 20;
-    ctx.fillStyle = secondaryInk;
+    ctx.fillStyle = panelTheme.subInk;
     ctx.font = `500 9.8px ${FONT_STACK}`;
     ctx.textBaseline = 'top';
     const abLines = wrapTextLines(ctx, card.abilityDesc || '', W - 46, 2);
@@ -1929,7 +2224,7 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
     cursorY += 12;
   }
 
-  ctx.strokeStyle = useLightText ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.14)';
+  ctx.strokeStyle = panelTheme.divider;
   ctx.lineWidth = 0.8;
   ctx.beginPath();
   ctx.moveTo(22, cursorY);
@@ -1955,7 +2250,7 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
   });
 
   const dmgText = String(card.attackDamage ?? 120);
-  ctx.fillStyle = inkColor;
+  ctx.fillStyle = panelTheme.ink;
   ctx.font = `900 18px ${FONT_STACK}`;
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
@@ -1975,16 +2270,18 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
   ctx.fillText(atkName, atkX, cursorY + 1.5);
   ctx.restore();
 
-  // 7. Metallic Profile Bar
+  // 7. Customizable Profile Bar (Personality / Hobby / Coat)
   const statY = 360;
   roundPath(ctx, 20, statY, W - 40, 21, 7);
-  ctx.fillStyle = isFullArt
-    ? 'rgba(255, 255, 255, 0.16)'
-    : makeLinearGrad(ctx, 20, statY, 20, statY + 21, ['#eff2f7', '#c5cddb', '#e5eaf2']);
+  ctx.fillStyle = panelTheme.barBg === 'metallic'
+    ? makeLinearGrad(ctx, 20, statY, 20, statY + 21, ['#eff2f7', '#c5cddb', '#e5eaf2'])
+    : panelTheme.barBg;
   ctx.fill();
-  ctx.strokeStyle = isFullArt ? 'rgba(255,255,255,0.32)' : 'rgba(0,0,0,0.18)';
-  ctx.lineWidth = 0.7;
-  ctx.stroke();
+  if (panelTheme.barStroke) {
+    ctx.strokeStyle = panelTheme.barStroke;
+    ctx.lineWidth = 0.75;
+    ctx.stroke();
+  }
 
   const pLabel = (card.personalityTag || card.abilityName || '元气粘人').slice(0, 6);
   const hLabel = (card.hobbyTag || card.attackName || '晒太阳贴贴').slice(0, 7);
@@ -1992,7 +2289,7 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
 
   ctx.textBaseline = 'middle';
   ctx.font = `700 8px ${FONT_STACK}`;
-  ctx.fillStyle = isFullArt ? '#f8fafc' : '#1c202a';
+  ctx.fillStyle = panelTheme.barInk;
   ctx.textAlign = 'left';
   ctx.fillText(`性格 ${pLabel}`, 26, statY + 10.8);
   ctx.textAlign = 'center';
@@ -2000,7 +2297,7 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
   ctx.textAlign = 'right';
   ctx.fillText(cLabel, W - 26, statY + 10.8);
 
-  ctx.strokeStyle = isFullArt ? 'rgba(255,255,255,0.24)' : 'rgba(0,0,0,0.16)';
+  ctx.strokeStyle = panelTheme.divider;
   ctx.lineWidth = 0.75;
   [W * 0.34, W * 0.67].forEach((vx) => {
     ctx.beginPath();
@@ -2011,13 +2308,18 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
 
   // 8. Flavor Box
   const flavY = 388;
-  roundPath(ctx, 20, flavY, W - 40, 29, 6);
-  ctx.fillStyle = isFullArt
-    ? 'rgba(0, 0, 0, 0.34)'
-    : (energy.bright ? 'rgba(255,255,255,0.44)' : 'rgba(0,0,0,0.22)');
-  ctx.fill();
+  if (panelTheme.flavBg && panelTheme.flavBg !== 'rgba(0,0,0,0)') {
+    roundPath(ctx, 20, flavY, W - 40, 29, 6);
+    ctx.fillStyle = panelTheme.flavBg;
+    ctx.fill();
+    if (panelTheme.flavStroke) {
+      ctx.strokeStyle = panelTheme.flavStroke;
+      ctx.lineWidth = 0.7;
+      ctx.stroke();
+    }
+  }
 
-  ctx.fillStyle = secondaryInk;
+  ctx.fillStyle = panelTheme.subInk;
   ctx.font = `500 8.2px ${FONT_STACK}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
@@ -2027,7 +2329,7 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
   });
 
   // 9. Collector Footer
-  ctx.fillStyle = secondaryInk;
+  ctx.fillStyle = panelTheme.subInk;
   ctx.textBaseline = 'middle';
   ctx.font = `italic 700 7.2px ${FONT_STACK}`;
   ctx.textAlign = 'left';
@@ -2050,7 +2352,7 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
   if (!isClassic) {
     if (!isFullArt) {
       if (hasFrontCutout) {
-        drawRimLitSubject(ctx, cutoutImg, subjectBox.x, subjectBox.y, subjectBox.w, subjectBox.h, rimTint, {
+        drawRimLitSubject(ctx, sharpCutout, subjectBox.x, subjectBox.y, subjectBox.w, subjectBox.h, rimTint, {
           softBottomFade: true,
           rimStrength: 0.78,
           clipRect: plate
@@ -2185,14 +2487,15 @@ export function renderCardBackToCanvas(canvas, card, cutoutImg = null, scale = 2
     ctx.lineWidth = 1.2;
     ctx.stroke();
 
-    // 4. 背面独立平移/缩放的大画幅萌宠主体
+    // 4. 背面独立平移/缩放的大画幅萌宠主体（应用智能超分锐化，杜绝背面模糊）
     const backOx = Math.max(-0.5, Math.min(0.5, Number(card.backSubjectOffsetX || 0)));
     const backOy = Math.max(-0.5, Math.min(0.5, Number(card.backSubjectOffsetY || 0)));
     const backSc = Math.max(0.6, Math.min(2.2, Number(card.backSubjectScale || 1)));
-    const hasCutout = cutoutImg && (cutoutImg.naturalWidth || cutoutImg.width) > 0;
+    const backSharpImg = getEnhancedCutoutSource(cutoutImg) || cutoutImg;
+    const hasCutout = backSharpImg && (backSharpImg.naturalWidth || backSharpImg.width) > 0;
     if (hasCutout) {
-      const iw = cutoutImg.naturalWidth || cutoutImg.width;
-      const ih = cutoutImg.naturalHeight || cutoutImg.height;
+      const iw = backSharpImg.naturalWidth || backSharpImg.width;
+      const ih = backSharpImg.naturalHeight || backSharpImg.height;
       const availW = BW - 42;
       const availH = BH - (isLandscape ? 58 : 78);
       const fitScale = Math.min(availW / iw, availH / ih) * backSc;
@@ -2214,10 +2517,12 @@ export function renderCardBackToCanvas(canvas, card, cutoutImg = null, scale = 2
       ctx.fill();
 
       ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       ctx.shadowColor = isBrightBg ? 'rgba(54, 34, 8, 0.30)' : 'rgba(0, 0, 0, 0.56)';
       ctx.shadowBlur = 18;
       ctx.shadowOffsetY = 6;
-      ctx.drawImage(cutoutImg, dx, dy, dw, dh);
+      ctx.drawImage(backSharpImg, dx, dy, dw, dh);
       ctx.restore();
     } else if (orbIcon && (orbIcon.naturalWidth || orbIcon.width)) {
       const r = 56;

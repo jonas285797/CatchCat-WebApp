@@ -84,6 +84,9 @@ export class WebCutoutEngine {
   constructor() {
     this.workCanvas = document.createElement('canvas');
     this.workCtx = this.workCanvas.getContext('2d', { willReadFrequently: true });
+    this.origImg = null;
+    this.origW = 0;
+    this.origH = 0;
     this.sourcePixels = null;
     this.width = 0;
     this.height = 0;
@@ -93,11 +96,14 @@ export class WebCutoutEngine {
   }
 
   /**
-   * 载入原图到最大 1024px 内部工作区，保留发丝与胡须细节同时保持流畅响应
+   * 载入原图：保存高清原图引用（导出时最高保留 1800px 零降质），同时在工作区快速抠图
    */
-  loadImage(img, maxDim = 1024) {
+  loadImage(img, maxDim = 960) {
     const natW = img.naturalWidth || img.width;
     const natH = img.naturalHeight || img.height;
+    this.origImg = img;
+    this.origW = natW;
+    this.origH = natH;
     const scale = Math.min(1, maxDim / Math.max(natW, natH));
     const w = Math.max(64, Math.round(natW * scale));
     const h = Math.max(64, Math.round(natH * scale));
@@ -1106,10 +1112,33 @@ export class WebCutoutEngine {
     const sw = Math.min(w - sx, bw + margin * 2);
     const sh = Math.min(h - sy, bh + margin * 2);
 
+    // 高清原图合成：若原图分辨率高于工作区，将平滑 Alpha 遮罩升采样套回高清原图（最高 1800px，零降质压缩）
+    const maxExportDim = 1800;
+    const hiScale = (this.origImg && Math.max(this.origW, this.origH) > Math.max(w, h))
+      ? Math.min(maxExportDim / Math.max(sw, sh), this.origW / w)
+      : 1;
+    const outW = Math.max(sw, Math.round(sw * Math.max(1, hiScale)));
+    const outH = Math.max(sh, Math.round(sh * Math.max(1, hiScale)));
+
     const tight = document.createElement('canvas');
-    tight.width = sw;
-    tight.height = sh;
-    tight.getContext('2d').drawImage(this.workCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+    tight.width = outW;
+    tight.height = outH;
+    const tctx = tight.getContext('2d');
+    tctx.imageSmoothingEnabled = true;
+    tctx.imageSmoothingQuality = 'high';
+
+    if (this.origImg && hiScale > 1.05) {
+      const rx = (sx / w) * this.origW;
+      const ry = (sy / h) * this.origH;
+      const rw = (sw / w) * this.origW;
+      const rh = (sh / h) * this.origH;
+      tctx.drawImage(this.origImg, rx, ry, rw, rh, 0, 0, outW, outH);
+      tctx.globalCompositeOperation = 'destination-in';
+      tctx.drawImage(this.workCanvas, sx, sy, sw, sh, 0, 0, outW, outH);
+      tctx.globalCompositeOperation = 'source-over';
+    } else {
+      tctx.drawImage(this.workCanvas, sx, sy, sw, sh, 0, 0, outW, outH);
+    }
 
     return {
       previewCanvas: this.workCanvas,
@@ -1118,9 +1147,20 @@ export class WebCutoutEngine {
   }
 
   /**
-   * 整张不抠图直接做干净原图回退
+   * 整张不抠图直接做干净原图回退（保留高清分辨率最高 1800px）
    */
   exportUncroppedOriginal() {
+    if (this.origImg && this.origW > 0 && this.origH > 0) {
+      const s = Math.min(1, 1800 / Math.max(this.origW, this.origH));
+      const c = document.createElement('canvas');
+      c.width = Math.max(64, Math.round(this.origW * s));
+      c.height = Math.max(64, Math.round(this.origH * s));
+      const ctx = c.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(this.origImg, 0, 0, c.width, c.height);
+      return c.toDataURL('image/png');
+    }
     if (!this.sourcePixels) return null;
     const out = new ImageData(new Uint8ClampedArray(this.sourcePixels), this.width, this.height);
     const c = document.createElement('canvas');

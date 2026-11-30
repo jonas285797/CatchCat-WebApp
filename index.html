@@ -343,6 +343,46 @@
                     <button type="button" data-layout="classicFrame">🖼 经典有框</button>
                   </div>
                 </div>
+                <div class="sub-block" id="frame-shape-block" style="margin-bottom:10px;">
+                  <div class="pane-head" style="margin-bottom:6px;">
+                    <h2>画窗形状（搭配猫咪动作与形态）</h2>
+                    <span id="frame-shape-current-label">智能画窗</span>
+                  </div>
+                  <div class="segmented" id="card-frame-shape-segment" style="flex-wrap:wrap;">
+                    <button type="button" data-shape="auto" class="is-active">✨ 智能</button>
+                    <button type="button" data-shape="roundedRect">▭ 方框</button>
+                    <button type="button" data-shape="arch">⌒ 拱门</button>
+                    <button type="button" data-shape="ellipse">◯ 椭圆</button>
+                    <button type="button" data-shape="diagonal">▱ 斜切</button>
+                    <button type="button" data-shape="wave">〰 波浪</button>
+                  </div>
+                </div>
+                <div class="sub-block" id="breakout-level-block" style="margin-bottom:10px;">
+                  <div class="pane-head" style="margin-bottom:6px;">
+                    <h2>半面破框幅度</h2>
+                    <span id="breakout-current-label">标准破框</span>
+                  </div>
+                  <div class="segmented" id="card-breakout-segment">
+                    <button type="button" data-breakout="subtle">轻破框</button>
+                    <button type="button" data-breakout="normal" class="is-active">标准破框</button>
+                    <button type="button" data-breakout="mega">巨幅破框</button>
+                  </div>
+                </div>
+                <div class="sub-block" style="margin-bottom:10px;">
+                  <div class="pane-head" style="margin-bottom:6px;">
+                    <h2>下半区信息面板风格（性格/招式/档案条）</h2>
+                    <span id="panel-style-current-label">智能适配</span>
+                  </div>
+                  <div class="segmented" id="card-panel-style-segment" style="flex-wrap:wrap;">
+                    <button type="button" data-panel="auto" class="is-active">✨ 智能</button>
+                    <button type="button" data-panel="glassDark">🖤 暗夜磨砂</button>
+                    <button type="button" data-panel="glassLight">🤍 奶油柔光</button>
+                    <button type="button" data-panel="tcgClassic">🪙 元祖金属</button>
+                    <button type="button" data-panel="neonCyber">💠 霓虹光边</button>
+                    <button type="button" data-panel="goldRoyal">👑 黑金典藏</button>
+                    <button type="button" data-panel="minimalClear">🫧 极简透明</button>
+                  </div>
+                </div>
                 <div class="pane-head">
                   <h2>金属与碎钻镭射边框（10 套）</h2>
                   <span id="border-current-label">黑金曜石</span>
@@ -1334,7 +1374,7 @@
   <!-- 全局轻提示 -->
   <div class="toast" id="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="js/app.js?v=20261130c"></script>
+  <script type="module" src="js/app.js?v=20261130d"></script>
 </body>
 
 </html>

@@ -1,6 +1,9 @@
 import {
   ENERGY_TYPES,
   CARD_LAYOUT_PRESETS,
+  CARD_FRAME_SHAPES,
+  CARD_BREAKOUT_LEVELS,
+  CARD_PANEL_STYLES,
   BORDER_PRESETS,
   BACKGROUND_PRESETS,
   FX_PRESETS,
@@ -21,21 +24,24 @@ import {
   resolveCardSpecies,
   sanitizeStreetLocation,
   formatCardGeneratedTime
-} from './presets.js?v=20261130c';
+} from './presets.js?v=20261130d';
 import {
   loadImageCached,
   getEnergyConfig,
   getCardDisplayTitle,
   isLandscapeBackCard,
   resolveEffectiveLayout,
+  resolveEffectiveFrameShape,
+  resolveBreakoutConfig,
+  resolveEffectivePanelStyle,
   resolveEffectiveBgId,
   resolveEffectiveFXId,
   renderCardFrontToCanvas,
   renderCardBackToCanvas,
   exportCard4KBlob
-} from './cardRenderer.js?v=20261130c';
-import { PRINT_CRAFT_PRESETS, exportPrintPackageZip } from './printPackage.js?v=20261130c';
-import { WebCutoutEngine, preloadNeuralMatting } from './cutout.js?v=20261128b';
+} from './cardRenderer.js?v=20261130d';
+import { PRINT_CRAFT_PRESETS, exportPrintPackageZip } from './printPackage.js?v=20261130d';
+import { WebCutoutEngine, preloadNeuralMatting } from './cutout.js?v=20261130d';
 import { getAISettings, saveAISettings, analyzePetSmart, analyzeCutoutMoodMetrics } from './ai.js?v=20261130c';
 import { LEGAL_TABS, LEGAL_DOCUMENTS } from './legal.js?v=20261128c';
 import { loadAllCards, upsertCard, removeCard, getTrainerLevelInfo, grantTrainerXP } from './storage.js?v=20261128b';
@@ -206,6 +212,14 @@ const dom = {
   },
   layoutBtns: $$('#card-layout-segment button[data-layout]'),
   layoutLabel: $('#layout-current-label'),
+  frameShapeBlock: $('#frame-shape-block'),
+  frameShapeBtns: $$('#card-frame-shape-segment button[data-shape]'),
+  frameShapeLabel: $('#frame-shape-current-label'),
+  breakoutBlock: $('#breakout-level-block'),
+  breakoutBtns: $$('#card-breakout-segment button[data-breakout]'),
+  breakoutLabel: $('#breakout-current-label'),
+  panelStyleBtns: $$('#card-panel-style-segment button[data-panel]'),
+  panelStyleLabel: $('#panel-style-current-label'),
   borderGrid: $('#border-grid'),
   borderLabel: $('#border-current-label'),
   bgGrid: $('#background-grid'),
@@ -456,11 +470,45 @@ function setStudioFlipped(nextFlipped) {
   renderStudioNow();
 }
 
+async function reverseGeocodeCoordsToStreet(lat, lon) {
+  // 1. 优先 BigDataCloud 零密钥免费中文逆地理编码（CORS 友好，不存原始坐标）
+  try {
+    const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&localityLanguage=zh`;
+    const res = await fetch(url);
+    if (res.ok) {
+      const data = await res.json();
+      const parts = [];
+      const city = data.city || data.principalSubdivision || '';
+      const loc = data.locality || '';
+      if (city) parts.push(city);
+      if (loc && loc !== city) parts.push(loc);
+      if (parts.length) return parts.join(' · ');
+    }
+  } catch { }
+
+  // 2. 备用 OpenStreetMap Nominatim（仅提取城市+街道/区级）
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&accept-language=zh-CN&zoom=15`;
+    const res = await fetch(url);
+    if (res.ok) {
+      const data = await res.json();
+      const addr = data?.address || {};
+      const city = addr.city || addr.town || addr.county || addr.state || '';
+      const district = addr.suburb || addr.district || addr.road || addr.neighbourhood || '';
+      const parts = [];
+      if (city) parts.push(city);
+      if (district && district !== city) parts.push(district);
+      if (parts.length) return parts.join(' · ');
+    }
+  } catch { }
+  return '';
+}
+
 async function requestStreetLocation(targetCard, { forceAsk = false } = {}) {
   if (!targetCard) return;
   if (state.locationConsent === 'unasked' || forceAsk) {
     const ok = window.confirm(
-      '是否开启街区位置记录？\n系统仅精确到城市/街道，绝不记录门牌号、楼栋或精确坐标，以保护宠物安全。'
+      '是否开启实时 GPS 街区定位？\n浏览器将向您请求定位权限，系统仅保留城市与街道级名称，绝不保存精确坐标或门牌号，以保护宠物安全。'
     );
     state.locationConsent = ok ? 'granted' : 'denied';
     try { localStorage.setItem('CatchPet_LocationConsent_v1', state.locationConsent); } catch { }
@@ -481,17 +529,42 @@ async function requestStreetLocation(targetCard, { forceAsk = false } = {}) {
   }
 
   targetCard.locationEnabled = true;
-  showToast('正在获取街道级模糊定位…', 1800);
+  showToast('正在请求设备实时 GPS 定位…', 2200);
   let rawLoc = '';
-  try {
-    const res = await fetch('https://ipwho.is/?lang=zh-CN');
-    if (res.ok) {
-      const data = await res.json();
-      if (data && data.success !== false) {
-        rawLoc = [data.city, data.region].filter(Boolean).join(' · ');
+  let usedRealGps = false;
+
+  // 1. 优先请求浏览器真实 GPS 定位 (navigator.geolocation)
+  if ('geolocation' in navigator) {
+    try {
+      const pos = await new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: false,
+          timeout: 9000,
+          maximumAge: 180000
+        });
+      });
+      if (pos?.coords) {
+        // 按约 1200 米精度模糊后再逆地理编码，从源头保护隐私
+        const fuzzyLat = Math.round(pos.coords.latitude * 100) / 100;
+        const fuzzyLon = Math.round(pos.coords.longitude * 100) / 100;
+        rawLoc = await reverseGeocodeCoordsToStreet(fuzzyLat, fuzzyLon);
+        if (rawLoc) usedRealGps = true;
       }
-    }
-  } catch { }
+    } catch { }
+  }
+
+  // 2. 仅当用户拒绝 GPS 权限或设备无 GPS 时，降级为 IP 粗略城市定位
+  if (!rawLoc) {
+    try {
+      const res = await fetch('https://ipwho.is/?lang=zh-CN');
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.success !== false) {
+          rawLoc = [data.city, data.region].filter(Boolean).join(' · ');
+        }
+      }
+    } catch { }
+  }
   if (!rawLoc) {
     try {
       const res = await fetch('https://get.geojs.io/v1/ip/geo.json');
@@ -501,11 +574,14 @@ async function requestStreetLocation(targetCard, { forceAsk = false } = {}) {
       }
     } catch { }
   }
+
   const safeLoc = sanitizeStreetLocation(rawLoc || targetCard.locationName || '所在街区');
   targetCard.locationName = safeLoc;
   syncControlsFromCurrentCard();
   scheduleStudioRender();
-  showToast(`已记录街区位置（已脱敏）：${safeLoc}`);
+  showToast(usedRealGps
+    ? `已通过实时 GPS 获取街区定位（已脱敏）：${safeLoc}`
+    : `GPS 未授权，已使用网络粗略定位：${safeLoc}`);
 }
 
 function renderStudioNow() {
@@ -552,6 +628,39 @@ function syncControlsFromCurrentCard() {
   });
   if (dom.layoutLabel) {
     dom.layoutLabel.textContent = layoutPref === 'auto' ? `智能 → ${resolvedLayout.name}` : resolvedLayout.name;
+  }
+
+  // Frame shape (roundedRect / arch / ellipse / diagonal / wave)
+  const shapePref = card.cardFrameShape || 'auto';
+  const resolvedShapeId = resolveEffectiveFrameShape(card, state.activeCutoutImg);
+  const resolvedShape = CARD_FRAME_SHAPES.find((s) => s.id === resolvedShapeId) || CARD_FRAME_SHAPES[1];
+  if (dom.frameShapeBlock) dom.frameShapeBlock.hidden = resolvedLayoutId === 'fullArt';
+  dom.frameShapeBtns?.forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.shape === shapePref);
+  });
+  if (dom.frameShapeLabel) {
+    dom.frameShapeLabel.textContent = shapePref === 'auto' ? `智能 → ${resolvedShape.name}` : resolvedShape.name;
+  }
+
+  // Half-breakout amplitude (subtle / normal / mega)
+  const breakoutCfg = resolveBreakoutConfig(card);
+  if (dom.breakoutBlock) dom.breakoutBlock.hidden = resolvedLayoutId !== 'halfBreakout';
+  dom.breakoutBtns?.forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.breakout === breakoutCfg.id);
+  });
+  if (dom.breakoutLabel) {
+    dom.breakoutLabel.textContent = breakoutCfg.name;
+  }
+
+  // Lower-half panel style (auto / glassDark / glassLight / tcgClassic / neonCyber / goldRoyal / minimalClear)
+  const panelPref = card.cardPanelStyle || 'auto';
+  const resolvedPanelId = resolveEffectivePanelStyle(card, resolvedLayoutId === 'fullArt');
+  const resolvedPanel = CARD_PANEL_STYLES.find((p) => p.id === resolvedPanelId) || CARD_PANEL_STYLES[1];
+  dom.panelStyleBtns?.forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.panel === panelPref);
+  });
+  if (dom.panelStyleLabel) {
+    dom.panelStyleLabel.textContent = panelPref === 'auto' ? `智能 → ${resolvedPanel.name}` : resolvedPanel.name;
   }
 
   // Border swatches (independent per face)
@@ -673,10 +782,40 @@ function buildStaticPalettes() {
   // 1. Sample Cat Strip
   renderSampleStrip();
 
-  // 1b. Front Layout Mode Segment
+  // 1b. Front Layout Mode, Frame Shape, Breakout Amplitude & Panel Style Segments
   dom.layoutBtns?.forEach((btn) => {
     btn.addEventListener('click', () => {
       state.currentCard.cardLayout = btn.dataset.layout || 'auto';
+      if (state.isFlipped) setStudioFlipped(false);
+      syncControlsFromCurrentCard();
+      scheduleStudioRender();
+    });
+  });
+
+  dom.frameShapeBtns?.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.currentCard.cardFrameShape = btn.dataset.shape || 'auto';
+      if (state.isFlipped) setStudioFlipped(false);
+      syncControlsFromCurrentCard();
+      scheduleStudioRender();
+    });
+  });
+
+  dom.breakoutBtns?.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.currentCard.breakoutLevel = btn.dataset.breakout || 'normal';
+      if (state.currentCard.cardLayout !== 'halfBreakout') {
+        state.currentCard.cardLayout = 'halfBreakout';
+      }
+      if (state.isFlipped) setStudioFlipped(false);
+      syncControlsFromCurrentCard();
+      scheduleStudioRender();
+    });
+  });
+
+  dom.panelStyleBtns?.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.currentCard.cardPanelStyle = btn.dataset.panel || 'auto';
       if (state.isFlipped) setStudioFlipped(false);
       syncControlsFromCurrentCard();
       scheduleStudioRender();
@@ -1594,6 +1733,10 @@ async function getCardThumbDataUrl(card) {
   const fp = [
     card.id,
     cutoutSig,
+    card.cardLayout || 'auto',
+    card.cardFrameShape || 'auto',
+    card.breakoutLevel || 'normal',
+    card.cardPanelStyle || 'auto',
     card.borderStyle,
     card.backgroundStyle,
     card.petMood || 'auto',
@@ -2045,7 +2188,7 @@ function openCutoutModalWithImage(img) {
   state.cutoutHintSpecies = 'auto';
   state.cutoutHintBreed = '';
   syncCutoutSpeciesUI();
-  state.cutoutEngine.loadImage(img, 640);
+  state.cutoutEngine.loadImage(img, 960);
   state.cutoutLoadedSrc = true;
   dom.modalCutout.hidden = false;
   dom.modalCutout.querySelector('.cutout-workspace')?.scrollTo(0, 0);
@@ -2966,10 +3109,35 @@ function bindEvents() {
       showToast('导出失败，请重试');
       return;
     }
-    downloadBlobFile(frontBlob, `${safeTitle}_正面_63x88mm_4K.png`);
+    const frontName = `${safeTitle}_正面_63x88mm_4K.png`;
+    const backName = `${safeTitle}_背面_63x88mm_4K.png`;
+
+    // 修复 iPhone Safari 连续两次 <a download> 会吞掉正面图的问题：优先呼起系统原生多图分享面板（一键存储 2 张图像到相册）
+    try {
+      const files = [
+        new File([frontBlob], frontName, { type: 'image/png' }),
+        new File([backBlob], backName, { type: 'image/png' })
+      ];
+      if (typeof navigator.canShare === 'function' && navigator.canShare({ files })) {
+        await navigator.share({
+          files,
+          title: `${getCardDisplayTitle(card)} · 正反双面 4K 闪卡`
+        });
+        showToast('已调起系统分享，可直接点「存储 2 张图像」保存正反双面');
+        return;
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        showToast('已取消导出');
+        return;
+      }
+    }
+
+    // 桌面端浏览器：间隔 1100ms 顺序下载正面与背面，避免浏览器拦截第二次下载
+    downloadBlobFile(frontBlob, frontName);
     setTimeout(() => {
-      downloadBlobFile(backBlob, `${safeTitle}_背面_63x88mm_4K.png`);
-    }, 380);
+      downloadBlobFile(backBlob, backName);
+    }, 1100);
     showToast('已配套导出正面 + 背面 4K 实体闪卡');
   });
 
