@@ -3,7 +3,7 @@ import { getCardDisplayTitle, resolveEffectiveBorderId } from './cardRenderer.js
 
 const CARD_W = 2.6;
 const CARD_H = CARD_W * (88 / 63);
-const CARD_R = CARD_W * (3.0 / 63.0);
+const CARD_R = CARD_W * (19.5 / 326.0); // 统一三端标准外圆角比例 (5.9816%)
 
 function createRoundedRectShape(w, h, r) {
   const hw = w * 0.5;

@@ -510,6 +510,10 @@ body.tab-dex .topbar {
   padding: 10px;
 }
 
+.is-landscape-back .framing-guide {
+  border-radius: 4.28% / 5.98%;
+}
+
 .framing-guide[hidden] {
   display: none;
 }
@@ -1103,7 +1107,7 @@ input[type="range"] {
   display: block;
   max-height: 54vh;
   max-width: 72vw;
-  border-radius: 16px;
+  border-radius: 5.98% / 4.28%;
   box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
 }
 
@@ -1839,8 +1843,8 @@ input[type="range"] {
 
 .dex-card__thumb {
   width: 100%;
-  aspect-ratio: 326 / 456;
-  border-radius: 12px;
+  aspect-ratio: 63 / 88;
+  border-radius: 5.98% / 4.28%;
   overflow: hidden;
   background: var(--panel);
   cursor: pointer;
@@ -3106,6 +3110,8 @@ input[type="range"] {
   display: grid;
   grid-template-columns: 1fr 1fr 1.25fr;
   gap: 10px;
+  position: relative;
+  z-index: 20;
 }
 
 .inspect-action-btn {
@@ -3127,10 +3133,79 @@ input[type="range"] {
 }
 
 .inspect-action-btn--export {
+  width: 100%;
   background: linear-gradient(150deg, rgba(255, 198, 56, 0.96), rgba(242, 114, 72, 0.90));
   border: 1px solid rgba(255, 238, 185, 0.50);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
   color: #14171c;
+  position: relative;
+  z-index: 2;
+}
+
+.inspect-export-wrap {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+}
+
+.inspect-pop-btn {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 16px;
+  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transform-origin: bottom right;
+  transform: translate(0, 0) scale(0.22);
+  opacity: 0;
+  pointer-events: none;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(20px) saturate(1.6);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+}
+
+.inspect-pop-btn--dual {
+  background: linear-gradient(145deg, rgba(255, 206, 68, 0.96), rgba(242, 126, 68, 0.92));
+  border: 1px solid rgba(255, 240, 190, 0.65);
+  color: #14171c;
+  transition:
+    transform 240ms cubic-bezier(0.55, 0, 0.15, 1) 45ms,
+    opacity 190ms ease 45ms;
+}
+
+.inspect-pop-btn--pack {
+  background: linear-gradient(145deg, rgba(30, 44, 72, 0.94), rgba(16, 26, 46, 0.92));
+  border: 1px solid rgba(255, 198, 56, 0.65);
+  color: #fff6dc;
+  transition:
+    transform 260ms cubic-bezier(0.55, 0, 0.15, 1) 0ms,
+    opacity 190ms ease 0ms;
+}
+
+.inspect-export-wrap.is-open .inspect-pop-btn {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.inspect-export-wrap.is-open .inspect-pop-btn--dual {
+  transform: translate(-26px, -64px) scale(1);
+  transition:
+    transform 240ms cubic-bezier(0.55, 0, 0.15, 1) 15ms,
+    opacity 190ms ease 15ms;
+}
+
+.inspect-export-wrap.is-open .inspect-pop-btn--pack {
+  transform: translate(-58px, -122px) scale(1);
+  transition:
+    transform 260ms cubic-bezier(0.55, 0, 0.15, 1) 55ms,
+    opacity 190ms ease 55ms;
 }
 
 .edit-back-grid {

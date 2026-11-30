@@ -3175,49 +3175,85 @@ function bindEvents() {
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   };
 
-  dom.btnInspectExport?.addEventListener('click', async () => {
-    const card = getInspectedCard();
-    if (!card) return;
-    showToast('正在配套渲染正面 + 背面 4K 实体闪卡…', 4500);
-    const safeTitle = getCardDisplayTitle(card).replace(/[\\/:*?"<>|\s]+/g, '_');
-    const [frontBlob, backBlob] = await Promise.all([
-      exportCard4KBlob(card, state.inspectCutoutImg, { side: 'front' }),
-      exportCard4KBlob(card, state.inspectCutoutImg, { side: 'back' })
-    ]);
-    if (!frontBlob || !backBlob) {
-      showToast('导出失败，请重试');
-      return;
-    }
-    const frontName = `${safeTitle}_正面_63x88mm_4K.png`;
-    const backName = `${safeTitle}_背面_63x88mm_4K.png`;
+  const inspectExportWrap = $('#inspect-export-wrap');
+  const btnInspectExportDual = $('#btn-inspect-export-dual');
+  const btnInspectExportPack = $('#btn-inspect-export-pack');
 
-    // 修复 iPhone Safari 连续两次 <a download> 会吞掉正面图的问题：优先呼起系统原生多图分享面板（一键存储 2 张图像到相册）
-    try {
-      const files = [
-        new File([frontBlob], frontName, { type: 'image/png' }),
-        new File([backBlob], backName, { type: 'image/png' })
-      ];
-      if (typeof navigator.canShare === 'function' && navigator.canShare({ files })) {
-        await navigator.share({
-          files,
-          title: `${getCardDisplayTitle(card)} · 正反双面 4K 闪卡`
-        });
-        showToast('已调起系统分享，可直接点「存储 2 张图像」保存正反双面');
+  const closeInspectExportMenu = (afterRetract = null) => {
+    if (inspectExportWrap) inspectExportWrap.classList.remove('is-open');
+    if (dom.btnInspectExport) dom.btnInspectExport.textContent = '⬆ 导出卡片';
+    if (typeof afterRetract === 'function') {
+      setTimeout(afterRetract, 250);
+    }
+  };
+
+  dom.btnInspectExport?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!inspectExportWrap) return;
+    const willOpen = !inspectExportWrap.classList.contains('is-open');
+    inspectExportWrap.classList.toggle('is-open', willOpen);
+    dom.btnInspectExport.textContent = willOpen ? '✕ 收起' : '⬆ 导出卡片';
+  });
+
+  document.addEventListener('click', (e) => {
+    if (inspectExportWrap && inspectExportWrap.classList.contains('is-open') && !inspectExportWrap.contains(e.target)) {
+      closeInspectExportMenu();
+    }
+  });
+
+  btnInspectExportDual?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeInspectExportMenu(async () => {
+      const card = getInspectedCard();
+      if (!card) return;
+      showToast('正在配套渲染正面 + 背面 4K 实体闪卡…', 4500);
+      const safeTitle = getCardDisplayTitle(card).replace(/[\\/:*?"<>|\s]+/g, '_');
+      const [frontBlob, backBlob] = await Promise.all([
+        exportCard4KBlob(card, state.inspectCutoutImg, { side: 'front' }),
+        exportCard4KBlob(card, state.inspectCutoutImg, { side: 'back' })
+      ]);
+      if (!frontBlob || !backBlob) {
+        showToast('导出失败，请重试');
         return;
       }
-    } catch (err) {
-      if (err && err.name === 'AbortError') {
-        showToast('已取消导出');
-        return;
-      }
-    }
+      const frontName = `${safeTitle}_正面_63x88mm_4K.png`;
+      const backName = `${safeTitle}_背面_63x88mm_4K.png`;
 
-    // 桌面端浏览器：间隔 1100ms 顺序下载正面与背面，避免浏览器拦截第二次下载
-    downloadBlobFile(frontBlob, frontName);
-    setTimeout(() => {
-      downloadBlobFile(backBlob, backName);
-    }, 1100);
-    showToast('已配套导出正面 + 背面 4K 实体闪卡');
+      try {
+        const files = [
+          new File([frontBlob], frontName, { type: 'image/png' }),
+          new File([backBlob], backName, { type: 'image/png' })
+        ];
+        if (typeof navigator.canShare === 'function' && navigator.canShare({ files })) {
+          await navigator.share({
+            files,
+            title: `${getCardDisplayTitle(card)} · 正反双面 4K 闪卡`
+          });
+          showToast('已调起系统分享，可直接点「存储 2 张图像」保存正反双面');
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          showToast('已取消导出');
+          return;
+        }
+      }
+
+      downloadBlobFile(frontBlob, frontName);
+      setTimeout(() => {
+        downloadBlobFile(backBlob, backName);
+      }, 1100);
+      showToast('已配套导出正面 + 背面 4K 实体闪卡');
+    });
+  });
+
+  btnInspectExportPack?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeInspectExportMenu(() => {
+      const card = getInspectedCard();
+      if (!card) return;
+      openPrintPackageModal(card, state.inspectCutoutImg);
+    });
   });
 
   // ── 印厂级分层工程包导出弹窗（工坊 / 3D 展厅 / 图鉴详览三端共用） ──

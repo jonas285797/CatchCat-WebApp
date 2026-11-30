@@ -22,7 +22,7 @@
     }
   }
   </script>
-  <link rel="stylesheet" href="styles.css?v=20261130h">
+  <link rel="stylesheet" href="styles.css?v=20261201a">
 </head>
 
 <body>
@@ -1121,7 +1121,11 @@
       <div class="inspect-bottom-bar">
         <button type="button" class="inspect-action-btn" id="btn-inspect-flip">↻ 看背面</button>
         <button type="button" class="inspect-action-btn" id="btn-inspect-archive">📋 档案编辑</button>
-        <button type="button" class="inspect-action-btn inspect-action-btn--export" id="btn-inspect-export">⬆ 导出卡片</button>
+        <div class="inspect-export-wrap" id="inspect-export-wrap">
+          <button type="button" class="inspect-pop-btn inspect-pop-btn--pack" id="btn-inspect-export-pack">🖨 导出制卡工程包</button>
+          <button type="button" class="inspect-pop-btn inspect-pop-btn--dual" id="btn-inspect-export-dual">🃏 卡片正反面</button>
+          <button type="button" class="inspect-action-btn inspect-action-btn--export" id="btn-inspect-export">⬆ 导出卡片</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1390,7 +1394,7 @@
   <!-- 全局轻提示 -->
   <div class="toast" id="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="js/app.js?v=20261130h"></script>
+  <script type="module" src="js/app.js?v=20261201a"></script>
 </body>
 
 </html>
