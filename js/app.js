@@ -23,8 +23,9 @@ import {
   matchCatalogBreed,
   resolveCardSpecies,
   sanitizeStreetLocation,
-  formatCardGeneratedTime
-} from './presets.js?v=20261130e';
+  formatCardGeneratedTime,
+  pickRandomPetTraits
+} from './presets.js?v=20261130f';
 import {
   loadImageCached,
   getEnergyConfig,
@@ -39,10 +40,10 @@ import {
   renderCardFrontToCanvas,
   renderCardBackToCanvas,
   exportCard4KBlob
-} from './cardRenderer.js?v=20261130e';
-import { PRINT_CRAFT_PRESETS, exportPrintPackageZip } from './printPackage.js?v=20261130e';
+} from './cardRenderer.js?v=20261130f';
+import { PRINT_CRAFT_PRESETS, exportPrintPackageZip } from './printPackage.js?v=20261130f';
 import { WebCutoutEngine, preloadNeuralMatting } from './cutout.js?v=20261130d';
-import { getAISettings, saveAISettings, analyzePetSmart, analyzeCutoutMoodMetrics } from './ai.js?v=20261130c';
+import { getAISettings, saveAISettings, analyzePetSmart, analyzeCutoutMoodMetrics } from './ai.js?v=20261130f';
 import { LEGAL_TABS, LEGAL_DOCUMENTS } from './legal.js?v=20261128c';
 import { loadAllCards, upsertCard, removeCard, getTrainerLevelInfo, grantTrainerXP } from './storage.js?v=20261128b';
 import { Card3DShowcase } from './showcase3d.js?v=20261130b';
@@ -70,6 +71,7 @@ const state = {
   activeCutoutImg: null,
   activeTab: 'capture',
   activeAxis: 'border',
+  frontBgTarget: 'window',
   isFlipped: false,
   cardPointerDownPos: null,
   inspectPointerDownPos: null,
@@ -222,9 +224,9 @@ const dom = {
   panelStyleLabel: $('#panel-style-current-label'),
   borderGrid: $('#border-grid'),
   borderLabel: $('#border-current-label'),
-  bgScopeBlock: $('#bg-scope-block'),
-  bgScopeBtns: $$('#card-bg-scope-segment button[data-bg-scope]'),
-  bgScopeLabel: $('#bg-scope-current-label'),
+  bgTargetBlock: $('#bg-target-block'),
+  bgTargetBtns: $$('#card-bg-target-segment button[data-bg-target]'),
+  bgTargetLabel: $('#bg-target-current-label'),
   bgGrid: $('#background-grid'),
   bgLabel: $('#bg-current-label'),
   petMoodBtns: $$('#pet-mood-segment button[data-mood]'),
@@ -242,6 +244,7 @@ const dom = {
   hpVal: $('#hp-val'),
   suffixBtns: $$('#suffix-segment button[data-suffix]'),
   energyPills: $('#energy-pills'),
+  btnRandomTraits: $('#btn-random-traits'),
   inputPersonality: $('#input-personality'),
   inputHobby: $('#input-hobby'),
   personalityChips: $('#personality-chips'),
@@ -674,19 +677,23 @@ function syncControlsFromCurrentCard() {
   const activeBorder = BORDER_PRESETS.find((b) => b.id === borderId) || BORDER_PRESETS[0];
   dom.borderLabel.textContent = `${isBack ? '背面 · ' : ''}${activeBorder.name}`;
 
-  // Front background scope (fullCard vs windowOnly)
-  const bgScopeVal = card.cardBgScope === 'windowOnly' ? 'windowOnly' : 'fullCard';
-  if (dom.bgScopeBlock) dom.bgScopeBlock.hidden = isBack || resolvedLayoutId === 'fullArt';
-  dom.bgScopeBtns?.forEach((btn) => {
-    btn.classList.toggle('is-active', btn.dataset.bgScope === bgScopeVal);
+  // 画窗内背景 vs 整张卡底背景（100% 独立分开，绝不联动！）
+  const canSplitFrontBg = !isBack && resolvedLayoutId !== 'fullArt';
+  const editingBodyBg = canSplitFrontBg && state.frontBgTarget === 'body';
+  if (dom.bgTargetBlock) dom.bgTargetBlock.hidden = !canSplitFrontBg;
+  dom.bgTargetBtns?.forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.bgTarget === state.frontBgTarget);
   });
-  if (dom.bgScopeLabel) {
-    dom.bgScopeLabel.textContent = bgScopeVal === 'windowOnly' ? '仅画窗内' : '整卡满铺';
+  if (dom.bgTargetLabel) {
+    dom.bgTargetLabel.textContent = editingBodyBg ? '仅改整张卡底' : '仅改画窗内';
   }
 
-  // Background swatches & smart mood alignment (independent per face)
-  const bgId = isBack ? (card.backBackgroundStyle || 'auto') : (card.backgroundStyle || 'auto');
+  const bgId = isBack
+    ? (card.backBackgroundStyle || 'auto')
+    : (editingBodyBg ? (card.cardBodyBgStyle || 'energy') : (card.backgroundStyle || 'auto'));
   $$('.swatch-card', dom.bgGrid).forEach((el) => {
+    if (el.dataset.id === 'energy') el.hidden = !editingBodyBg;
+    if (el.dataset.id === 'auto') el.hidden = editingBodyBg;
     el.classList.toggle('is-active', el.dataset.id === bgId);
   });
   const metrics = state.activeCutoutImg ? analyzeCutoutMoodMetrics(state.activeCutoutImg) : null;
@@ -694,7 +701,12 @@ function syncControlsFromCurrentCard() {
   const resolvedBg = BACKGROUND_PRESETS.find((b) => b.id === resolvedBgId) || BACKGROUND_PRESETS[1];
   const activeBg = BACKGROUND_PRESETS.find((b) => b.id === bgId) || BACKGROUND_PRESETS[0];
   const isAutoBg = !bgId || bgId === 'auto';
-  dom.bgLabel.textContent = `${isBack ? '背面 · ' : ''}${isAutoBg ? `智能 → ${resolvedBg.name}` : activeBg.name}`;
+  if (editingBodyBg) {
+    const bodyName = bgId === 'energy' ? '属性纯色底' : (BACKGROUND_PRESETS.find((b) => b.id === bgId)?.name || '属性纯色底');
+    dom.bgLabel.textContent = `卡底外 · ${bodyName}`;
+  } else {
+    dom.bgLabel.textContent = `${isBack ? '背面 · ' : (canSplitFrontBg ? '画窗内 · ' : '')}${isAutoBg ? `智能 → ${resolvedBg.name}` : activeBg.name}`;
+  }
 
   const moodInfo = inferPetMoodProfile(card, metrics);
   const selectedMood = isBack ? (card.backPetMood || 'auto') : (card.petMood || 'auto');
@@ -859,8 +871,28 @@ function buildStaticPalettes() {
     dom.borderGrid.appendChild(btn);
   });
 
-  // 3. Background Swatches
+  // 3. Background Swatches（画窗内背景 vs 整张卡底背景完全独立，互不联动）
   dom.bgGrid.innerHTML = '';
+  // 仅在编辑「整张卡底背景」时显示的默认项：属性纯色底（带菱形暗纹）
+  const energyBodyBtn = document.createElement('button');
+  energyBodyBtn.type = 'button';
+  energyBodyBtn.className = 'swatch-card';
+  energyBodyBtn.dataset.id = 'energy';
+  energyBodyBtn.hidden = true;
+  energyBodyBtn.innerHTML = `
+    <span class="swatch-rect" style="background: linear-gradient(135deg, #4de896, #f7b922, #ec4796);">🎨</span>
+    <span class="swatch-info">
+      <strong>属性纯色底</strong>
+      <small>经典能量属性卡底+菱形暗纹</small>
+    </span>
+  `;
+  energyBodyBtn.addEventListener('click', () => {
+    state.currentCard.cardBodyBgStyle = 'energy';
+    syncControlsFromCurrentCard();
+    scheduleStudioRender();
+  });
+  dom.bgGrid.appendChild(energyBodyBtn);
+
   BACKGROUND_PRESETS.forEach((item) => {
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -875,20 +907,26 @@ function buildStaticPalettes() {
       </span>
     `;
     btn.addEventListener('click', () => {
-      if (state.isFlipped) state.currentCard.backBackgroundStyle = item.id;
-      else state.currentCard.backgroundStyle = item.id;
+      if (state.isFlipped) {
+        state.currentCard.backBackgroundStyle = item.id;
+      } else if (resolveEffectiveLayout(state.currentCard, state.activeCutoutImg) !== 'fullArt' && state.frontBgTarget === 'body') {
+        // 仅修改整张卡底背景，绝不改动画窗内背景！
+        state.currentCard.cardBodyBgStyle = item.id === 'auto' ? 'energy' : item.id;
+      } else {
+        // 仅修改画窗内背景，绝不改动整张卡底背景！
+        state.currentCard.backgroundStyle = item.id;
+      }
       syncControlsFromCurrentCard();
       scheduleStudioRender();
     });
     dom.bgGrid.appendChild(btn);
   });
 
-  dom.bgScopeBtns?.forEach((btn) => {
+  dom.bgTargetBtns?.forEach((btn) => {
     btn.addEventListener('click', () => {
-      state.currentCard.cardBgScope = btn.dataset.bgScope === 'windowOnly' ? 'windowOnly' : 'fullCard';
+      state.frontBgTarget = btn.dataset.bgTarget === 'body' ? 'body' : 'window';
       if (state.isFlipped) setStudioFlipped(false);
       syncControlsFromCurrentCard();
-      scheduleStudioRender();
     });
   });
 
@@ -971,7 +1009,25 @@ function buildStaticPalettes() {
   renderDexSubfilters();
   renderCatalogFilters();
 
-  // 7. Personality & Hobby Quick Chips + Cutout Breed Picks
+  // 7. Random Traits Button + Personality & Hobby Quick Chips + Cutout Breed Picks
+  dom.btnRandomTraits?.addEventListener('click', () => {
+    const traits = pickRandomPetTraits({
+      species: resolveCardSpecies(state.currentCard),
+      excludeAbility: state.currentCard.abilityName || state.currentCard.personalityTag || '',
+      excludeHobby: state.currentCard.hobbyTag || ''
+    });
+    state.currentCard.personalityTag = traits.personalityTag;
+    state.currentCard.abilityName = traits.abilityName;
+    state.currentCard.abilityDesc = traits.abilityDesc;
+    state.currentCard.hobbyTag = traits.hobbyTag;
+    state.currentCard.attackName = traits.attackName;
+    state.currentCard.attackDamage = traits.attackDamage;
+    state.currentCard.flavorText = traits.flavorText;
+    syncControlsFromCurrentCard();
+    scheduleStudioRender();
+    showToast(`已随机切换：「${traits.abilityName}」·「${traits.hobbyTag}」`);
+  });
+
   if (dom.personalityChips) {
     dom.personalityChips.innerHTML = '';
     PERSONALITY_CHIPS.forEach((label) => {
@@ -1759,7 +1815,7 @@ async function getCardThumbDataUrl(card) {
     card.cardFrameShape || 'auto',
     card.breakoutLevel || 'normal',
     card.cardPanelStyle || 'auto',
-    card.cardBgScope || 'fullCard',
+    card.cardBodyBgStyle || 'energy',
     card.borderStyle,
     card.backgroundStyle,
     card.petMood || 'auto',

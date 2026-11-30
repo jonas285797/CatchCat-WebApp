@@ -1,8 +1,9 @@
 import {
   BREED_QUICK_PICKS,
   inferPetMoodProfile,
-  resolveSmartBackgroundForPet
-} from './presets.js?v=20261128b';
+  resolveSmartBackgroundForPet,
+  pickRandomPetTraits
+} from './presets.js?v=20261130f';
 
 const moodMetricsCache = new WeakMap();
 
@@ -124,11 +125,22 @@ export function analyzeCutoutMoodMetrics(imgEl) {
 
 function attachMoodMetadata(profile, imgEl, visionMood = '') {
   if (!profile) return profile;
-  const metrics = analyzeCutoutMoodMetrics(imgEl);
-  const { mood, label, reason } = inferPetMoodProfile({ ...profile, petMood: 'auto', visionMood }, metrics);
-  const suggestedBgId = resolveSmartBackgroundForPet({ ...profile, petMood: mood, backgroundStyle: 'auto' }, metrics);
-  return {
+  const randTraits = pickRandomPetTraits({ species: profile.species || 'cat' });
+  const enriched = {
     ...profile,
+    personalityTag: randTraits.personalityTag,
+    abilityName: randTraits.abilityName,
+    abilityDesc: randTraits.abilityDesc,
+    hobbyTag: randTraits.hobbyTag,
+    attackName: randTraits.attackName,
+    attackDamage: randTraits.attackDamage,
+    flavorText: profile.flavorText || randTraits.flavorText
+  };
+  const metrics = analyzeCutoutMoodMetrics(imgEl);
+  const { mood, label, reason } = inferPetMoodProfile({ ...enriched, petMood: 'auto', visionMood }, metrics);
+  const suggestedBgId = resolveSmartBackgroundForPet({ ...enriched, petMood: mood, backgroundStyle: 'auto' }, metrics);
+  return {
+    ...enriched,
     petMood: mood,
     moodLabel: label,
     moodReason: reason,

@@ -359,13 +359,13 @@
                 </div>
                 <div class="sub-block" id="breakout-level-block" style="margin-bottom:10px;">
                   <div class="pane-head" style="margin-bottom:6px;">
-                    <h2>半面破框幅度</h2>
-                    <span id="breakout-current-label">标准破框</span>
+                    <h2>半面破窗大小（放大画窗本身）</h2>
+                    <span id="breakout-current-label">标准大窗</span>
                   </div>
                   <div class="segmented" id="card-breakout-segment">
-                    <button type="button" data-breakout="subtle">轻破框</button>
-                    <button type="button" data-breakout="normal" class="is-active">标准破框</button>
-                    <button type="button" data-breakout="mega">巨幅破框</button>
+                    <button type="button" data-breakout="subtle">小破窗</button>
+                    <button type="button" data-breakout="normal" class="is-active">标准大窗</button>
+                    <button type="button" data-breakout="mega">巨幅破窗</button>
                   </div>
                 </div>
                 <div class="sub-block" style="margin-bottom:10px;">
@@ -390,16 +390,16 @@
                 <div class="swatch-grid" id="border-grid"></div>
               </div>
 
-              <!-- 2. 背景 -->
+              <!-- 2. 背景（画窗内与卡底外 100% 独立分开，绝不联动） -->
               <div class="axis-pane" id="pane-background">
-                <div class="sub-block" id="bg-scope-block" style="margin-bottom:10px;">
+                <div class="sub-block" id="bg-target-block" style="margin-bottom:10px;">
                   <div class="pane-head" style="margin-bottom:6px;">
-                    <h2>正面背景覆盖范围（可改整张卡底背景）</h2>
-                    <span id="bg-scope-current-label">整卡联动</span>
+                    <h2>背景编辑区域（框内与卡底完全独立）</h2>
+                    <span id="bg-target-current-label">仅改画窗内</span>
                   </div>
-                  <div class="segmented" id="card-bg-scope-segment">
-                    <button type="button" data-bg-scope="fullCard" class="is-active">🌌 整卡满铺（改整张卡底）</button>
-                    <button type="button" data-bg-scope="windowOnly">🖼 仅画窗内（属性底色）</button>
+                  <div class="segmented" id="card-bg-target-segment">
+                    <button type="button" data-bg-target="window" class="is-active">🖼 画窗内背景</button>
+                    <button type="button" data-bg-target="body">🎴 整张卡底背景</button>
                   </div>
                 </div>
                 <div class="sub-block" style="margin-bottom:10px;">
@@ -484,14 +484,20 @@
                     <div class="energy-pills" id="energy-pills"></div>
                   </div>
 
-                  <div class="field-row two-col">
-                    <div>
-                      <label for="input-personality">主子性格</label>
-                      <input type="text" id="input-personality" maxlength="10" placeholder="如：干饭粘人精">
+                  <div class="field-row">
+                    <div class="slider-card__row" style="margin-bottom:6px;">
+                      <span class="field-label">性格特性与日常爱好（30+ 预制随机库）</span>
+                      <button type="button" class="btn-chip" id="btn-random-traits">🎲 随机换一组</button>
                     </div>
-                    <div>
-                      <label for="input-hobby">日常爱好</label>
-                      <input type="text" id="input-hobby" maxlength="12" placeholder="如：晒太阳踩奶">
+                    <div class="two-col" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                      <div>
+                        <label for="input-personality">主子性格 / 特性</label>
+                        <input type="text" id="input-personality" maxlength="10" placeholder="如：干饭雷达满格">
+                      </div>
+                      <div>
+                        <label for="input-hobby">日常爱好</label>
+                        <input type="text" id="input-hobby" maxlength="12" placeholder="如：晒太阳踩奶">
+                      </div>
                     </div>
                   </div>
                   <div class="chip-row" id="personality-chips"></div>
@@ -1384,7 +1390,7 @@
   <!-- 全局轻提示 -->
   <div class="toast" id="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="js/app.js?v=20261130e"></script>
+  <script type="module" src="js/app.js?v=20261130f"></script>
 </body>
 
 </html>

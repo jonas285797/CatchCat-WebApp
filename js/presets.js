@@ -24,9 +24,9 @@ export const CARD_FRAME_SHAPES = [
 ];
 
 export const CARD_BREAKOUT_LEVELS = [
-  { id: 'subtle', name: '轻破框', scale: 1.32, popY: 16 },
-  { id: 'normal', name: '标准破框', scale: 1.56, popY: 28 },
-  { id: 'mega', name: '巨幅破框', scale: 1.82, popY: 42 }
+  { id: 'subtle', name: '小破窗', winX: 18, winY: 46, winW: 290, winH: 204, petScale: 1.08, popY: 8 },
+  { id: 'normal', name: '标准大窗', winX: 16, winY: 44, winW: 294, winH: 234, petScale: 1.12, popY: 10 },
+  { id: 'mega', name: '巨幅破窗', winX: 14, winY: 42, winW: 298, winH: 262, petScale: 1.14, popY: 12 }
 ];
 
 export const CARD_PANEL_STYLES = [
@@ -141,22 +141,143 @@ export function resolveAdaptiveFX(card) {
   return { zone: 'centerApex', title: '黄金居中星阵', hint: '标准黄金比例 · 全卡立体光学折射已启用' };
 }
 
+export const PERSONALITY_ABILITY_POOL = [
+  { name: '干饭雷达满格', desc: '只要听见开罐头或拆零食袋的响动，0.3 秒内必定闪现到脚边。', species: 'all' },
+  { name: '午后踩奶大师', desc: '在柔软毛毯上自带节拍器，踩奶力度温柔均匀、治愈力满分。', species: 'cat' },
+  { name: '凌晨三点跑酷王', desc: '夜深人静时瞬间开启涡轮增压，在客厅与窗台之间飞檐走壁。', species: 'cat' },
+  { name: '纸箱战略家', desc: '无论快递盒多小都要先钻进去占领高地，露出一双警觉大眼睛。', species: 'cat' },
+  { name: '高冷反差萌', desc: '表面维持端庄贵族距离，关灯后却悄悄贴在枕头边打起小呼噜。', species: 'all' },
+  { name: '呼噜低音炮', desc: '轻轻一摸下巴就会启动 40Hz 治愈系低频马达，令人瞬间放松。', species: 'cat' },
+  { name: '窗台情报局长', desc: '每天准点巡视楼下飞鸟与路人动向，掌握整条街区的最新情报。', species: 'all' },
+  { name: '贴腿粘人精', desc: '自带磁吸属性，走到哪儿跟到哪儿，绝不放过任何一次贴贴机会。', species: 'all' },
+  { name: '键盘占领者', desc: '精准识别主人正在忙着加班，第一时间大字摊开霸占整个键盘。', species: 'cat' },
+  { name: '日光浴充电宝', desc: '哪里有阳光就挪到哪里摊成一块暖呼呼毛绒大饼，充电效率拉满。', species: 'all' },
+  { name: '暗夜巡逻侠', desc: '眼神锐利步伐轻盈，夜里独自巡查家里每一个角落守护和平。', species: 'cat' },
+  { name: '软肚皮陷阱', desc: '主动翻开毛茸茸小肚皮诱敌深入，摸满三秒随机触发温柔抱手手。', species: 'all' },
+  { name: '歪头杀狙击手', desc: '听见好奇的声音立刻把小脑袋歪成 30 度，精准击中人类心巴。', species: 'all' },
+  { name: '毛绒减压团', desc: '圆润饱满宛如刚出炉的舒芙蕾，看一眼就能清空一整天的疲惫。', species: 'all' },
+  { name: '傲娇贵族派', desc: '绝不主动承认想被抱，但会悄悄把尾巴尖搭在你的手背上暗示。', species: 'cat' },
+  { name: '玄关迎宾官', desc: '听见电梯门响就提前端坐在门垫上，摇尾或蹭腿迎接主人回家。', species: 'all' },
+  { name: '被窝暖炉精', desc: '降温天自动解锁恒温暖手宝形态，钻进被窝贴着脚边呼呼大睡。', species: 'all' },
+  { name: '零食听觉专家', desc: '哪怕在卧室深睡，也能穿透三道门精准识别撕开冻干袋的频率。', species: 'all' },
+  { name: '拆箱质检员', desc: '家里所有新到的快递与购物袋，必须先经过本尊闻香和试躺验收。', species: 'all' },
+  { name: '社牛外交官', desc: '见到客人丝毫不怯场，主动上前闻一闻并送上热情的蹭蹭见面礼。', species: 'all' },
+  { name: '发呆哲学家', desc: '常常对着墙角光斑陷入长达十分钟的沉思，仿佛看透了宇宙奥秘。', species: 'all' },
+  { name: '温柔跟脚保镖', desc: '上厕所和倒水都要寸步不离守在门外，主打一个全方位贴身护卫。', species: 'all' },
+  { name: '草坪闪电侠', desc: '一踏上草地立刻解锁百米冲刺模式，风驰电掣连影子都追不上。', species: 'dog' },
+  { name: '飞盘拦截大师', desc: '眼光极准弹跳惊人，半空中一个转身就能稳稳叼住飞来的玩具。', species: 'dog' },
+  { name: '微笑治愈师', desc: '嘴角永远挂着阳光灿烂的弧度，自带让路人频频回头的好人缘。', species: 'dog' },
+  { name: '摇尾永动机', desc: '只要眼神对上，小尾巴就会立刻变成高速螺旋桨拍出开心节拍。', species: 'dog' },
+  { name: '短腿冲锋手', desc: '底盘虽低但气场两米八，迈着小碎步冲过来自带喜剧与可爱特效。', species: 'dog' },
+  { name: '沉稳学霸派', desc: '坐下握手一学就会，安静端坐时散发着令人放心的乖巧气质。', species: 'all' },
+  { name: '猫爬架霸主', desc: '牢牢占据房间最高制高点，居高临下俯瞰全屋尽显王者风范。', species: 'cat' },
+  { name: '好奇探测仪', desc: '对一切会晃动、会发光的新鲜玩意充满探索欲，伸出小爪先拍两下。', species: 'all' }
+];
+
+export const HOBBY_ATTACK_POOL = [
+  { hobby: '晒太阳踩奶', attack: '暖阳踩奶连击', dmg: 150, species: 'cat' },
+  { hobby: '钻快递纸箱', attack: '纸箱伏击突袭', dmg: 160, species: 'cat' },
+  { hobby: '追逗猫棒飞跃', attack: '凌空连环猫猫拳', dmg: 180, species: 'cat' },
+  { hobby: '趴键盘监工', attack: '精准敲出乱码', dmg: 140, species: 'cat' },
+  { hobby: '揣手手发呆', attack: '端庄揣手凝视', dmg: 130, species: 'cat' },
+  { hobby: '翻肚皮求摸', attack: '软绵肚皮诱惑', dmg: 160, species: 'all' },
+  { hobby: '窗台看飞鸟', attack: '哒哒哒学鸟叫', dmg: 140, species: 'cat' },
+  { hobby: '半夜客厅飙车', attack: '凌晨三点涡轮漂移', dmg: 190, species: 'cat' },
+  { hobby: '守门等主人', attack: '玄关飞扑抱腿', dmg: 170, species: 'all' },
+  { hobby: '偷喝杯中水', attack: '悄咪咪沾爪偷饮', dmg: 130, species: 'cat' },
+  { hobby: '躲被窝打呼噜', attack: '呼噜共振催眠', dmg: 150, species: 'cat' },
+  { hobby: '追激光小红点', attack: '光速红点扑杀', dmg: 180, species: 'cat' },
+  { hobby: '叼玩具球贴贴', attack: '满怀热情叼球杀', dmg: 160, species: 'dog' },
+  { hobby: '公园撒欢奔跑', attack: '草坪旋风冲刺', dmg: 190, species: 'dog' },
+  { hobby: '极速叼飞盘', attack: '凌空稳接飞盘斩', dmg: 200, species: 'dog' },
+  { hobby: '歪头讨零食', attack: '无敌歪头零食波', dmg: 150, species: 'all' },
+  { hobby: '蹭裤脚撒娇', attack: '绕圈贴贴暴击', dmg: 160, species: 'all' },
+  { hobby: '沙发靠背打盹', attack: '云端蓬松伸懒腰', dmg: 140, species: 'all' },
+  { hobby: '抓猫抓板磨爪', attack: '疾风利爪三连斩', dmg: 180, species: 'cat' },
+  { hobby: '听罐头声冲刺', attack: '干饭闪现冲击', dmg: 190, species: 'all' },
+  { hobby: '梳毛后美美入睡', attack: '丝绒毛发光环', dmg: 150, species: 'all' },
+  { hobby: '阳台晒午阳', attack: '琥珀日光蓄能', dmg: 160, species: 'all' },
+  { hobby: '把小物件拨下桌', attack: '重力测试轻推', dmg: 170, species: 'cat' },
+  { hobby: '跟着拖鞋巡逻', attack: '贴地潜行奇袭', dmg: 150, species: 'all' },
+  { hobby: '抱毛绒玩具踢踢', attack: '兔蹬连环无影脚', dmg: 180, species: 'cat' },
+  { hobby: '草地打滚晒背', attack: '翻滚泥点旋风', dmg: 170, species: 'dog' },
+  { hobby: '对着镜子端详', attack: '颜值自信闪耀', dmg: 160, species: 'all' },
+  { hobby: '趴脚背取暖', attack: '恒温毛绒压制', dmg: 150, species: 'all' },
+  { hobby: '钻购物袋探险', attack: '袋中突刺惊吓', dmg: 160, species: 'cat' },
+  { hobby: '摇尾巴转圈圈', attack: '快乐螺旋桨风暴', dmg: 170, species: 'dog' }
+];
+
+export const FLAVOR_QUOTE_POOL = [
+  '珍藏级全息萌宠闪卡 · 专属日常印记。',
+  '一旦对上眼神，就再也移不开目光的街区人气王。',
+  '把平凡日子变成毛茸茸童话的独家小太阳。',
+  '自带满格治愈光环，摸一下电量瞬间回满。',
+  '每根胡须和毛尖都在阳光下闪耀着可爱光芒。',
+  '表面端庄淡定，内心早已锁定了下一顿小鱼干。',
+  '用一万次贴贴与呼噜，签下永不过期的陪伴契约。',
+  '天生上镜的闪卡主角，随手一拍都是高罕画报。',
+  '脚步轻盈、气场十足，是家里当之无愧的小霸王。',
+  '把慵懒和元气拿捏得恰到好处的软萌收藏家。',
+  '不管今天有多忙，回家看见它就会忍不住笑出来。',
+  '毛色如画、眼神清澈，被镜头定格的限定级萌主。'
+];
+
+let _recentAbilityNames = [];
+let _recentHobbyNames = [];
+
+export function pickRandomPetTraits({ species = 'cat', excludeAbility = '', excludeHobby = '' } = {}) {
+  const sp = species === 'dog' ? 'dog' : (species === 'cat' ? 'cat' : 'all');
+  const abPool = PERSONALITY_ABILITY_POOL.filter((item) => item.species === 'all' || item.species === sp);
+  const hbPool = HOBBY_ATTACK_POOL.filter((item) => item.species === 'all' || item.species === sp);
+
+  const pickAvoid = (pool, recentArr, excludeKey, keyField) => {
+    const filtered = pool.filter((it) => it[keyField] !== excludeKey && !recentArr.includes(it[keyField]));
+    const src = filtered.length > 0 ? filtered : pool.filter((it) => it[keyField] !== excludeKey);
+    const list = src.length > 0 ? src : pool;
+    const chosen = list[Math.floor(Math.random() * list.length)];
+    recentArr.push(chosen[keyField]);
+    if (recentArr.length > 10) recentArr.shift();
+    return chosen;
+  };
+
+  const ab = pickAvoid(abPool, _recentAbilityNames, excludeAbility, 'name');
+  const hb = pickAvoid(hbPool, _recentHobbyNames, excludeHobby, 'hobby');
+  const flavor = FLAVOR_QUOTE_POOL[Math.floor(Math.random() * FLAVOR_QUOTE_POOL.length)];
+  return {
+    personalityTag: ab.name,
+    abilityName: ab.name,
+    abilityDesc: ab.desc,
+    hobbyTag: hb.hobby,
+    attackName: hb.attack,
+    attackDamage: hb.dmg,
+    flavorText: flavor
+  };
+}
+
 export const PERSONALITY_CHIPS = [
-  '干饭粘人精',
-  '高冷傲娇派',
-  '精力永动机',
-  '社牛小甜饼',
-  '安静学霸汪',
-  '温柔呼噜机'
+  '干饭雷达满格',
+  '高冷反差萌',
+  '凌晨三点跑酷王',
+  '纸箱战略家',
+  '呼噜低音炮',
+  '贴腿粘人精',
+  '歪头杀狙击手',
+  '社牛外交官',
+  '窗台情报局长',
+  '微笑治愈师'
 ];
 
 export const HOBBY_CHIPS = [
   '晒太阳踩奶',
-  '追逗猫棒',
+  '钻快递纸箱',
+  '追逗猫棒飞跃',
+  '翻肚皮求摸',
+  '守门等主人',
   '极速叼飞盘',
-  '钻纸箱观察',
-  '翻肚皮撒娇',
-  '守门等主人'
+  '趴键盘监工',
+  '半夜客厅飙车',
+  '歪头讨零食',
+  '阳台晒午阳'
 ];
 
 export const BREED_QUICK_PICKS = [
