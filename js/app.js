@@ -1,5 +1,6 @@
 import {
   ENERGY_TYPES,
+  CARD_LAYOUT_PRESETS,
   BORDER_PRESETS,
   BACKGROUND_PRESETS,
   FX_PRESETS,
@@ -20,20 +21,22 @@ import {
   resolveCardSpecies,
   sanitizeStreetLocation,
   formatCardGeneratedTime
-} from './presets.js?v=20261128b';
+} from './presets.js?v=20261130c';
 import {
   loadImageCached,
   getEnergyConfig,
   getCardDisplayTitle,
   isLandscapeBackCard,
+  resolveEffectiveLayout,
   resolveEffectiveBgId,
+  resolveEffectiveFXId,
   renderCardFrontToCanvas,
   renderCardBackToCanvas,
   exportCard4KBlob
-} from './cardRenderer.js?v=20261130a';
-import { PRINT_CRAFT_PRESETS, exportPrintPackageZip } from './printPackage.js?v=20261130a';
+} from './cardRenderer.js?v=20261130c';
+import { PRINT_CRAFT_PRESETS, exportPrintPackageZip } from './printPackage.js?v=20261130c';
 import { WebCutoutEngine, preloadNeuralMatting } from './cutout.js?v=20261128b';
-import { getAISettings, saveAISettings, analyzePetSmart, analyzeCutoutMoodMetrics } from './ai.js?v=20261128b';
+import { getAISettings, saveAISettings, analyzePetSmart, analyzeCutoutMoodMetrics } from './ai.js?v=20261130c';
 import { LEGAL_TABS, LEGAL_DOCUMENTS } from './legal.js?v=20261128c';
 import { loadAllCards, upsertCard, removeCard, getTrainerLevelInfo, grantTrainerXP } from './storage.js?v=20261128b';
 import { Card3DShowcase } from './showcase3d.js?v=20261130b';
@@ -201,6 +204,8 @@ const dom = {
     badge: $('#pane-badge'),
     framing: $('#pane-framing')
   },
+  layoutBtns: $$('#card-layout-segment button[data-layout]'),
+  layoutLabel: $('#layout-current-label'),
   borderGrid: $('#border-grid'),
   borderLabel: $('#border-current-label'),
   bgGrid: $('#background-grid'),
@@ -538,6 +543,17 @@ function syncControlsFromCurrentCard() {
     el.classList.toggle('is-active', el.dataset.src === card.cutoutSrc);
   });
 
+  // Front layout mode (auto / halfBreakout / fullArt / classicFrame)
+  const layoutPref = card.cardLayout || 'auto';
+  const resolvedLayoutId = resolveEffectiveLayout(card, state.activeCutoutImg);
+  const resolvedLayout = CARD_LAYOUT_PRESETS.find((l) => l.id === resolvedLayoutId) || CARD_LAYOUT_PRESETS[1];
+  dom.layoutBtns?.forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.layout === layoutPref);
+  });
+  if (dom.layoutLabel) {
+    dom.layoutLabel.textContent = layoutPref === 'auto' ? `智能 → ${resolvedLayout.name}` : resolvedLayout.name;
+  }
+
   // Border swatches (independent per face)
   const borderId = isBack ? (card.backBorderStyle || 'auto') : (card.borderStyle || 'auto');
   $$('.swatch-card', dom.borderGrid).forEach((el) => {
@@ -576,8 +592,11 @@ function syncControlsFromCurrentCard() {
   $$('.swatch-card', dom.fxGrid).forEach((el) => {
     el.classList.toggle('is-active', el.dataset.id === fxId);
   });
+  const resolvedFxId = resolveEffectiveFXId(card, state.activeCutoutImg, { forBack: isBack });
+  const resolvedFx = FX_PRESETS.find((f) => f.id === resolvedFxId) || FX_PRESETS[0];
   const activeFx = FX_PRESETS.find((f) => f.id === fxId) || FX_PRESETS[0];
-  dom.fxLabel.textContent = `${isBack ? '背面 · ' : ''}${activeFx.name}`;
+  const isAutoFx = !fxId || fxId === 'auto';
+  dom.fxLabel.textContent = `${isBack ? '背面 · ' : ''}${isAutoFx ? `智能 → ${resolvedFx.name}` : activeFx.name}`;
 
   if (dom.studioComboSummary) {
     dom.studioComboSummary.innerHTML = `
@@ -654,6 +673,16 @@ function buildStaticPalettes() {
   // 1. Sample Cat Strip
   renderSampleStrip();
 
+  // 1b. Front Layout Mode Segment
+  dom.layoutBtns?.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.currentCard.cardLayout = btn.dataset.layout || 'auto';
+      if (state.isFlipped) setStudioFlipped(false);
+      syncControlsFromCurrentCard();
+      scheduleStudioRender();
+    });
+  });
+
   // 2. Border Swatches
   dom.borderGrid.innerHTML = '';
   BORDER_PRESETS.forEach((item) => {
@@ -708,9 +737,11 @@ function buildStaticPalettes() {
       if (state.isFlipped) {
         state.currentCard.backPetMood = mood;
         state.currentCard.backBackgroundStyle = 'auto';
+        state.currentCard.backFXPreset = 'auto';
       } else {
         state.currentCard.petMood = mood;
         state.currentCard.backgroundStyle = 'auto';
+        state.currentCard.fxPreset = 'auto';
       }
       syncControlsFromCurrentCard();
       scheduleStudioRender();

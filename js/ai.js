@@ -50,12 +50,70 @@ export function analyzeCutoutMoodMetrics(imgEl) {
     }
     const trimW = Math.max(1, maxX - minX + 1);
     const trimH = Math.max(1, maxY - minY + 1);
+
+    // 关键部位锚点扫描（在紧致主体框内定位：眼神区、左右伸出爪部区、脸颊区、肢体张开度）
+    let headSumX = 0, headCount = 0;
+    let leftPawX = sw, leftPawY = minY + trimH * 0.62;
+    let rightPawX = -1, rightPawY = minY + trimH * 0.62;
+    let upperSliceOpaque = 0, midSliceWidthSum = 0, midSliceRows = 0;
+
+    const headY0 = Math.round(minY + trimH * 0.16);
+    const headY1 = Math.round(minY + trimH * 0.36);
+    const pawY0 = Math.round(minY + trimH * 0.34);
+    const pawY1 = Math.round(minY + trimH * 0.86);
+
+    for (let y = minY; y <= maxY; y += 1) {
+      let rowMinX = sw, rowMaxX = -1;
+      for (let x = minX; x <= maxX; x += 1) {
+        if (d[(y * sw + x) * 4 + 3] <= 28) continue;
+        if (x < rowMinX) rowMinX = x;
+        if (x > rowMaxX) rowMaxX = x;
+        if (y >= headY0 && y <= headY1) {
+          headSumX += x;
+          headCount += 1;
+        }
+      }
+      if (rowMaxX >= rowMinX) {
+        if (y <= headY1) upperSliceOpaque += (rowMaxX - rowMinX + 1);
+        if (y >= pawY0 && y <= pawY1) {
+          midSliceWidthSum += (rowMaxX - rowMinX + 1) / trimW;
+          midSliceRows += 1;
+          if (rowMinX < leftPawX) { leftPawX = rowMinX; leftPawY = y; }
+          if (rowMaxX > rightPawX) { rightPawX = rowMaxX; rightPawY = y; }
+        }
+      }
+    }
+
+    const headCx = headCount > 0 ? (headSumX / headCount) : (minX + trimW * 0.5);
+    const normX = (px) => Math.max(0.04, Math.min(0.96, px / sw));
+    const normY = (py) => Math.max(0.04, Math.min(0.96, py / sh));
+    const eyeY = minY + trimH * 0.25;
+    const eyeHalfSpan = Math.max(trimW * 0.11, Math.min(trimW * 0.22, trimW * 0.15));
+    const avgMidFill = midSliceRows > 0 ? midSliceWidthSum / midSliceRows : 0.7;
+    const solidity = opaque / (trimW * trimH);
+    const limbSpread = Math.max(0, Math.min(1, (1 - solidity) * 0.65 + (1 - avgMidFill) * 0.55));
+
     const metrics = {
       trimAspect: trimW / trimH,
-      solidity: opaque / (trimW * trimH),
+      solidity,
+      limbSpread,
       warmRatio: warm / opaque,
       pastelRatio: pastel / opaque,
-      darkRatio: dark / opaque
+      darkRatio: dark / opaque,
+      trimBox: {
+        x: minX / sw,
+        y: minY / sh,
+        w: trimW / sw,
+        h: trimH / sh
+      },
+      anchors: {
+        eyeLeft: { x: normX(headCx - eyeHalfSpan), y: normY(eyeY) },
+        eyeRight: { x: normX(headCx + eyeHalfSpan), y: normY(eyeY) },
+        cheekLeft: { x: normX(headCx - eyeHalfSpan * 1.15), y: normY(minY + trimH * 0.34) },
+        cheekRight: { x: normX(headCx + eyeHalfSpan * 1.15), y: normY(minY + trimH * 0.34) },
+        pawLeft: { x: normX(leftPawX < sw ? leftPawX : minX + trimW * 0.16), y: normY(leftPawY) },
+        pawRight: { x: normX(rightPawX >= 0 ? rightPawX : maxX - trimW * 0.16), y: normY(rightPawY) }
+      }
     };
     moodMetricsCache.set(imgEl, metrics);
     return metrics;

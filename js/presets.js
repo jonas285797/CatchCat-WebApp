@@ -7,10 +7,20 @@ export const ENERGY_TYPES = [
   { id: 'normal', label: '百变', emoji: '🐾', orb: ['#e4e8f0', '#9ea9bd'], base: ['#f5f7fa', '#dbe0ea', '#b6bfd0'], bright: true, ink: '#14171c' }
 ];
 
+export const CARD_LAYOUT_PRESETS = [
+  { id: 'auto', name: '智能排版', desc: '按主体形态自动选版', icon: '🪄' },
+  { id: 'halfBreakout', name: '半面破框 ex', desc: '主体跃出画框+流光跨界', icon: '💥' },
+  { id: 'fullArt', name: '全幅满画', desc: '整卡满版背景+全息浮雕', icon: '🌌' },
+  { id: 'classicFrame', name: '经典有框', desc: '元祖方框画窗+复古星箔', icon: '🖼' }
+];
+
 export const BORDER_PRESETS = [
   { id: 'auto', name: '智能随性', desc: '跟随属性自动匹配', grad: ['#ffe97a', '#d7a832'], rim: '#e4bd46' },
   { id: 'classicGold', name: '经典流金', desc: 'TCG 元祖暖金雕边', grad: ['#fff085', '#e4b228', '#c68d16'], rim: '#e7b93a' },
   { id: 'platinumEx', name: '银白钻铬', desc: '高罕镀铬金属白金', grad: ['#ffffff', '#bfc7d5', '#8b95a8'], rim: '#d8dee8' },
+  { id: 'glitterSilver', name: '碎钻星银', desc: '30周年满天星碎闪银边', grad: ['#f6f9ff', '#cdd6e6', '#9aa6bc', '#eef3fc'], rim: '#dde6f5', glitter: 'silver' },
+  { id: 'retroGoldGlitter', name: '复古鎏金闪', desc: '元祖金箔碎钻星芒边', grad: ['#fff4a8', '#f0be38', '#c98d14', '#ffe778'], rim: '#f0c446', glitter: 'gold', innerGold: true },
+  { id: 'auraRibbonBorder', name: '波导极光边', desc: '超级进化红青金流光边', grad: ['#e2ebf8', '#9eb4d4', '#dce6f6'], rim: '#b4c9e8', auraRibbon: true },
   { id: 'blackObsidian', name: '黑金曜石', desc: '暗黑奢华双金细线', grad: ['#2d313d', '#151820', '#0a0c11'], rim: '#242732', innerGold: true },
   { id: 'roseGold', name: '玫瑰樱金', desc: '柔和金属暖粉铜边', grad: ['#ffd2c9', '#d7847d', '#a95854'], rim: '#e49891' },
   { id: 'prismaticRainbow', name: '幻彩极光', desc: '七彩 HR 折射棱框', grad: ['#5be9ff', '#f76de0', '#ffe455', '#4df0a4'], rim: '#8cd3ff' },
@@ -19,14 +29,20 @@ export const BORDER_PRESETS = [
 
 export const BACKGROUND_PRESETS = [
   { id: 'auto', name: '智能随宠', desc: '按姿态气质自动贴合', colors: ['#187be0', '#f7b922', '#ff7ebb'], glyph: '✨', bright: true, mood: 'auto' },
-  // 活泼动感 (energetic)
+  // 战斗/爆发 (battle & energetic)
+  { id: 'neonCityBolt', name: '霓虹雷都', desc: '赛博紫夜都市+裂空雷电', colors: ['#191042', '#4c1d95', '#ffcf33'], glyph: '⚡', bright: false, mood: 'battle' },
+  { id: 'abyssalOcean', name: '怒涛霸主', desc: '深海赤蓝冲击+狂涌气泡', colors: ['#072a45', '#0e7490', '#e11d48'], glyph: '🦈', bright: false, mood: 'battle' },
+  { id: 'flameCanyon', name: '炎狱熔岩', desc: '赤红火星炽烈战斗舞台', colors: ['#3b080d', '#cf2b15', '#ffab28'], glyph: '🔥', bright: false, mood: 'battle' },
+  // 活泼庆典 (energetic)
+  { id: 'festivalConfetti', name: '庆典晴空', desc: '碧空日光爆发+缤纷彩纸', colors: ['#1e90ff', '#56ccf2', '#ffe066'], glyph: '🎉', bright: true, mood: 'energetic' },
+  { id: 'retroGalaxyFoil', name: '复古星海', desc: '元祖宇宙碎闪+彩虹星尘', colors: ['#3b1b6b', '#d946ef', '#facc15'], glyph: '🌠', bright: false, mood: 'energetic' },
   { id: 'solarCelebration', name: '炽阳流金', desc: '盛典琥珀日光跃动射线', colors: ['#ff6a00', '#ffa726', '#fff29e'], glyph: '🌤', bright: true, mood: 'energetic' },
   { id: 'waveRiderCyan', name: '碧浪疾风', desc: '晴空波导疾速青蓝浪涌', colors: ['#0268d6', '#16b8f3', '#b8f4ff'], glyph: '🌊', bright: true, mood: 'energetic' },
   { id: 'emeraldGale', name: '翡翠风暴', desc: '疾风翠刃狂涌绿宝石旋涡', colors: ['#042f2a', '#09a87a', '#8affc1'], glyph: '🌪', bright: false, mood: 'energetic' },
   { id: 'sunburstArena', name: '烈日光环', desc: '金橙放射斗技光芒', colors: ['#1674e0', '#ffc42b', '#fff494'], glyph: '☀', bright: true, mood: 'energetic' },
   { id: 'rainbowPrismHolo', name: '彩虹流璃', desc: '七彩炫光菱晶折射星雨', colors: ['#ff6ec7', '#ffd644', '#49e5ff'], glyph: '🌈', bright: true, mood: 'energetic' },
-  { id: 'flameCanyon', name: '炎狱熔岩', desc: '赤红火星炽烈舞台', colors: ['#3b080d', '#cf2b15', '#ffab28'], glyph: '🔥', bright: false, mood: 'energetic' },
   // 文静优雅 (serene)
+  { id: 'sunlitMeadow', name: '暖阳森野', desc: '林间斑驳日光+清新草木', colors: ['#2d6a4f', '#74c69d', '#fefae0'], glyph: '🌳', bright: true, mood: 'serene' },
   { id: 'silkChampagne', name: '丝绸暖昼', desc: '柔缎暖金流水涟漪氛围', colors: ['#fff5d9', '#f2cf88', '#d39a48'], glyph: '🪷', bright: true, mood: 'serene' },
   { id: 'sakuraPastel', name: '春樱粉梦', desc: '奶油粉黛落樱氛围', colors: ['#ffd5e6', '#fa93bf', '#db6ebb'], glyph: '🌸', bright: true, mood: 'serene' },
   { id: 'azurePaperGlow', name: '青金琉璃', desc: '皇家钴蓝金沙诗意典雅', colors: ['#0f2d70', '#1f57c3', '#80b5ff'], glyph: '💠', bright: false, mood: 'serene' },
@@ -40,14 +56,21 @@ export const BACKGROUND_PRESETS = [
 ];
 
 export const PET_MOOD_PRESETS = [
-  { id: 'auto', label: '智能识别', emoji: '✨', badge: '姿态+AI自动分析' },
+  { id: 'auto', label: '智能识别', emoji: '✨', badge: '姿态+形态自动分析' },
+  { id: 'battle', label: '战斗霸气', emoji: '🔥', badge: '爪击光弧+眼芒特效' },
   { id: 'energetic', label: '活泼好动', emoji: '⚡', badge: '适配炫彩动感场景' },
   { id: 'serene', label: '文静优雅', emoji: '🌸', badge: '适配柔光丝绸雅景' },
   { id: 'mystic', label: '高冷酷飒', emoji: '🌙', badge: '适配深邃霓虹夜幕' }
 ];
 
 export const FX_PRESETS = [
-  { id: 'auto', name: '智能自适应', desc: '随宠位自动择优', icon: '🪄' },
+  { id: 'auto', name: '智能融宠', desc: '按姿态自动配爪击/眼芒/流光', icon: '🪄' },
+  { id: 'clawSlash', name: '利爪斩击', desc: '爪部能量弧光+瞳孔战意眼芒', icon: '⚔️' },
+  { id: 'flameClaws', name: '烈焰爆裂', desc: '炙热火翼焰爪+火星飞溅', icon: '🔥' },
+  { id: 'auraRibbons', name: '波导缠绕', desc: '前后3D穿插极光能量丝带', icon: '🎀' },
+  { id: 'partyConfetti', name: '庆典彩纸', desc: '飘落彩带+电光腮红星芒', icon: '🎊' },
+  { id: 'eyeGlintAura', name: '霸气眼芒', desc: '眼神十字星爆+压迫速度线', icon: '👁️' },
+  { id: 'retroStarburst', name: '复古星爆', desc: '全卡放射金芒+微距碎钻箔', icon: '🌟' },
   { id: 'lightningSurge', name: '狂暴雷电', desc: '金色高频闪电脉冲', icon: '⚡' },
   { id: 'psychicOrbit', name: '念力星轨', desc: '霓虹双环飘带光束', icon: '🪩' },
   { id: 'speedBlades', name: '疾风斩刃', desc: '青绿切风弧形刃芒', icon: '🌀' },
@@ -294,28 +317,33 @@ export const DOG_SNACKS = [
   { id: 'carrot', name: '香脆胡萝卜', img: 'assets/snacks/snack_carrot.png', tag: 'HP+10', hpBonus: 10, exBoost: 8, tone: 'jade' }
 ];
 
+const BATTLE_KW = ['抓', '扑', '咬', '霸王', '战', '斗', '狂', '斩', '冲刺', '警觉', '暴走', '跑酷', '利爪', '拆家', '猎', '猛', '恶', '鲨', '龙', '电光', '怒', '伏特'];
 const ENERGETIC_KW = ['飞盘', '跑酷', '永动机', '奔', '跳', '飞扑', '冲刺', '太阳', '撒欢', '追', '闹', '皮', '电臀', '干饭', '边牧', '柯基', '哈士奇', '柴犬', '金毛', '橘猫', '狸花', '虎斑', '活泼', '好动', '顽皮', '好奇'];
 const SERENE_KW = ['温柔', '呼噜', '晒午阳', '打盹', '安静', '恬静', '仙女', '绅士', '暖被窝', '发呆', '甜', '舒缓', '淑女', '睡觉', '守门', '贴贴', '学霸', '沉稳', '布偶', '银渐层', '金渐层', '蓝猫', '折耳', '狮子猫', '萨摩耶', '比熊', '龙猫', '文静', '优雅', '呆萌'];
 const MYSTIC_KW = ['高冷', '傲娇', '暗影', '夜瞳', '保镖', '神秘', '侦探', '独行', '教父', '墨镜', '酷', '玄猫', '黑猫', '暹罗', '无毛', '德文', '霸总'];
 
 export function inferPetMoodProfile(input = {}, trimMetrics = null) {
   const explicitMood = input.petMood;
-  if (explicitMood === 'energetic' || explicitMood === 'serene' || explicitMood === 'mystic') {
+  if (explicitMood === 'battle' || explicitMood === 'energetic' || explicitMood === 'serene' || explicitMood === 'mystic') {
     const preset = PET_MOOD_PRESETS.find((m) => m.id === explicitMood) || PET_MOOD_PRESETS[1];
     return { mood: explicitMood, label: preset.label, reason: preset.badge, explicit: true };
   }
 
+  let battleScore = 0;
   let energeticScore = 0;
   let sereneScore = 0;
   let mysticScore = 0;
 
-  if (input.visionMood === 'energetic') energeticScore += 3.5;
+  if (input.visionMood === 'battle') battleScore += 4.0;
+  else if (input.visionMood === 'energetic') energeticScore += 3.5;
   else if (input.visionMood === 'serene') sereneScore += 3.5;
   else if (input.visionMood === 'mystic') mysticScore += 3.5;
 
   if (trimMetrics) {
-    const { solidity = 0.62, trimAspect = 1.0, warmRatio = 0, pastelRatio = 0, darkRatio = 0 } = trimMetrics;
-    if (solidity < 0.56 || trimAspect >= 1.24 || trimAspect <= 0.60) energeticScore += 2.2;
+    const { solidity = 0.62, trimAspect = 1.0, warmRatio = 0, pastelRatio = 0, darkRatio = 0, limbSpread = 0 } = trimMetrics;
+    // 张牙舞爪 / 伸爪飞扑姿态：剪影分散度高 (solidity 低) 且左右/上方有明显探出的肢体
+    if (solidity < 0.54 || limbSpread > 0.34) battleScore += 2.6;
+    if (solidity < 0.58 || trimAspect >= 1.24 || trimAspect <= 0.60) energeticScore += 2.1;
     else if (solidity >= 0.65 && trimAspect >= 0.78 && trimAspect <= 1.15) sereneScore += 2.1;
     if (warmRatio > 0.24) energeticScore += 1.2;
     if (pastelRatio > 0.35) sereneScore += 1.3;
@@ -324,33 +352,88 @@ export function inferPetMoodProfile(input = {}, trimMetrics = null) {
 
   const hay = [
     input.breedName, input.personalityTag, input.hobbyTag,
-    input.abilityName, input.attackName, input.flavorText, input.coatPattern
+    input.abilityName, input.attackName, input.flavorText, input.coatPattern, input.stage
   ].filter(Boolean).join(' ');
 
-  ENERGETIC_KW.forEach((kw) => { if (hay.includes(kw)) energeticScore += 1.2; });
+  BATTLE_KW.forEach((kw) => { if (hay.includes(kw)) battleScore += 1.35; });
+  ENERGETIC_KW.forEach((kw) => { if (hay.includes(kw)) energeticScore += 1.15; });
   SERENE_KW.forEach((kw) => { if (hay.includes(kw)) sereneScore += 1.25; });
   MYSTIC_KW.forEach((kw) => { if (hay.includes(kw)) mysticScore += 1.45; });
 
-  if (input.energyType === 'swift') energeticScore += 1.4;
+  if (input.energyType === 'swift') { energeticScore += 1.2; battleScore += 0.9; }
   else if (input.energyType === 'food') energeticScore += 0.9;
   else if (input.energyType === 'charm' || input.energyType === 'normal') sereneScore += 1.1;
-  else if (input.energyType === 'dark' || input.energyType === 'brawl') mysticScore += 1.5;
+  else if (input.energyType === 'brawl') { battleScore += 1.6; mysticScore += 0.8; }
+  else if (input.energyType === 'dark') mysticScore += 1.5;
 
   let mood = 'energetic';
-  if (mysticScore > energeticScore && mysticScore >= sereneScore && mysticScore >= 2.2) {
-    mood = 'mystic';
-  } else if (sereneScore > energeticScore) {
-    mood = 'serene';
-  }
+  const scores = [
+    { id: 'battle', val: battleScore },
+    { id: 'energetic', val: energeticScore },
+    { id: 'serene', val: sereneScore },
+    { id: 'mystic', val: mysticScore }
+  ].sort((a, b) => b.val - a.val);
+
+  if (scores[0].val > 0) mood = scores[0].id;
 
   const preset = PET_MOOD_PRESETS.find((m) => m.id === mood) || PET_MOOD_PRESETS[1];
-  const reason = mood === 'energetic'
-    ? (trimMetrics && (trimMetrics.solidity < 0.56 || trimMetrics.trimAspect >= 1.24) ? '动态舒展姿态 · 活泼元气' : '活泼好动气质 · 炫彩适配')
-    : mood === 'serene'
-      ? (trimMetrics && trimMetrics.solidity >= 0.65 ? '乖巧端坐仪态 · 文静优雅' : '温婉恬静气质 · 柔光适配')
-      : '沉稳深邃毛色 · 高冷酷飒';
+  const reason = mood === 'battle'
+    ? '识别到动态张爪/战意姿态 · 自动配爪击与眼芒'
+    : mood === 'energetic'
+      ? (trimMetrics && (trimMetrics.solidity < 0.56 || trimMetrics.trimAspect >= 1.24) ? '动态舒展姿态 · 活泼元气' : '活泼好动气质 · 炫彩适配')
+      : mood === 'serene'
+        ? (trimMetrics && trimMetrics.solidity >= 0.65 ? '乖巧端坐仪态 · 文静优雅' : '温婉恬静气质 · 柔光适配')
+        : '沉稳深邃毛色 · 高冷酷飒';
 
   return { mood, label: preset.label, reason, explicit: false };
+}
+
+export function resolveSmartLayoutForPet(card = {}, trimMetrics = null) {
+  const explicit = card.cardLayout;
+  if (explicit && explicit !== 'auto' && CARD_LAYOUT_PRESETS.some((l) => l.id === explicit)) {
+    return explicit;
+  }
+  const { mood } = inferPetMoodProfile(card, trimMetrics);
+  const solidity = trimMetrics?.solidity ?? 0.62;
+  const trimAspect = trimMetrics?.trimAspect ?? 0.95;
+  const isHighRarity = Boolean(card.suffix && card.suffix.trim()) || Number(card.hp || 0) >= 240;
+
+  // 1. 强烈战斗/张牙舞爪/大伸展动作或高罕 VSTAR -> 全幅满画 (Full-Art Mega)
+  if (mood === 'battle' && (solidity < 0.57 || isHighRarity)) return 'fullArt';
+  if (String(card.suffix || '').toUpperCase() === 'VSTAR') return 'fullArt';
+  // 2. 端庄静坐、紧凑矩形剪影且非 ex 高罕 -> 经典有框 (Classic Framed)
+  if (mood === 'serene' && solidity >= 0.66 && trimAspect >= 0.78 && trimAspect <= 1.18 && !isHighRarity) {
+    return 'classicFrame';
+  }
+  // 3. 绝大多数活力/ex 宠 -> 半面破框 ex 突刺版
+  return 'halfBreakout';
+}
+
+export function resolveSmartFXForPet(card = {}, trimMetrics = null, { forBack = false } = {}) {
+  const raw = forBack ? card.backFXPreset : card.fxPreset;
+  if (raw && raw !== 'auto') return raw;
+  const moodInput = forBack ? { ...card, petMood: card.backPetMood || 'auto' } : card;
+  const { mood } = inferPetMoodProfile(moodInput, trimMetrics);
+  if (mood === 'battle') {
+    if (card.energyType === 'food' || card.energyType === 'brawl') return 'flameClaws';
+    return 'clawSlash';
+  }
+  if (mood === 'mystic') {
+    return card.energyType === 'dark' ? 'eyeGlintAura' : 'auraRibbons';
+  }
+  if (mood === 'serene') {
+    return card.energyType === 'food' ? 'retroStarburst' : 'rainbowSparkles';
+  }
+  // energetic
+  const map = {
+    food: 'partyConfetti',
+    swift: 'speedBlades',
+    brawl: 'auraRibbons',
+    charm: 'partyConfetti',
+    dark: 'eyeGlintAura',
+    normal: 'retroStarburst'
+  };
+  return map[card.energyType] || 'lightningSurge';
 }
 
 export function resolveSmartBackgroundForPet(card = {}, trimMetrics = null, { forBack = false } = {}) {
@@ -363,24 +446,31 @@ export function resolveSmartBackgroundForPet(card = {}, trimMetrics = null, { fo
   const moodInput = forBack ? { ...card, petMood: card.backPetMood || 'auto' } : card;
   const { mood } = inferPetMoodProfile(moodInput, trimMetrics);
   const pools = {
+    battle: {
+      swift: ['neonCityBolt', 'emeraldGale'],
+      food: ['flameCanyon', 'neonCityBolt'],
+      brawl: ['abyssalOcean', 'neonCityBolt'],
+      dark: ['abyssalOcean', 'cyberNeonViolet'],
+      default: ['neonCityBolt', 'flameCanyon', 'abyssalOcean']
+    },
     energetic: {
-      swift: ['emeraldGale', 'waveRiderCyan'],
-      food: ['solarCelebration', 'sunburstArena', 'flameCanyon'],
+      swift: ['emeraldGale', 'waveRiderCyan', 'festivalConfetti'],
+      food: ['festivalConfetti', 'solarCelebration', 'retroGalaxyFoil'],
       brawl: ['rainbowPrismHolo', 'flameCanyon'],
-      charm: ['rainbowPrismHolo', 'solarCelebration'],
-      default: ['solarCelebration', 'waveRiderCyan', 'sunburstArena', 'rainbowPrismHolo']
+      charm: ['festivalConfetti', 'rainbowPrismHolo'],
+      default: ['festivalConfetti', 'solarCelebration', 'waveRiderCyan', 'retroGalaxyFoil']
     },
     serene: {
       charm: ['sakuraPastel', 'silkChampagne'],
-      normal: ['frozenCrystal', 'azurePaperGlow'],
-      food: ['silkChampagne', 'emeraldForest'],
-      swift: ['emeraldForest', 'azurePaperGlow'],
-      default: ['silkChampagne', 'sakuraPastel', 'azurePaperGlow', 'frozenCrystal']
+      normal: ['sunlitMeadow', 'frozenCrystal', 'azurePaperGlow'],
+      food: ['silkChampagne', 'sunlitMeadow'],
+      swift: ['sunlitMeadow', 'emeraldForest'],
+      default: ['sunlitMeadow', 'silkChampagne', 'sakuraPastel', 'azurePaperGlow']
     },
     mystic: {
       brawl: ['cyberNeonViolet', 'cosmosNebula'],
-      dark: ['abyssStarlight', 'cyberNeonViolet', 'obsidianStudio'],
-      default: ['abyssStarlight', 'cyberNeonViolet', 'cosmosNebula']
+      dark: ['abyssStarlight', 'retroGalaxyFoil', 'cyberNeonViolet'],
+      default: ['abyssStarlight', 'cyberNeonViolet', 'retroGalaxyFoil']
     }
   };
 
