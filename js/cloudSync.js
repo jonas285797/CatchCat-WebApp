@@ -3,6 +3,8 @@
  * Connects Web IndexedDB seamlessly to /.netlify/functions/auth-* & cards-sync
  */
 
+import { renderStandardCardBundle } from './cardRenderer.js?v=20261201d';
+
 const LS_TOKEN = 'CatchPet_CloudToken_v1';
 const LS_USER = 'CatchPet_CloudUser_v1';
 const LS_PENDING_DELETES = 'CatchPet_CloudPendingDeletes_v1';
@@ -184,7 +186,7 @@ export async function fetchCloudCardCutoutDataUrl(cardId) {
   return valid ? dataUrl : null;
 }
 
-export async function pushCardToCloud(card, { includeCutout = true, overrideId = null } = {}) {
+export async function pushCardToCloud(card, { includeCutout = true, includeRenders = true, overrideId = null } = {}) {
   const sess = getCloudSession();
   if (!sess) return null;
 
@@ -193,9 +195,24 @@ export async function pushCardToCloud(card, { includeCutout = true, overrideId =
     cutoutBase64 = await renderImageToResizedBase64(card.cutoutSrc, 900, 'image/png');
   }
 
+  let frontBase64 = null;
+  let backBase64 = null;
+  let foilMaskBase64 = null;
+  if (includeRenders && typeof document !== 'undefined') {
+    try {
+      const bundle = await renderStandardCardBundle(card, null, { scale: 2 });
+      frontBase64 = bundle?.frontDataUrl || null;
+      backBase64 = bundle?.backDataUrl || null;
+      foilMaskBase64 = bundle?.foilMaskDataUrl || null;
+    } catch { /* fallback to metadata + cutout sync */ }
+  }
+
   const cleanCard = { ...card };
   if (overrideId) cleanCard.id = overrideId;
   delete cleanCard.cutoutSrc;
+  delete cleanCard.frontRenderSrc;
+  delete cleanCard.backRenderSrc;
+  delete cleanCard.foilMaskSrc;
   // 仅保留官方示例资源路径引用；用户卡牌必须上传真实 PNG 抠图，绝不用橘猫照片代替其它宠物
   if (typeof card.cutoutSrc === 'string' && card.cutoutSrc.startsWith('assets/') && String(card.id).startsWith('sample-')) {
     cleanCard.assetPath = card.cutoutSrc;
@@ -203,7 +220,7 @@ export async function pushCardToCloud(card, { includeCutout = true, overrideId =
 
   const resp = await apiFetch('cards-sync', {
     method: 'POST',
-    body: JSON.stringify({ card: cleanCard, cutoutBase64 })
+    body: JSON.stringify({ card: cleanCard, cutoutBase64, frontBase64, backBase64, foilMaskBase64 })
   });
   if (resp.status === 401) {
     logoutCloudAccount();
@@ -332,11 +349,13 @@ export async function syncCardsBidirectional(localCards, upsertLocalCard) {
     const cloudTime = Number(rc?.updatedAt || rc?.createdAt || 0);
     const hasLocalRealImage = Boolean(lc.cutoutSrc && (!lc.cutoutSrc.startsWith('assets/') || String(lc.id).startsWith('sample-')));
 
+    const missingCloudRenders = Boolean(rc && (!rc.hasFrontRender || !rc.hasFoilMask));
     if (isBuiltInSample && rc) continue;
-    if (!rc || localTime > cloudTime + 500 || (hasLocalRealImage && rc.hasCutout === false)) {
+    if (!rc || localTime > cloudTime + 500 || (hasLocalRealImage && rc.hasCutout === false) || missingCloudRenders) {
       if (isBuiltInSample && !rc) continue;
       await pushCardToCloud(lc, {
         includeCutout: hasLocalRealImage && (!rc?.hasCutout || localTime > cloudTime + 500),
+        includeRenders: true,
         overrideId: rc?.id || null
       });
       uploaded += 1;

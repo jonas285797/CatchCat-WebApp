@@ -1,5 +1,5 @@
-import { BORDER_PRESETS } from './presets.js?v=20261128b';
-import { getCardDisplayTitle, resolveEffectiveBorderId } from './cardRenderer.js?v=20261201c';
+import { BORDER_PRESETS } from './presets.js?v=20261130h';
+import { getCardDisplayTitle, resolveEffectiveBorderId } from './cardRenderer.js?v=20261201d';
 
 const CARD_W = 2.6;
 const CARD_H = CARD_W * (88 / 63);
@@ -53,6 +53,7 @@ export class Card3DShowcase {
 
     this.frontTex = null;
     this.backTex = null;
+    this.foilMaskTex = null;
     this.foilBumpTex = null;
     this.plaqueTex = null;
 
@@ -154,7 +155,7 @@ export class Card3DShowcase {
       if (this._pendingData) {
         const d = this._pendingData;
         this._pendingData = null;
-        this.updateCardTextures(d.frontCanvas, d.backCanvas, d.card);
+        this.updateCardTextures(d.frontCanvas, d.backCanvas, d.card, d.foilMaskCanvas);
       }
 
       this.setLighting(this.lightMode);
@@ -442,8 +443,8 @@ export class Card3DShowcase {
     this.plaqueMesh.material.needsUpdate = true;
   }
 
-  updateCardTextures(frontCanvas, backCanvas, card) {
-    this._pendingData = { frontCanvas, backCanvas, card };
+  updateCardTextures(frontCanvas, backCanvas, card, foilMaskCanvas = null) {
+    this._pendingData = { frontCanvas, backCanvas, card, foilMaskCanvas };
     if (this.failed) {
       this._syncFallbackVisual();
       return;
@@ -458,10 +459,23 @@ export class Card3DShowcase {
     this.frontTex.anisotropy = maxAniso;
     this.frontMesh.material.map = this.frontTex;
 
+    if (this.foilMaskTex) {
+      this.foilMaskTex.dispose();
+      this.foilMaskTex = null;
+    }
+    if (foilMaskCanvas) {
+      this.foilMaskTex = new THREE.CanvasTexture(foilMaskCanvas);
+      this.foilMaskTex.colorSpace = THREE.NoColorSpace;
+      this.foilMaskTex.anisotropy = maxAniso;
+    }
+    this.frontMesh.material.iridescenceMap = this.foilMaskTex;
+    this.frontMesh.material.metalnessMap = this.foilMaskTex;
+    this.frontMesh.material.clearcoatMap = this.foilMaskTex;
+
     const foil = card.foilIntensity ?? 0.72;
-    this.frontMesh.material.metalness = 0.08 + 0.16 * foil;
+    this.frontMesh.material.metalness = this.foilMaskTex ? (0.14 + 0.26 * foil) : (0.08 + 0.16 * foil);
     this.frontMesh.material.roughness = Math.max(0.14, 0.34 - 0.16 * foil);
-    this.frontMesh.material.iridescence = 0.15 + 0.65 * foil;
+    this.frontMesh.material.iridescence = this.foilMaskTex ? (0.24 + 0.72 * foil) : (0.15 + 0.65 * foil);
     this.frontMesh.material.bumpScale = 0.004 * foil;
     this.frontMesh.material.needsUpdate = true;
 
@@ -630,6 +644,7 @@ export class Card3DShowcase {
     this.controls?.dispose();
     this.frontTex?.dispose();
     this.backTex?.dispose();
+    this.foilMaskTex?.dispose();
     this.foilBumpTex?.dispose();
     this.plaqueTex?.dispose();
     this.pmremGenerator?.dispose();

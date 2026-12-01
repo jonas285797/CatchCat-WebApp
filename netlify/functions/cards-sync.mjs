@@ -32,11 +32,16 @@ export default async (req) => {
         store.list({ prefix: imagesPrefix })
       ]);
       const realCutoutIds = new Set();
+      const realFrontIds = new Set();
+      const realBackIds = new Set();
+      const realMaskIds = new Set();
       for (const ib of imgBlobs) {
         const key = String(ib.key || '');
-        if (key.startsWith(imagesPrefix) && key.endsWith('_cutout.png')) {
-          realCutoutIds.add(key.slice(imagesPrefix.length, -'_cutout.png'.length));
-        }
+        if (!key.startsWith(imagesPrefix)) continue;
+        if (key.endsWith('_cutout.png')) realCutoutIds.add(key.slice(imagesPrefix.length, -'_cutout.png'.length));
+        else if (key.endsWith('_front.png')) realFrontIds.add(key.slice(imagesPrefix.length, -'_front.png'.length));
+        else if (key.endsWith('_back.png')) realBackIds.add(key.slice(imagesPrefix.length, -'_back.png'.length));
+        else if (key.endsWith('_foil_mask.png')) realMaskIds.add(key.slice(imagesPrefix.length, -'_foil_mask.png'.length));
       }
 
       const rows = await Promise.all(
@@ -49,7 +54,10 @@ export default async (req) => {
         .filter((r) => r && r.id && !r.deleted)
         .map((r) => ({
           ...r,
-          hasCutout: realCutoutIds.has(r.id)
+          hasCutout: realCutoutIds.has(r.id),
+          hasFrontRender: realFrontIds.has(r.id),
+          hasBackRender: realBackIds.has(r.id),
+          hasFoilMask: realMaskIds.has(r.id)
         }))
         .sort((a, b) => Number(b.createdAt || b.updatedAt || 0) - Number(a.createdAt || a.updatedAt || 0));
 
@@ -77,20 +85,33 @@ export default async (req) => {
 
       const cutoutB64 = stripDataUrlPrefix(body?.cutoutBase64);
       const origB64 = stripDataUrlPrefix(body?.originalBase64);
+      const frontB64 = stripDataUrlPrefix(body?.frontBase64);
+      const backB64 = stripDataUrlPrefix(body?.backBase64);
+      const foilMaskB64 = stripDataUrlPrefix(body?.foilMaskBase64);
       let savedCutout = false;
+      let savedFront = false;
+      let savedBack = false;
+      let savedMask = false;
 
-      if (cutoutB64) {
-        const buf = Buffer.from(cutoutB64, 'base64');
+      const savePngBlob = async (b64, suffix) => {
+        if (!b64) return false;
+        const buf = Buffer.from(b64, 'base64');
         const isPng = buf.length > 64 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
-        if (buf.length > 4_200_000) {
-          return jsonResponse({ error: '抠图文件过大（上限 4MB）' }, 413);
-        }
-        if (isPng) {
-          await store.set(`images/${user.userId}/${safeId}_cutout.png`, buf, {
-            metadata: { contentType: 'image/png', updatedAt: Date.now() }
-          });
-          savedCutout = true;
-        }
+        if (buf.length > 4_200_000) throw new Error('图片文件过大（上限 4MB）');
+        if (!isPng) return false;
+        await store.set(`images/${user.userId}/${safeId}_${suffix}.png`, buf, {
+          metadata: { contentType: 'image/png', updatedAt: Date.now() }
+        });
+        return true;
+      };
+
+      try {
+        savedCutout = await savePngBlob(cutoutB64, 'cutout');
+        savedFront = await savePngBlob(frontB64, 'front');
+        savedBack = await savePngBlob(backB64, 'back');
+        savedMask = await savePngBlob(foilMaskB64, 'foil_mask');
+      } catch (sizeErr) {
+        return jsonResponse({ error: String(sizeErr.message || sizeErr) }, 413);
       }
 
       if (origB64) {
@@ -107,13 +128,17 @@ export default async (req) => {
 
       const existing = await store.get(`${cardsPrefix}${safeId}.json`, { type: 'json', consistency: 'strong' });
       const cutoutMeta = savedCutout ? true : Boolean(await store.getMetadata(`images/${user.userId}/${safeId}_cutout.png`).catch(() => null));
+      const frontMeta = savedFront ? true : Boolean(await store.getMetadata(`images/${user.userId}/${safeId}_front.png`).catch(() => null));
+      const backMeta = savedBack ? true : Boolean(await store.getMetadata(`images/${user.userId}/${safeId}_back.png`).catch(() => null));
+      const maskMeta = savedMask ? true : Boolean(await store.getMetadata(`images/${user.userId}/${safeId}_foil_mask.png`).catch(() => null));
       const now = Date.now();
 
       // 切勿把前端本地 data URL / 绝对文件路径 / 占位路径存进云端 JSON
       const cleanCard = { ...cardInput, id: safeId };
-      if (typeof cleanCard.cutoutSrc === 'string') {
-        delete cleanCard.cutoutSrc;
-      }
+      delete cleanCard.cutoutSrc;
+      delete cleanCard.frontRenderSrc;
+      delete cleanCard.backRenderSrc;
+      delete cleanCard.foilMaskSrc;
       delete cleanCard.localImageData;
       delete cleanCard.cutoutImageData;
 
@@ -121,6 +146,9 @@ export default async (req) => {
         ...cleanCard,
         ownerId: user.userId,
         hasCutout: cutoutMeta,
+        hasFrontRender: frontMeta,
+        hasBackRender: backMeta,
+        hasFoilMask: maskMeta,
         hasOriginal: Boolean(origB64 || existing?.hasOriginal),
         createdAt: Number(cleanCard.createdAt || existing?.createdAt || now),
         updatedAt: Math.max(Number(cleanCard.updatedAt || 0), now)
@@ -148,6 +176,9 @@ export default async (req) => {
       await Promise.all([
         store.delete(`${cardsPrefix}${safeId}.json`),
         store.delete(`images/${user.userId}/${safeId}_cutout.png`),
+        store.delete(`images/${user.userId}/${safeId}_front.png`),
+        store.delete(`images/${user.userId}/${safeId}_back.png`),
+        store.delete(`images/${user.userId}/${safeId}_foil_mask.png`),
         store.delete(`images/${user.userId}/${safeId}_orig.jpg`)
       ]);
 

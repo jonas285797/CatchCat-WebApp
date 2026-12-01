@@ -19,13 +19,13 @@ export default async (req) => {
 
   const url = new URL(req.url);
   const safeId = sanitizeId(url.searchParams.get('cardId'));
-  const kind = url.searchParams.get('kind') === 'orig' ? 'orig' : 'cutout';
+  const rawKind = String(url.searchParams.get('kind') || 'cutout').trim();
+  const allowedKinds = new Set(['cutout', 'orig', 'front', 'back', 'foil_mask']);
+  const kind = allowedKinds.has(rawKind) ? rawKind : 'cutout';
   if (!safeId) return jsonResponse({ error: '缺少 cardId' }, 400);
 
-  const key =
-    kind === 'orig'
-      ? `images/${user.userId}/${safeId}_orig.jpg`
-      : `images/${user.userId}/${safeId}_cutout.png`;
+  const ext = kind === 'orig' ? 'jpg' : 'png';
+  const key = `images/${user.userId}/${safeId}_${kind}.${ext}`;
 
   const entry = await store.getWithMetadata(key, { type: 'arrayBuffer', consistency: 'strong' });
   if (!entry || !entry.data) {

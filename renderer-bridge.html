@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CatchPet Unified Card Renderer Bridge</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; -webkit-text-size-adjust: 100%; }
+  </style>
+</head>
+<body>
+  <script type="module">
+    import {
+      renderStandardCardBundle,
+      loadImageCached
+    } from './js/cardRenderer.js?v=20261201d';
+
+    window.__CATCHPET_RENDERER_READY__ = false;
+
+    async function ensureFontsReady() {
+      try {
+        if (document.fonts && document.fonts.ready) {
+          await Promise.race([
+            document.fonts.ready,
+            new Promise((r) => setTimeout(r, 2500))
+          ]);
+        }
+      } catch {}
+    }
+
+    window.CatchPetUnifiedRenderer = {
+      async renderCard(cardInput, cutoutDataUrl, options = {}) {
+        await ensureFontsReady();
+        const card = typeof cardInput === 'string' ? JSON.parse(cardInput) : (cardInput || {});
+        const scale = Number(options.scale || 2);
+        const cutoutImg = cutoutDataUrl ? await loadImageCached(cutoutDataUrl) : null;
+        return await renderStandardCardBundle(card, cutoutImg, { scale });
+      }
+    };
+
+    ensureFontsReady().then(() => {
+      window.__CATCHPET_RENDERER_READY__ = true;
+      try { window.webkit?.messageHandlers?.rendererReady?.postMessage('ready'); } catch {}
+      try { window.AndroidRendererBridge?.onRendererReady?.(); } catch {}
+    });
+  </script>
+</body>
+</html>

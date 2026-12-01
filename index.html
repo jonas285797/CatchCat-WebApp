@@ -22,7 +22,7 @@
     }
   }
   </script>
-  <link rel="stylesheet" href="styles.css?v=20261201b">
+  <link rel="stylesheet" href="styles.css?v=20261201d">
 </head>
 
 <body>
@@ -219,7 +219,9 @@
                 <div class="card-3d-wrap" id="studio-card-tilt">
                   <div class="card-flipper" id="studio-card-flipper">
                     <div class="card-face card-face--front">
-                      <canvas id="studio-canvas-front" width="652" height="912"></canvas>
+                      <canvas class="card-parallax-layer card-parallax-layer--bg" id="studio-canvas-front" width="652" height="912"></canvas>
+                      <canvas class="card-parallax-layer card-parallax-layer--subject" id="studio-canvas-subject" width="652" height="912"></canvas>
+                      <canvas class="card-parallax-layer card-parallax-layer--ui" id="studio-canvas-ui" width="652" height="912"></canvas>
                       <div class="card-sheen" id="studio-card-sheen"></div>
                     </div>
                     <div class="card-face card-face--back">
@@ -1081,7 +1083,9 @@
         <div class="inspect-card-wrap" id="inspect-card-tilt">
           <div class="card-flipper" id="inspect-card-flipper">
             <div class="card-face card-face--front">
-              <canvas id="inspect-canvas-front" width="652" height="911"></canvas>
+              <canvas class="card-parallax-layer card-parallax-layer--bg" id="inspect-canvas-front" width="652" height="911"></canvas>
+              <canvas class="card-parallax-layer card-parallax-layer--subject" id="inspect-canvas-subject" width="652" height="911"></canvas>
+              <canvas class="card-parallax-layer card-parallax-layer--ui" id="inspect-canvas-ui" width="652" height="911"></canvas>
               <div class="card-sheen" id="inspect-card-sheen"></div>
             </div>
             <div class="card-face card-face--back">
@@ -1394,7 +1398,7 @@
   <!-- 全局轻提示 -->
   <div class="toast" id="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="js/app.js?v=20261201b"></script>
+  <script type="module" src="js/app.js?v=20261201d"></script>
 </body>
 
 </html>

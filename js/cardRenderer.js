@@ -27,8 +27,9 @@ export const CARD_OUTER_RADIUS = 19.5; // 对齐 iOS 圆润同心外圆角，彻
 export const CARD_EXPORT_PX_W = 3024;  // 63mm * 48 = 1219.2 DPI 4K Print Master
 export const CARD_EXPORT_PX_H = 4224;  // 88mm * 48 = exact 63:88 physical aspect
 
-const FONT_STACK = `'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif`;
-const MONO_STACK = `'SF Mono', 'JetBrains Mono', 'Menlo', monospace`;
+// 三端唯一统一字体栈：优先使用跨端嵌入的 Noto Sans SC，确保 Web/iOS/Android 字宽与换行 100% 一致
+const FONT_STACK = `'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif`;
+const MONO_STACK = `'JetBrains Mono', 'SF Mono', 'Menlo', monospace`;
 
 const imageCache = new Map();
 const trimBoxCache = new WeakMap();
@@ -1685,8 +1686,12 @@ function drawForegroundSubjectFX(ctx, fxId, plate, subjectBox, metrics, energy, 
   ctx.restore();
 }
 
-export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
+export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, options = {}) {
   if (!canvas) return;
+  const layer = options?.layer || 'all';
+  const drawBg = layer === 'all' || layer === 'bg';
+  const drawSubject = layer === 'all' || layer === 'subject';
+  const drawUi = layer === 'all' || layer === 'ui';
   const W = CARD_LOGICAL_W;
   const H = CARD_LOGICAL_H;
 
@@ -1848,6 +1853,16 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
   roundPath(ctx, 0, 0, W, H, CARD_OUTER_RADIUS);
   ctx.clip();
 
+  // 2. Inner card plate（7px 纤细边宽，精确同心内圆角 r = 19.5 - 7 = 12.5）
+  const plate = { x: 7, y: 7, w: W - 14, h: H - 14, r: CARD_OUTER_RADIUS - 7 };
+  // 半面破窗直接放大「破窗画窗本身」，并固定为下方银色编号胶囊条与底部档案留白预留黄金比例
+  const artRect = isFullArt
+    ? { x: plate.x, y: plate.y, w: plate.w, h: plate.h }
+    : (isClassic
+      ? { x: 15, y: 44, w: 296, h: 164 }
+      : { x: breakoutCfg.winX || 13, y: breakoutCfg.winY || 41, w: breakoutCfg.winW || 300, h: breakoutCfg.winH || 204 });
+
+  if (drawBg) {
   // 1. 精致纤细高质感金属外框（7px 等宽 + 100% 数学同心圆角，彻底告别粗黑缝与切边感）
   ctx.fillStyle = makeLinearGrad(ctx, 0, 0, W, H, border.grad);
   ctx.fillRect(0, 0, W, H);
@@ -1874,15 +1889,6 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
     ctx.lineWidth = 1.0;
     ctx.stroke();
   }
-
-  // 2. Inner card plate（7px 纤细边宽，精确同心内圆角 r = 19.5 - 7 = 12.5）
-  const plate = { x: 7, y: 7, w: W - 14, h: H - 14, r: CARD_OUTER_RADIUS - 7 };
-  // 半面破窗直接放大「破窗画窗本身」，并固定为下方银色编号胶囊条与底部档案留白预留黄金比例
-  const artRect = isFullArt
-    ? { x: plate.x, y: plate.y, w: plate.w, h: plate.h }
-    : (isClassic
-      ? { x: 15, y: 44, w: 296, h: 164 }
-      : { x: breakoutCfg.winX || 13, y: breakoutCfg.winY || 41, w: breakoutCfg.winW || 300, h: breakoutCfg.winH || 204 });
 
   ctx.save();
   roundPath(ctx, plate.x, plate.y, plate.w, plate.h, plate.r);
@@ -1951,6 +1957,7 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
   ctx.lineWidth = 0.85;
   ctx.stroke();
   ctx.restore();
+  } // end drawBg (Z0-Z1)
 
   // Compute subject bounding box upfront so back-aura & foreground VFX align with the pet's exact coordinates!
   const hasFrontCutout = sharpCutout && (sharpCutout.naturalWidth || sharpCutout.width) > 0 && (sharpCutout.naturalHeight || sharpCutout.height) > 0;
@@ -2009,112 +2016,127 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
 
   // 3. Artwork Window (Non-FullArt layouts with customizable frameShape) OR Back Action Aura + Hero Pet (FullArt)
   if (!isFullArt) {
-    // 三层立体金属画窗框（外暗槽 + 金属拉丝框体 + 内高光沿；禁止在渐变填充上叠 shadowBlur 以杜绝 iOS Safari 矩形灰底 Bug）
-    ctx.save();
-    ctx.translate(0, 1.4);
-    traceFrameShapePath(ctx, artRect, frameShape, 2.8);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
-    ctx.fill();
-    ctx.restore();
+    if (drawBg) {
+      // 三层立体金属画窗框（外暗槽 + 金属拉丝框体 + 内高光沿；禁止在渐变填充上叠 shadowBlur 以杜绝 iOS Safari 矩形灰底 Bug）
+      ctx.save();
+      ctx.translate(0, 1.4);
+      traceFrameShapePath(ctx, artRect, frameShape, 2.8);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+      ctx.fill();
+      ctx.restore();
 
-    ctx.save();
-    traceFrameShapePath(ctx, artRect, frameShape, 2.6);
-    ctx.fillStyle = makeLinearGrad(ctx, artRect.x, artRect.y, artRect.x + artRect.w, artRect.y + artRect.h, border.grad);
-    ctx.fill();
-    ctx.restore();
+      ctx.save();
+      traceFrameShapePath(ctx, artRect, frameShape, 2.6);
+      ctx.fillStyle = makeLinearGrad(ctx, artRect.x, artRect.y, artRect.x + artRect.w, artRect.y + artRect.h, border.grad);
+      ctx.fill();
+      ctx.restore();
 
-    ctx.save();
-    traceFrameShapePath(ctx, artRect, frameShape, 2.6);
-    ctx.strokeStyle = 'rgba(10, 14, 24, 0.62)';
-    ctx.lineWidth = 0.85;
-    ctx.stroke();
-    ctx.restore();
+      ctx.save();
+      traceFrameShapePath(ctx, artRect, frameShape, 2.6);
+      ctx.strokeStyle = 'rgba(10, 14, 24, 0.62)';
+      ctx.lineWidth = 0.85;
+      ctx.stroke();
+      ctx.restore();
 
-    // Clipped interior of the chosen frame shape (roundedRect / arch / ellipse / diagonal / wave)
-    ctx.save();
-    traceFrameShapePath(ctx, artRect, frameShape, 0);
-    ctx.clip();
+      // Clipped interior of the chosen frame shape (roundedRect / arch / ellipse / diagonal / wave)
+      ctx.save();
+      traceFrameShapePath(ctx, artRect, frameShape, 0);
+      ctx.clip();
 
-    drawBackgroundStage(ctx, bgId, artRect, energy, { radius: frameShape === 'roundedRect' ? 8 : 0 });
-    const adaptive = resolveAdaptiveFX(card);
-    drawFXOverlay(ctx, fxId, adaptive.zone, foilIntensity, artRect, energy);
-    drawFoilMicroTexture(ctx, artRect, foilIntensity);
-    drawBackActionAura(ctx, fxId, artRect, subjectBox, energy, foilIntensity);
+      drawBackgroundStage(ctx, bgId, artRect, energy, { radius: frameShape === 'roundedRect' ? 8 : 0 });
+      const adaptive = resolveAdaptiveFX(card);
+      drawFXOverlay(ctx, fxId, adaptive.zone, foilIntensity, artRect, energy);
+      drawFoilMicroTexture(ctx, artRect, foilIntensity);
+      drawBackActionAura(ctx, fxId, artRect, subjectBox, energy, foilIntensity);
+      ctx.restore();
+    }
 
     // Classic Frame: pet sits cleanly clipped INSIDE the chosen frame shape
-    if (isClassic && hasFrontCutout) {
+    if (drawSubject && isClassic && hasFrontCutout) {
+      ctx.save();
+      traceFrameShapePath(ctx, artRect, frameShape, 0);
+      ctx.clip();
       drawRimLitSubject(ctx, sharpCutout, subjectBox.x, subjectBox.y, subjectBox.w, subjectBox.h, rimTint, {
         softBottomFade: false,
         rimStrength: 0.65,
         clipRect: null
       });
       drawForegroundSubjectFX(ctx, fxId, { x: artRect.x, y: artRect.y, w: artRect.w, h: artRect.h, r: 0 }, subjectBox, metrics, energy, foilIntensity * 0.85, layout);
+      ctx.restore();
     }
-    ctx.restore();
 
-    // 内沿暗槽 + 亮金属反光线，让画窗内外色彩分隔得一清二楚
-    ctx.save();
-    traceFrameShapePath(ctx, artRect, frameShape, 0.3);
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
-    ctx.lineWidth = 1.0;
-    ctx.stroke();
-    traceFrameShapePath(ctx, artRect, frameShape, -0.5);
-    ctx.strokeStyle = border.innerGold ? 'rgba(255, 226, 128, 0.88)' : 'rgba(255, 255, 255, 0.82)';
-    ctx.lineWidth = 1.05;
-    ctx.stroke();
-    ctx.restore();
+    if (drawBg) {
+      // 内沿暗槽 + 亮金属反光线，让画窗内外色彩分隔得一清二楚
+      ctx.save();
+      traceFrameShapePath(ctx, artRect, frameShape, 0.3);
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.lineWidth = 1.0;
+      ctx.stroke();
+      traceFrameShapePath(ctx, artRect, frameShape, -0.5);
+      ctx.strokeStyle = border.innerGold ? 'rgba(255, 226, 128, 0.88)' : 'rgba(255, 255, 255, 0.82)';
+      ctx.lineWidth = 1.05;
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Half-Breakout ex: draw giant 1.5× hero pet + foreground VFX RIGHT OVER the frame bezel,
     // BEFORE header & lower text panel so name/HP/skills remain 100% razor-sharp on top!
-    if (!isClassic) {
-      if (hasFrontCutout) {
-        drawRimLitSubject(ctx, sharpCutout, subjectBox.x, subjectBox.y, subjectBox.w, subjectBox.h, rimTint, {
-          softBottomFade: true,
-          rimStrength: 0.82,
-          clipRect: plate
-        });
-        drawForegroundSubjectFX(ctx, fxId, plate, subjectBox, metrics, energy, foilIntensity, layout);
-      } else {
+    if (drawSubject) {
+      if (!isClassic) {
+        if (hasFrontCutout) {
+          drawRimLitSubject(ctx, sharpCutout, subjectBox.x, subjectBox.y, subjectBox.w, subjectBox.h, rimTint, {
+            softBottomFade: true,
+            rimStrength: 0.82,
+            clipRect: plate
+          });
+          drawForegroundSubjectFX(ctx, fxId, plate, subjectBox, metrics, energy, foilIntensity, layout);
+        } else {
+          ctx.save();
+          drawBadgeVector(ctx, 'paw', artRect.x + artRect.w * 0.5, artRect.y + artRect.h * 0.45, 36, 'rgba(255,255,255,0.62)');
+          ctx.restore();
+        }
+      } else if (!hasFrontCutout) {
         ctx.save();
         drawBadgeVector(ctx, 'paw', artRect.x + artRect.w * 0.5, artRect.y + artRect.h * 0.45, 36, 'rgba(255,255,255,0.62)');
         ctx.restore();
       }
-    } else if (!hasFrontCutout) {
-      ctx.save();
-      drawBadgeVector(ctx, 'paw', artRect.x + artRect.w * 0.5, artRect.y + artRect.h * 0.45, 36, 'rgba(255,255,255,0.62)');
-      ctx.restore();
     }
   } else {
     // Full-Art: back aura behind pet -> giant rim-lit pet -> optional readability veil
-    drawBackActionAura(ctx, fxId, plate, subjectBox, energy, foilIntensity);
-    if (hasFrontCutout) {
+    if (drawBg) {
+      drawBackActionAura(ctx, fxId, plate, subjectBox, energy, foilIntensity);
+    }
+    if (drawSubject && hasFrontCutout) {
       drawRimLitSubject(ctx, sharpCutout, subjectBox.x, subjectBox.y, subjectBox.w, subjectBox.h, rimTint, {
         softBottomFade: true,
         rimStrength: 0.85,
         clipRect: plate
       });
     }
-    ctx.save();
-    roundPath(ctx, plate.x, plate.y, plate.w, plate.h, plate.r);
-    ctx.clip();
-    if (panelStyle === 'glassDark' || panelStyle === 'minimalClear') {
-      const veil = ctx.createLinearGradient(0, 232, 0, H - 10);
-      veil.addColorStop(0, 'rgba(6, 12, 24, 0)');
-      veil.addColorStop(0.24, panelStyle === 'minimalClear' ? 'rgba(8, 14, 28, 0.34)' : 'rgba(8, 14, 28, 0.64)');
-      veil.addColorStop(0.62, panelStyle === 'minimalClear' ? 'rgba(6, 11, 24, 0.56)' : 'rgba(6, 11, 24, 0.80)');
-      veil.addColorStop(1, panelStyle === 'minimalClear' ? 'rgba(4, 8, 18, 0.72)' : 'rgba(4, 8, 18, 0.90)');
-      ctx.fillStyle = veil;
-      ctx.fillRect(plate.x, 232, plate.w, H - 242);
+    if (drawUi) {
+      ctx.save();
+      roundPath(ctx, plate.x, plate.y, plate.w, plate.h, plate.r);
+      ctx.clip();
+      if (panelStyle === 'glassDark' || panelStyle === 'minimalClear') {
+        const veil = ctx.createLinearGradient(0, 232, 0, H - 10);
+        veil.addColorStop(0, 'rgba(6, 12, 24, 0)');
+        veil.addColorStop(0.24, panelStyle === 'minimalClear' ? 'rgba(8, 14, 28, 0.34)' : 'rgba(8, 14, 28, 0.64)');
+        veil.addColorStop(0.62, panelStyle === 'minimalClear' ? 'rgba(6, 11, 24, 0.56)' : 'rgba(6, 11, 24, 0.80)');
+        veil.addColorStop(1, panelStyle === 'minimalClear' ? 'rgba(4, 8, 18, 0.72)' : 'rgba(4, 8, 18, 0.90)');
+        ctx.fillStyle = veil;
+        ctx.fillRect(plate.x, 232, plate.w, H - 242);
+      }
+      // Top subtle readability scrim for header
+      const topScrim = ctx.createLinearGradient(0, plate.y, 0, 56);
+      topScrim.addColorStop(0, 'rgba(6, 10, 22, 0.62)');
+      topScrim.addColorStop(1, 'rgba(6, 10, 22, 0)');
+      ctx.fillStyle = topScrim;
+      ctx.fillRect(plate.x, plate.y, plate.w, 46);
+      ctx.restore();
     }
-    // Top subtle readability scrim for header
-    const topScrim = ctx.createLinearGradient(0, plate.y, 0, 56);
-    topScrim.addColorStop(0, 'rgba(6, 10, 22, 0.62)');
-    topScrim.addColorStop(1, 'rgba(6, 10, 22, 0)');
-    ctx.fillStyle = topScrim;
-    ctx.fillRect(plate.x, plate.y, plate.w, 46);
-    ctx.restore();
   }
 
+  if (drawUi) {
   // 4. Header (对齐 iOS 金属银梯形阶级标 + 粗体名称 + 立体蓝绿渐变 ex + HP + 水晶能量球)
   const stageText = (card.stage || '基础形态').slice(0, 6);
   ctx.font = `900 8.2px ${FONT_STACK}`;
@@ -2677,8 +2699,10 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
   ctx.fillText('©2026 CatchPet · 抓宠大作战', W - 15, 440.5);
   ctx.restore();
 
+  } // end drawUi (Z5)
+
   // 10. Full-Art Foreground VFX Sandwich (Half-Breakout pet & VFX already rendered cleanly over bezel under text!)
-  if (isFullArt && hasFrontCutout) {
+  if (drawSubject && isFullArt && hasFrontCutout) {
     drawForegroundSubjectFX(ctx, fxId, plate, subjectBox, metrics, energy, foilIntensity, layout);
   }
 
@@ -3176,6 +3200,169 @@ export function renderCardBackToCanvas(canvas, card, cutoutImg = null, scale = 2
 
   ctx.restore();
   ctx.restore();
+}
+
+/**
+ * 方案 A 核心：生成宝可梦 TCG Pocket 标准 Z6 灰度反光蒙版 (Foil Mask)
+ * 白色 (#ffffff) = 金属外框/画窗金属边（强全息衍射与高光）
+ * 中灰 (#929292) = 卡面底板与画窗背景（柔和全息流光）
+ * 纯黑 (#000000) = 宠物主体剪影 + 顶栏/技能/底部档案文字区（100% 清透零泛白！）
+ */
+export function renderCardFoilMaskToCanvas(canvas, card, cutoutImg, scale = 1.5) {
+  if (!canvas) return;
+  const W = CARD_LOGICAL_W;
+  const H = CARD_LOGICAL_H;
+  canvas.width = Math.round(W * scale);
+  canvas.height = Math.round(canvas.width * (CARD_MM_H / CARD_MM_W));
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  const layout = resolveEffectiveLayout(card, cutoutImg);
+  const isFullArt = layout === 'fullArt';
+  const isClassic = layout === 'classicFrame';
+  const frameShape = resolveEffectiveFrameShape(card, cutoutImg);
+  const breakoutCfg = resolveBreakoutConfig(card);
+  const plate = { x: 7, y: 7, w: W - 14, h: H - 14, r: CARD_OUTER_RADIUS - 7 };
+  const artRect = isFullArt
+    ? { x: plate.x, y: plate.y, w: plate.w, h: plate.h }
+    : (isClassic
+      ? { x: 15, y: 44, w: 296, h: 164 }
+      : { x: breakoutCfg.winX || 13, y: breakoutCfg.winY || 41, w: breakoutCfg.winW || 300, h: breakoutCfg.winH || 204 });
+
+  ctx.save();
+  roundPath(ctx, 0, 0, W, H, CARD_OUTER_RADIUS);
+  ctx.clip();
+
+  // 1. 外金属框 = 纯白（强反光）
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, W, H);
+
+  // 2. 内卡面 = 中灰（中等全息箔光泽）
+  roundPath(ctx, plate.x, plate.y, plate.w, plate.h, plate.r);
+  ctx.fillStyle = '#929292';
+  ctx.fill();
+
+  // 3. 画窗金属边框 = 亮白，画窗内部 = 中亮灰
+  if (!isFullArt) {
+    traceFrameShapePath(ctx, artRect, frameShape, 2.6);
+    ctx.fillStyle = '#f2f2f2';
+    ctx.fill();
+    traceFrameShapePath(ctx, artRect, frameShape, 0);
+    ctx.fillStyle = '#b4b4b4';
+    ctx.fill();
+  }
+
+  // 4. 宠物主体剪影 = 纯黑（彻底阻断全息泛白，保护宠物面部毛发通透）
+  const hasCutout = cutoutImg && (cutoutImg.naturalWidth || cutoutImg.width) > 0 && (cutoutImg.naturalHeight || cutoutImg.height) > 0;
+  if (hasCutout) {
+    const iw = cutoutImg.naturalWidth || cutoutImg.width;
+    const ih = cutoutImg.naturalHeight || cutoutImg.height;
+    const userScale = Math.max(0.55, Math.min(2.1, Number(card.subjectScale || 1)));
+    let dx, dy, drawW, drawH;
+    if (isFullArt) {
+      const targetW = plate.w * 0.96;
+      const targetH = plate.h * 0.62;
+      const fit = Math.min(targetW / iw, targetH / ih);
+      drawW = iw * fit * 1.06 * userScale;
+      drawH = ih * fit * 1.06 * userScale;
+      dx = plate.x + (plate.w - drawW) * 0.5 + Number(card.subjectOffsetX || 0) * plate.w;
+      dy = plate.y + 44 + (targetH - drawH) * 0.55 + Number(card.subjectOffsetY || 0) * plate.h;
+    } else if (isClassic) {
+      const fit = Math.min((artRect.w * 0.88) / iw, (artRect.h * 0.90) / ih);
+      drawW = iw * fit * userScale;
+      drawH = ih * fit * userScale;
+      dx = artRect.x + (artRect.w - drawW) * 0.5 + Number(card.subjectOffsetX || 0) * artRect.w;
+      dy = artRect.y + artRect.h - drawH - 2 + Number(card.subjectOffsetY || 0) * artRect.h;
+    } else {
+      const pScale = breakoutCfg.petScale || 1.12;
+      const bPopY = breakoutCfg.popY || 10;
+      const fit = Math.min((artRect.w * 0.90) / iw, (artRect.h * 0.92) / ih);
+      let baseW = iw * fit * pScale;
+      let baseH = ih * fit * pScale;
+      const maxW = plate.w * 0.96;
+      if (baseW > maxW) {
+        const k = maxW / baseW;
+        baseW *= k;
+        baseH *= k;
+      }
+      drawW = baseW * userScale;
+      drawH = baseH * userScale;
+      dx = artRect.x + (artRect.w - drawW) * 0.5 + Number(card.subjectOffsetX || 0) * artRect.w;
+      dy = artRect.y + artRect.h - drawH + bPopY + Number(card.subjectOffsetY || 0) * artRect.h;
+    }
+    try {
+      const sil = document.createElement('canvas');
+      sil.width = Math.max(16, Math.round(drawW * scale));
+      sil.height = Math.max(16, Math.round(drawH * scale));
+      const sctx = sil.getContext('2d');
+      sctx.drawImage(cutoutImg, 0, 0, sil.width, sil.height);
+      sctx.globalCompositeOperation = 'source-in';
+      sctx.fillStyle = '#000000';
+      sctx.fillRect(0, 0, sil.width, sil.height);
+
+      ctx.save();
+      if (isClassic) {
+        traceFrameShapePath(ctx, artRect, frameShape, 0);
+        ctx.clip();
+      } else {
+        roundPath(ctx, plate.x, plate.y, plate.w, plate.h, plate.r);
+        ctx.clip();
+      }
+      ctx.drawImage(sil, dx, dy, drawW, drawH);
+      ctx.restore();
+    } catch { /* ignore tainted */ }
+  }
+
+  // 5. 关键 UI 文字与胶囊阅读区 = 深灰/纯黑（保证文字在任何倾角都锐利清晰）
+  ctx.fillStyle = '#181818';
+  roundPath(ctx, 13, 14, W - 26, 24, 6);
+  ctx.fill();
+  const ribY = isFullArt ? 250 : Math.min(266, artRect.y + artRect.h + 4);
+  roundPath(ctx, 15, ribY, W - 30, 17, 8);
+  ctx.fill();
+  roundPath(ctx, 13, 373, W - 26, 20, 6);
+  ctx.fill();
+  roundPath(ctx, 135, 401, W - 148, 31, 14);
+  ctx.fill();
+  roundPath(ctx, 14, 402, 118, 30, 4);
+  ctx.fill();
+  ctx.fillStyle = '#323232';
+  const skillTopY = ribY + 22;
+  if (skillTopY < 370) {
+    roundPath(ctx, 14, skillTopY, W - 28, Math.max(20, 370 - skillTopY), 6);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+/**
+ * 烘焙三端统一标准成图（scale=2 -> 652x911 PNG，体积小巧、加载极快、三端 100% 像素级一致）
+ */
+export async function renderStandardCardBundle(card, cutoutImg, { scale = 2 } = {}) {
+  if (typeof document !== 'undefined' && document.fonts?.ready) {
+    await document.fonts.ready.catch(() => {});
+  }
+  const resolvedImg = cutoutImg || (card.cutoutSrc ? await loadImageCached(card.cutoutSrc) : null);
+  const emblem = await loadImageCached('assets/app-icon.png');
+
+  const frontCanvas = document.createElement('canvas');
+  renderCardFrontToCanvas(frontCanvas, card, resolvedImg, scale);
+
+  const backCanvas = document.createElement('canvas');
+  renderCardBackToCanvas(backCanvas, card, resolvedImg, scale, emblem, { presentUpright: true });
+
+  const maskCanvas = document.createElement('canvas');
+  renderCardFoilMaskToCanvas(maskCanvas, card, resolvedImg, Math.min(1.5, scale));
+
+  return {
+    frontDataUrl: frontCanvas.toDataURL('image/png'),
+    backDataUrl: backCanvas.toDataURL('image/png'),
+    foilMaskDataUrl: maskCanvas.toDataURL('image/png')
+  };
 }
 
 export async function exportCard4KBlob(card, cutoutImg, { side = 'front' } = {}) {

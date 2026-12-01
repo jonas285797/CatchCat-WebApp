@@ -39,14 +39,15 @@ import {
   resolveEffectiveFXId,
   renderCardFrontToCanvas,
   renderCardBackToCanvas,
+  renderCardFoilMaskToCanvas,
   exportCard4KBlob
-} from './cardRenderer.js?v=20261201c';
+} from './cardRenderer.js?v=20261201d';
 import { PRINT_CRAFT_PRESETS, exportPrintPackageZip } from './printPackage.js?v=20261130h';
 import { WebCutoutEngine, preloadNeuralMatting } from './cutout.js?v=20261130d';
 import { getAISettings, saveAISettings, analyzePetSmart, analyzeCutoutMoodMetrics } from './ai.js?v=20261130h';
 import { LEGAL_TABS, LEGAL_DOCUMENTS } from './legal.js?v=20261128c';
 import { loadAllCards, upsertCard, removeCard, getTrainerLevelInfo, grantTrainerXP } from './storage.js?v=20261128b';
-import { Card3DShowcase } from './showcase3d.js?v=20261130b';
+import { Card3DShowcase } from './showcase3d.js?v=20261201d';
 import {
   getCloudSession,
   registerCloudAccount,
@@ -55,7 +56,7 @@ import {
   pushCardToCloud,
   deleteCardFromCloud,
   syncCardsBidirectional
-} from './cloudSync.js?v=20261128b';
+} from './cloudSync.js?v=20261201d';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -196,6 +197,8 @@ const dom = {
   cardTilt: $('#studio-card-tilt'),
   cardFlipper: $('#studio-card-flipper'),
   canvasFront: $('#studio-canvas-front'),
+  canvasSubject: $('#studio-canvas-subject'),
+  canvasUi: $('#studio-canvas-ui'),
   canvasBack: $('#studio-canvas-back'),
   cardSheen: $('#studio-card-sheen'),
   framingGuide: $('#studio-framing-guide'),
@@ -359,6 +362,8 @@ const dom = {
   inspectCardTilt: $('#inspect-card-tilt'),
   inspectCardFlipper: $('#inspect-card-flipper'),
   inspectCanvasFront: $('#inspect-canvas-front'),
+  inspectCanvasSubject: $('#inspect-canvas-subject'),
+  inspectCanvasUi: $('#inspect-canvas-ui'),
   inspectCanvasBack: $('#inspect-canvas-back'),
   inspectCardSheen: $('#inspect-card-sheen'),
   inspectFramingGuide: $('#inspect-framing-guide'),
@@ -590,10 +595,71 @@ async function requestStreetLocation(targetCard, { forceAsk = false } = {}) {
     : `GPS 未授权，已使用网络粗略定位：${safeLoc}`);
 }
 
+function applyFoilMaskToSheen(sheenEl, card, cutoutImg) {
+  if (!sheenEl) return;
+  try {
+    const c = document.createElement('canvas');
+    renderCardFoilMaskToCanvas(c, card, cutoutImg, 0.55);
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    const imgData = ctx.getImageData(0, 0, c.width, c.height);
+    const d = imgData.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const lum = d[i];
+      d[i] = 255;
+      d[i + 1] = 255;
+      d[i + 2] = 255;
+      d[i + 3] = lum;
+    }
+    ctx.putImageData(imgData, 0, 0);
+    sheenEl.style.setProperty('--foil-mask', `url("${c.toDataURL('image/png')}")`);
+  } catch { /* ignore */ }
+}
+
+function renderParallaxFront(bgCanvas, subjectCanvas, uiCanvas, card, cutoutImg, scale = 2) {
+  if (subjectCanvas && uiCanvas) {
+    renderCardFrontToCanvas(bgCanvas, card, cutoutImg, scale, { layer: 'bg' });
+    renderCardFrontToCanvas(subjectCanvas, card, cutoutImg, scale, { layer: 'subject' });
+    renderCardFrontToCanvas(uiCanvas, card, cutoutImg, scale, { layer: 'ui' });
+  } else {
+    renderCardFrontToCanvas(bgCanvas, card, cutoutImg, scale);
+  }
+}
+
+function applyCardParallax(wrapEl, sheenEl, nx, ny) {
+  if (!wrapEl) return;
+  const tx = Math.max(-1, Math.min(1, (nx - 0.5) * 2));
+  const ty = Math.max(-1, Math.min(1, (ny - 0.5) * 2));
+  wrapEl.classList.add('is-tilting');
+  wrapEl.style.transform = `rotateX(${(-ty * 15).toFixed(2)}deg) rotateY(${(tx * 15).toFixed(2)}deg)`;
+  wrapEl.style.setProperty('--px-bg', `${(-tx * 6).toFixed(2)}px`);
+  wrapEl.style.setProperty('--py-bg', `${(-ty * 6).toFixed(2)}px`);
+  wrapEl.style.setProperty('--bg-scale', '1.03');
+  wrapEl.style.setProperty('--px-sub', `${(tx * 8).toFixed(2)}px`);
+  wrapEl.style.setProperty('--py-sub', `${(ty * 8).toFixed(2)}px`);
+  wrapEl.style.setProperty('--px-ui', `${(tx * 2).toFixed(2)}px`);
+  wrapEl.style.setProperty('--py-ui', `${(ty * 2).toFixed(2)}px`);
+  sheenEl?.style.setProperty('--gx', `${(nx * 100).toFixed(1)}%`);
+  sheenEl?.style.setProperty('--gy', `${(ny * 100).toFixed(1)}%`);
+}
+
+function resetCardParallax(wrapEl) {
+  if (!wrapEl) return;
+  wrapEl.classList.remove('is-tilting');
+  wrapEl.style.transform = '';
+  wrapEl.style.setProperty('--px-bg', '0px');
+  wrapEl.style.setProperty('--py-bg', '0px');
+  wrapEl.style.setProperty('--bg-scale', '1');
+  wrapEl.style.setProperty('--px-sub', '0px');
+  wrapEl.style.setProperty('--py-sub', '0px');
+  wrapEl.style.setProperty('--px-ui', '0px');
+  wrapEl.style.setProperty('--py-ui', '0px');
+}
+
 function renderStudioNow() {
   const card = state.currentCard;
-  renderCardFrontToCanvas(dom.canvasFront, card, state.activeCutoutImg, 2);
+  renderParallaxFront(dom.canvasFront, dom.canvasSubject, dom.canvasUi, card, state.activeCutoutImg, 2);
   renderCardBackToCanvas(dom.canvasBack, card, state.activeCutoutImg, 2, state.inspectEmblemImg || null, { presentUpright: true });
+  applyFoilMaskToSheen(dom.cardSheen, card, state.activeCutoutImg);
   syncStudioLandscapeUI();
 
   dom.studioBadge.textContent = getCardDisplayTitle(card);
@@ -1373,11 +1439,13 @@ async function syncShowcaseCard() {
   const backEmblem = await loadImageCached('assets/app-icon.png');
   const frontHiRes = document.createElement('canvas');
   const backHiRes = document.createElement('canvas');
+  const foilMaskHiRes = document.createElement('canvas');
   // 4.5x scale => ~1467 × 2049 crispy PBR card textures (63:88) for WebGL close-up zoom
   renderCardFrontToCanvas(frontHiRes, card, cutout, 4.5);
   renderCardBackToCanvas(backHiRes, card, cutout, 4.5, backEmblem);
+  renderCardFoilMaskToCanvas(foilMaskHiRes, card, cutout, 2.0);
 
-  state.showcase.updateCardTextures(frontHiRes, backHiRes, card);
+  state.showcase.updateCardTextures(frontHiRes, backHiRes, card, foilMaskHiRes);
   await state.showcase.ensureInitialized();
   state.showcase.resize();
 }
@@ -2022,8 +2090,9 @@ function renderInspectModalNow() {
   dom.inspectSliderScale.value = String(sc);
   dom.inspectScaleVal.textContent = `${sc.toFixed(2)}×`;
 
-  renderCardFrontToCanvas(dom.inspectCanvasFront, card, state.inspectCutoutImg, 2.2);
+  renderParallaxFront(dom.inspectCanvasFront, dom.inspectCanvasSubject, dom.inspectCanvasUi, card, state.inspectCutoutImg, 2.2);
   renderCardBackToCanvas(dom.inspectCanvasBack, card, state.inspectCutoutImg, 2.2, state.inspectEmblemImg || null, { presentUpright: true });
+  applyFoilMaskToSheen(dom.inspectCardSheen, card, state.inspectCutoutImg);
 }
 
 async function openCardInspectModal(cardId) {
@@ -2444,17 +2513,13 @@ function bindEvents() {
 
     const nx = (e.clientX - rect.left) / Math.max(1, rect.width);
     const ny = (e.clientY - rect.top) / Math.max(1, rect.height);
-    const ry = (nx - 0.5) * 14;
-    const rx = -(ny - 0.5) * 12;
-    dom.cardTilt.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
-    dom.cardSheen.style.setProperty('--gx', `${(nx * 100).toFixed(1)}%`);
-    dom.cardSheen.style.setProperty('--gy', `${(ny * 100).toFixed(1)}%`);
+    applyCardParallax(dom.cardTilt, dom.cardSheen, nx, ny);
   });
 
   const endTiltOrDrag = (e) => {
     state.isDraggingFraming = false;
     if (state.activeAxis !== 'framing') {
-      dom.cardTilt.style.transform = '';
+      resetCardParallax(dom.cardTilt);
       if (e && e.type === 'pointerup' && state.cardPointerDownPos) {
         const dist = Math.hypot(e.clientX - state.cardPointerDownPos.x, e.clientY - state.cardPointerDownPos.y);
         const elapsed = performance.now() - state.cardPointerDownPos.t;
@@ -3142,14 +3207,12 @@ function bindEvents() {
     }
     const nx = (e.clientX - rect.left) / Math.max(1, rect.width);
     const ny = (e.clientY - rect.top) / Math.max(1, rect.height);
-    dom.inspectCardTilt.style.transform = `rotateX(${(-(ny - 0.5) * 14).toFixed(2)}deg) rotateY(${((nx - 0.5) * 16).toFixed(2)}deg)`;
-    dom.inspectCardSheen.style.setProperty('--gx', `${(nx * 100).toFixed(1)}%`);
-    dom.inspectCardSheen.style.setProperty('--gy', `${(ny * 100).toFixed(1)}%`);
+    applyCardParallax(dom.inspectCardTilt, dom.inspectCardSheen, nx, ny);
   });
   const resetInspectTilt = (e) => {
     inspectFramingActive = false;
     if (!state.isInspectFraming && dom.inspectCardTilt) {
-      dom.inspectCardTilt.style.transform = '';
+      resetCardParallax(dom.inspectCardTilt);
       if (e && e.type === 'pointerup' && state.inspectPointerDownPos) {
         const dist = Math.hypot(e.clientX - state.inspectPointerDownPos.x, e.clientY - state.inspectPointerDownPos.y);
         const elapsed = performance.now() - state.inspectPointerDownPos.t;
@@ -3515,6 +3578,13 @@ async function init() {
   state.inspectEmblemImg = emblemImg;
   syncControlsFromCurrentCard();
   renderStudioNow();
+  if (document.fonts?.ready) {
+    document.fonts.ready.then(() => {
+      state.dexThumbCache.clear();
+      renderStudioNow();
+      if (state.activeTab === 'dex') renderDexGrid();
+    }).catch(() => {});
+  }
   startCameraStream(false);
   if (getCloudSession() && localStorage.getItem('catchcat.privacy.consent.v1') === 'accepted') {
     runCloudSync({ silent: true });
