@@ -318,11 +318,199 @@ export class WebCutoutEngine {
       }
     }
 
+    // 铁律 #11a：保留鸟类落脚树杈/枝干一节或托举人手，同时剥离其余背景
+    this.retainLocalPerchOrHand(cleaned, sal, src, w, h);
+    // 铁律 #11b：精细净化暗光环境下宠物身体与背景交界处的接触阴影（同时保护黑猫深毛）
+    this.suppressContactShadows(cleaned, sal, src, w, h);
     // 保留主体及紧密耳尖/尾尖/胡须轮廓，强力清扫游离背景物体
     this.pruneDisconnectedNoise(cleaned, w, h);
     this.fillSmallInteriorHoles(cleaned, sal, w, h, 400);
     this.baseAlpha.set(cleaned);
     return this.buildCompositeResult();
+  }
+
+  /**
+   * 铁律 #11a：局部支撑物（鸟类树杈/枝干一节、托举人手）保留引擎
+   * 在宠物足部紧邻下方限定区域内，沿高置信主体向下做有界连通生长，保留紧托宠物的树枝一节或人手，羽化收口。
+   */
+  retainLocalPerchOrHand(alpha, sal, src, w, h) {
+    const n = w * h;
+    let minX = w, maxX = -1, minY = h, maxY = -1;
+    for (let y = 0; y < h; y++) {
+      const row = y * w;
+      for (let x = 0; x < w; x++) {
+        if (alpha[row + x] >= 0.65) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    if (maxX <= minX || maxY <= minY) return;
+    const coreW = maxX - minX + 1;
+    const coreH = maxY - minY + 1;
+    if (coreW < 16 || coreH < 16) return;
+
+    const zY0 = Math.max(0, maxY - Math.round(coreH * 0.14));
+    const zY1 = Math.min(h - 1, maxY + Math.round(coreH * 0.16));
+    const zX0 = Math.max(0, minX - Math.round(coreW * 0.18));
+    const zX1 = Math.min(w - 1, maxX + Math.round(coreW * 0.18));
+
+    const visited = new Uint8Array(n);
+    const queue = new Int32Array(n);
+    let head = 0, tail = 0;
+
+    for (let y = zY0; y <= maxY; y++) {
+      const row = y * w;
+      for (let x = minX; x <= maxX; x++) {
+        const idx = row + x;
+        if (alpha[idx] >= 0.55) {
+          visited[idx] = 1;
+          queue[tail++] = idx;
+        }
+      }
+    }
+
+    const isSupportPixel = (idx) => {
+      const p4 = idx * 4;
+      const r = src[p4], g = src[p4 + 1], b = src[p4 + 2];
+      const mx = Math.max(r, g, b);
+      const mn = Math.min(r, g, b);
+      const luma = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0;
+      const sat = mx > 0 ? (mx - mn) / mx : 0;
+      const sVal = sal ? sal[idx] : 0.2;
+
+      if (luma < 0.14 && sVal < 0.30) return 0;
+
+      // 1. 人手肤色特征
+      const isSkin = r > 80 && g > 38 && b > 20 && r > g && r > b && (r - mn) > 14 && (r - g) > 8 && luma < 0.88;
+      if (isSkin && sVal >= 0.08) return Math.min(0.95, 0.72 + sVal * 0.35);
+
+      // 2. 树杈 / 木质栖杠特征
+      const isWood = r >= g * 0.92 && g >= b * 0.82 && sat >= 0.08 && sat <= 0.68 && luma >= 0.16 && luma <= 0.74;
+      if (isWood && sVal >= 0.12) return Math.min(0.92, 0.65 + sVal * 0.40);
+
+      // 3. 通用中等显著性紧邻支撑物
+      if (sVal >= 0.24 && luma >= 0.16) return Math.min(0.90, 0.50 + sVal * 0.55);
+      return 0;
+    };
+
+    const spanY = Math.max(1, zY1 - maxY);
+    const spanX = Math.max(1, Math.round(coreW * 0.18));
+    while (head < tail) {
+      const cur = queue[head++];
+      const cx = cur % w;
+      const cy = (cur - cx) / w;
+      const nbs = [
+        cx > zX0 ? cur - 1 : -1,
+        cx < zX1 ? cur + 1 : -1,
+        cy > zY0 ? cur - w : -1,
+        cy < zY1 ? cur + w : -1
+      ];
+      for (const nb of nbs) {
+        if (nb < 0 || visited[nb]) continue;
+        const supAlpha = isSupportPixel(nb);
+        if (supAlpha <= 0) continue;
+        visited[nb] = 1;
+        queue[tail++] = nb;
+        if (alpha[nb] < supAlpha) {
+          const nx = nb % w;
+          const ny = (nb - nx) / w;
+          let fade = 1.0;
+          if (ny > maxY) {
+            const ty = (ny - maxY) / spanY;
+            if (ty > 0.65) fade *= Math.max(0.15, (1.0 - ty) / 0.35);
+          }
+          if (nx < minX) {
+            const tx = (minX - nx) / spanX;
+            if (tx > 0.65) fade *= Math.max(0.15, (1.0 - tx) / 0.35);
+          } else if (nx > maxX) {
+            const tx = (nx - maxX) / spanX;
+            if (tx > 0.65) fade *= Math.max(0.15, (1.0 - tx) / 0.35);
+          }
+          const nextA = supAlpha * fade;
+          if (nextA > alpha[nb]) alpha[nb] = nextA;
+        }
+      }
+    }
+  }
+
+  /**
+   * 铁律 #11b：暗光接触阴影精细净化
+   */
+  suppressContactShadows(alpha, sal, src, w, h) {
+    const n = w * h;
+    const solidBin = new Float32Array(n);
+    const luma = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      if (alpha[i] >= 0.78) solidBin[i] = 1;
+      const p4 = i * 4;
+      luma[i] = (0.299 * src[p4] + 0.587 * src[p4 + 1] + 0.114 * src[p4 + 2]) / 255.0;
+    }
+    const coreR = Math.max(4, Math.round(Math.min(w, h) * 0.014));
+    const coreDensity = this.boxMean(solidBin, w, h, coreR);
+
+    const bgRad = Math.max(8, Math.round(Math.min(w, h) * 0.024));
+    const bgStep = Math.max(2, Math.round(bgRad / 4));
+
+    for (let y = 1; y < h - 1; y++) {
+      const row = y * w;
+      for (let x = 1; x < w - 1; x++) {
+        const i = row + x;
+        const a = alpha[i];
+        if (a <= 0.03) continue;
+        if (coreDensity[i] >= 0.88 && (!sal || sal[i] >= 0.80)) continue;
+
+        const lum = luma[i];
+        if (lum >= 0.36) continue;
+
+        const localGrad =
+          Math.abs(luma[i + 1] - luma[i - 1]) +
+          Math.abs(luma[i + w] - luma[i - w]);
+        if (localGrad > 0.13 && (!sal || sal[i] >= 0.55)) continue;
+
+        let bgR = 0, bgG = 0, bgB = 0, bgL = 0, bgN = 0;
+        const x0 = Math.max(0, x - bgRad), x1 = Math.min(w - 1, x + bgRad);
+        const y0 = Math.max(0, y - bgRad), y1 = Math.min(h - 1, y + bgRad);
+        for (let ny = y0; ny <= y1; ny += bgStep) {
+          const nRow = ny * w;
+          for (let nx = x0; nx <= x1; nx += bgStep) {
+            const ni = nRow + nx;
+            if (alpha[ni] <= 0.06) {
+              const np4 = ni * 4;
+              bgR += src[np4]; bgG += src[np4 + 1]; bgB += src[np4 + 2];
+              bgL += luma[ni];
+              bgN++;
+            }
+          }
+        }
+        if (bgN < 3) continue;
+        const meanBgL = bgL / bgN;
+        if (lum >= meanBgL * 0.80) continue;
+
+        const p4 = i * 4;
+        const r = src[p4], g = src[p4 + 1], b = src[p4 + 2];
+        const sumP = r + g + b + 1;
+        const sumB = bgR + bgG + bgB + bgN;
+        const chromaDist =
+          Math.abs(r / sumP - bgR / sumB) +
+          Math.abs(g / sumP - bgG / sumB) +
+          Math.abs(b / sumP - bgB / sumB);
+
+        const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+        const sat = mx > 0 ? (mx - mn) / mx : 0;
+        const sVal = sal ? sal[i] : a;
+
+        if ((chromaDist < 0.095 || sat < 0.20) && sVal < 0.76) {
+          const darknessRatio = Math.max(0, Math.min(1, (meanBgL * 0.80 - lum) / Math.max(0.12, meanBgL * 0.80)));
+          const confPenalty = Math.max(0, Math.min(1, (0.78 - sVal) / 0.55));
+          const suppress = Math.min(0.96, 0.38 + darknessRatio * 0.42 + confPenalty * 0.35);
+          alpha[i] = a * (1.0 - suppress);
+          if (alpha[i] < 0.08) alpha[i] = 0;
+        }
+      }
+    }
   }
 
   pruneTinySpecks(alpha, w, h) {
@@ -709,7 +897,9 @@ export class WebCutoutEngine {
       cleaned[i] = a;
     }
 
-    // 6. 主体连通域筛选（消灭远端游离杂物/半透明残影）+ 内部小孔洞修补
+    // 6. 支撑物局部保留 + 暗光接触阴影净化 + 主体连通域筛选 + 内部小孔洞修补
+    this.retainLocalPerchOrHand(cleaned, coarse, src, w, h);
+    this.suppressContactShadows(cleaned, coarse, src, w, h);
     const bestSize = this.pruneDisconnectedNoise(cleaned, w, h);
     this.fillSmallInteriorHoles(cleaned, colorProb, w, h, bestSize);
 

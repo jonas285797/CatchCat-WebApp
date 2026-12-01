@@ -1689,9 +1689,12 @@ function drawForegroundSubjectFX(ctx, fxId, plate, subjectBox, metrics, energy, 
 export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, options = {}) {
   if (!canvas) return;
   const layer = options?.layer || 'all';
-  const drawBg = layer === 'all' || layer === 'bg';
+  // 铁律 #10：宠物主体层级优先级最高（除顶栏名称/HP/阶级标/能量球外，可覆盖画窗框、No.xxx、特性招式与底部档案）
+  // 渲染顺序：Z0-Z2 卡底与画窗背景 -> 下半区 UI -> Z3-Z4 宠物主体与前景特效 -> 顶栏 Header（始终置顶）
+  const drawBg = layer === 'all' || layer === 'bg' || layer === 'bgWithLowerUi';
+  const drawLowerUi = layer === 'all' || layer === 'bgWithLowerUi' || layer === 'ui';
   const drawSubject = layer === 'all' || layer === 'subject';
-  const drawUi = layer === 'all' || layer === 'ui';
+  const drawHeader = layer === 'all' || layer === 'header' || layer === 'ui';
   const W = CARD_LOGICAL_W;
   const H = CARD_LOGICAL_H;
 
@@ -2014,7 +2017,7 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
     }
   }
 
-  // 3. Artwork Window (Non-FullArt layouts with customizable frameShape) OR Back Action Aura + Hero Pet (FullArt)
+  // 3. Artwork Window Frame & Stage Background (Z2 — 宠物主体移至下半区 UI 之后绘制，确保宠物层级高于其余元素)
   if (!isFullArt) {
     if (drawBg) {
       // 三层立体金属画窗框（外暗槽 + 金属拉丝框体 + 内高光沿；禁止在渐变填充上叠 shadowBlur 以杜绝 iOS Safari 矩形灰底 Bug）
@@ -2049,23 +2052,7 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
       drawFoilMicroTexture(ctx, artRect, foilIntensity);
       drawBackActionAura(ctx, fxId, artRect, subjectBox, energy, foilIntensity);
       ctx.restore();
-    }
 
-    // Classic Frame: pet sits cleanly clipped INSIDE the chosen frame shape
-    if (drawSubject && isClassic && hasFrontCutout) {
-      ctx.save();
-      traceFrameShapePath(ctx, artRect, frameShape, 0);
-      ctx.clip();
-      drawRimLitSubject(ctx, sharpCutout, subjectBox.x, subjectBox.y, subjectBox.w, subjectBox.h, rimTint, {
-        softBottomFade: false,
-        rimStrength: 0.65,
-        clipRect: null
-      });
-      drawForegroundSubjectFX(ctx, fxId, { x: artRect.x, y: artRect.y, w: artRect.w, h: artRect.h, r: 0 }, subjectBox, metrics, energy, foilIntensity * 0.85, layout);
-      ctx.restore();
-    }
-
-    if (drawBg) {
       // 内沿暗槽 + 亮金属反光线，让画窗内外色彩分隔得一清二楚
       ctx.save();
       traceFrameShapePath(ctx, artRect, frameShape, 0.3);
@@ -2078,42 +2065,11 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
       ctx.stroke();
       ctx.restore();
     }
-
-    // Half-Breakout ex: draw giant 1.5× hero pet + foreground VFX RIGHT OVER the frame bezel,
-    // BEFORE header & lower text panel so name/HP/skills remain 100% razor-sharp on top!
-    if (drawSubject) {
-      if (!isClassic) {
-        if (hasFrontCutout) {
-          drawRimLitSubject(ctx, sharpCutout, subjectBox.x, subjectBox.y, subjectBox.w, subjectBox.h, rimTint, {
-            softBottomFade: true,
-            rimStrength: 0.82,
-            clipRect: plate
-          });
-          drawForegroundSubjectFX(ctx, fxId, plate, subjectBox, metrics, energy, foilIntensity, layout);
-        } else {
-          ctx.save();
-          drawBadgeVector(ctx, 'paw', artRect.x + artRect.w * 0.5, artRect.y + artRect.h * 0.45, 36, 'rgba(255,255,255,0.62)');
-          ctx.restore();
-        }
-      } else if (!hasFrontCutout) {
-        ctx.save();
-        drawBadgeVector(ctx, 'paw', artRect.x + artRect.w * 0.5, artRect.y + artRect.h * 0.45, 36, 'rgba(255,255,255,0.62)');
-        ctx.restore();
-      }
-    }
   } else {
-    // Full-Art: back aura behind pet -> giant rim-lit pet -> optional readability veil
     if (drawBg) {
       drawBackActionAura(ctx, fxId, plate, subjectBox, energy, foilIntensity);
     }
-    if (drawSubject && hasFrontCutout) {
-      drawRimLitSubject(ctx, sharpCutout, subjectBox.x, subjectBox.y, subjectBox.w, subjectBox.h, rimTint, {
-        softBottomFade: true,
-        rimStrength: 0.85,
-        clipRect: plate
-      });
-    }
-    if (drawUi) {
+    if (drawLowerUi) {
       ctx.save();
       roundPath(ctx, plate.x, plate.y, plate.w, plate.h, plate.r);
       ctx.clip();
@@ -2126,158 +2082,12 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
         ctx.fillStyle = veil;
         ctx.fillRect(plate.x, 232, plate.w, H - 242);
       }
-      // Top subtle readability scrim for header
-      const topScrim = ctx.createLinearGradient(0, plate.y, 0, 56);
-      topScrim.addColorStop(0, 'rgba(6, 10, 22, 0.62)');
-      topScrim.addColorStop(1, 'rgba(6, 10, 22, 0)');
-      ctx.fillStyle = topScrim;
-      ctx.fillRect(plate.x, plate.y, plate.w, 46);
       ctx.restore();
     }
   }
 
-  if (drawUi) {
-  // 4. Header (对齐 iOS 金属银梯形阶级标 + 粗体名称 + 立体蓝绿渐变 ex + HP + 水晶能量球)
-  const stageText = (card.stage || '基础形态').slice(0, 6);
-  ctx.font = `900 8.2px ${FONT_STACK}`;
-  const stageW = Math.min(60, Math.max(46, ctx.measureText(stageText).width + 15));
-  const stageX = 14;
-  const stageY = 17;
-  const stageH = 17.5;
-
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(stageX, stageY + 3);
-  ctx.quadraticCurveTo(stageX, stageY, stageX + 3.5, stageY);
-  ctx.lineTo(stageX + stageW - 7, stageY);
-  ctx.lineTo(stageX + stageW, stageY + stageH);
-  ctx.lineTo(stageX + 3.5, stageY + stageH);
-  ctx.quadraticCurveTo(stageX, stageY + stageH, stageX, stageY + stageH - 3);
-  ctx.closePath();
-  ctx.save();
-  ctx.translate(0, 1.2);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.20)';
-  ctx.fill();
-  ctx.restore();
-  ctx.fillStyle = makeLinearGrad(ctx, stageX, stageY, stageX + stageW, stageY + stageH, ['#ffffff', '#dce3ed', '#aeb8c7', '#eef2f8']);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(20, 26, 38, 0.42)';
-  ctx.lineWidth = 0.75;
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,255,255,0.92)';
-  ctx.lineWidth = 0.65;
-  ctx.stroke();
-  ctx.restore();
-
-  ctx.fillStyle = '#12151c';
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'center';
-  ctx.fillText(stageText, stageX + (stageW - 4) * 0.5, stageY + stageH * 0.5 + 0.5);
-
-  // Right side: Energy Orb + HP
-  const orbX = 299;
-  const orbY = 26;
-  const orbR = 12;
-
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(orbX, orbY + 1.2, orbR + 0.3, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
-  ctx.fill();
-  const orbG = ctx.createRadialGradient(orbX - 3.5, orbY - 3.5, 1.5, orbX, orbY, orbR);
-  orbG.addColorStop(0, energy.orb[0]);
-  orbG.addColorStop(1, energy.orb[1]);
-  ctx.beginPath();
-  ctx.arc(orbX, orbY, orbR, 0, Math.PI * 2);
-  ctx.fillStyle = orbG;
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(15,20,30,0.42)';
-  ctx.lineWidth = 0.8;
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(orbX, orbY, orbR - 0.7, 0, Math.PI * 2);
-  ctx.strokeStyle = 'rgba(255,255,255,0.78)';
-  ctx.lineWidth = 0.9;
-  ctx.stroke();
-  ctx.restore();
-
-  ctx.beginPath();
-  ctx.ellipse(orbX - 3.2, orbY - 4.8, 5.4, 2.8, -0.45, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(255,255,255,0.42)';
-  ctx.fill();
-
-  drawBadgeVector(ctx, badgeId, orbX, orbY + 0.4, 8.2, '#ffffff');
-
-  ctx.save();
-  ctx.shadowColor = headerLightText ? 'rgba(0,0,0,0.68)' : 'rgba(255,255,255,0.82)';
-  ctx.shadowBlur = 3;
-  ctx.shadowOffsetY = 0.6;
-  const hpVal = String(card.hp ?? 180);
-  ctx.textAlign = 'right';
-  ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = headerInk;
-  ctx.font = `900 18.5px ${FONT_STACK}`;
-  const hpNumW = ctx.measureText(hpVal).width;
-  const hpNumX = orbX - orbR - 5;
-  ctx.fillText(hpVal, hpNumX, 32.5);
-
-  ctx.font = `italic 900 8.6px ${FONT_STACK}`;
-  const hpLabelW = ctx.measureText('HP').width;
-  ctx.fillStyle = headerSubInk;
-  ctx.fillText('HP', hpNumX - hpNumW - 2.5, 32);
-
-  const titleLeft = stageX + stageW + 6;
-  const titleRight = hpNumX - hpNumW - hpLabelW - 7;
-  const maxTitleW = Math.max(40, titleRight - titleLeft);
-  const rawName = (card.customNickname && card.customNickname.trim()) || card.name || '神秘猫猫';
-  const suffix = card.suffix ? card.suffix.trim() : '';
-
-  let nameFontSize = 17.5;
-  let suffixTextW = 0;
-  let suffixReserveW = 0;
-  if (suffix) {
-    ctx.font = `italic 900 ${suffix.length > 2 ? 11.5 : 15.5}px ${FONT_STACK}`;
-    suffixTextW = ctx.measureText(suffix).width;
-    suffixReserveW = suffixTextW + 6;
-  }
-  ctx.font = `900 ${nameFontSize}px ${FONT_STACK}`;
-  while (ctx.measureText(rawName).width + suffixReserveW > maxTitleW && nameFontSize > 11.0) {
-    nameFontSize -= 0.5;
-    ctx.font = `900 ${nameFontSize}px ${FONT_STACK}`;
-  }
-
-  let drawnName = rawName;
-  while (drawnName.length > 1 && ctx.measureText(drawnName).width + suffixReserveW > maxTitleW) {
-    drawnName = `${drawnName.slice(0, -2)}…`;
-  }
-
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = headerInk;
-  ctx.fillText(drawnName, titleLeft, 32.5);
-  const drawnNameWidth = ctx.measureText(drawnName).width;
-  ctx.restore();
-
-  // 1:1 复刻 iOS 官方立体青绿渐变斜体 ex（带黑描边与微高光，彻底取代呆板橙色方块）
-  if (suffix) {
-    const sx = titleLeft + drawnNameWidth + 4.5;
-    const sy = 32.5;
-    const isVstar = suffix.toUpperCase() === 'VSTAR';
-    ctx.save();
-    ctx.font = `italic 900 ${isVstar ? 11.5 : 15.5}px ${FONT_STACK}`;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(10, 14, 22, 0.92)';
-    ctx.lineWidth = 2.6;
-    ctx.strokeText(suffix, sx, sy);
-    ctx.fillStyle = makeLinearGrad(ctx, sx, sy - 12, sx + suffixTextW, sy, isVstar
-      ? ['#fff5a0', '#ffbe2e', '#64e9ff']
-      : ['#38e0ff', '#58f79b']);
-    ctx.fillText(suffix, sx, sy);
-    ctx.restore();
-  }
-
+  // 4. 下半区 UI（No.xxx 银色胶囊、特性、招式、三栏档案条、ex 档案胶囊、底栏版权；先于宠物绘制，允许宠物自然覆盖）
+  if (drawLowerUi) {
   // 5. 固定常驻「No.001 品种 体态·体重 【花色】」拟物金属银圆柱胶囊条（所有版式都固定保留！）
   const ribY = isFullArt
     ? 250
@@ -2699,11 +2509,174 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
   ctx.fillText('©2026 CatchPet · 抓宠大作战', W - 15, 440.5);
   ctx.restore();
 
-  } // end drawUi (Z5)
+  } // end drawLowerUi
 
-  // 10. Full-Art Foreground VFX Sandwich (Half-Breakout pet & VFX already rendered cleanly over bezel under text!)
-  if (drawSubject && isFullArt && hasFrontCutout) {
-    drawForegroundSubjectFX(ctx, fxId, plate, subjectBox, metrics, energy, foilIntensity, layout);
+  // 10. Z3-Z4 宠物主体与前景特效（铁律 #10：层级优先级最高，压在画窗框、No.xxx、特性招式与底部档案之上，仅受外卡内板 plate 裁切）
+  if (drawSubject) {
+    if (hasFrontCutout) {
+      drawRimLitSubject(ctx, sharpCutout, subjectBox.x, subjectBox.y, subjectBox.w, subjectBox.h, rimTint, {
+        softBottomFade: !isClassic,
+        rimStrength: isFullArt ? 0.85 : (isClassic ? 0.68 : 0.82),
+        clipRect: plate
+      });
+      drawForegroundSubjectFX(ctx, fxId, plate, subjectBox, metrics, energy, isClassic ? foilIntensity * 0.85 : foilIntensity, layout);
+    } else {
+      ctx.save();
+      drawBadgeVector(ctx, 'paw', artRect.x + artRect.w * 0.5, artRect.y + artRect.h * 0.45, 36, 'rgba(255,255,255,0.62)');
+      ctx.restore();
+    }
+  }
+
+  // 11. 顶栏 Header（唯一位于宠物之上的层级：金属银梯形阶级标 + 宠物名称 + 立体青绿 ex + HP + 水晶能量球）
+  if (drawHeader) {
+    if (isFullArt) {
+      ctx.save();
+      roundPath(ctx, plate.x, plate.y, plate.w, plate.h, plate.r);
+      ctx.clip();
+      const topScrim = ctx.createLinearGradient(0, plate.y, 0, 56);
+      topScrim.addColorStop(0, 'rgba(6, 10, 22, 0.62)');
+      topScrim.addColorStop(1, 'rgba(6, 10, 22, 0)');
+      ctx.fillStyle = topScrim;
+      ctx.fillRect(plate.x, plate.y, plate.w, 46);
+      ctx.restore();
+    }
+    const stageText = (card.stage || '基础形态').slice(0, 6);
+    ctx.font = `900 8.2px ${FONT_STACK}`;
+    const stageW = Math.min(60, Math.max(46, ctx.measureText(stageText).width + 15));
+    const stageX = 14;
+    const stageY = 17;
+    const stageH = 17.5;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(stageX, stageY + 3);
+    ctx.quadraticCurveTo(stageX, stageY, stageX + 3.5, stageY);
+    ctx.lineTo(stageX + stageW - 7, stageY);
+    ctx.lineTo(stageX + stageW, stageY + stageH);
+    ctx.lineTo(stageX + 3.5, stageY + stageH);
+    ctx.quadraticCurveTo(stageX, stageY + stageH, stageX, stageY + stageH - 3);
+    ctx.closePath();
+    ctx.save();
+    ctx.translate(0, 1.2);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.20)';
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = makeLinearGrad(ctx, stageX, stageY, stageX + stageW, stageY + stageH, ['#ffffff', '#dce3ed', '#aeb8c7', '#eef2f8']);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(20, 26, 38, 0.42)';
+    ctx.lineWidth = 0.75;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+    ctx.lineWidth = 0.65;
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = '#12151c';
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center';
+    ctx.fillText(stageText, stageX + (stageW - 4) * 0.5, stageY + stageH * 0.5 + 0.5);
+
+    const orbX = 299;
+    const orbY = 26;
+    const orbR = 12;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(orbX, orbY + 1.2, orbR + 0.3, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+    ctx.fill();
+    const orbG = ctx.createRadialGradient(orbX - 3.5, orbY - 3.5, 1.5, orbX, orbY, orbR);
+    orbG.addColorStop(0, energy.orb[0]);
+    orbG.addColorStop(1, energy.orb[1]);
+    ctx.beginPath();
+    ctx.arc(orbX, orbY, orbR, 0, Math.PI * 2);
+    ctx.fillStyle = orbG;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(15,20,30,0.42)';
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(orbX, orbY, orbR - 0.7, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.78)';
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.beginPath();
+    ctx.ellipse(orbX - 3.2, orbY - 4.8, 5.4, 2.8, -0.45, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.42)';
+    ctx.fill();
+
+    drawBadgeVector(ctx, badgeId, orbX, orbY + 0.4, 8.2, '#ffffff');
+
+    ctx.save();
+    ctx.shadowColor = headerLightText ? 'rgba(0,0,0,0.68)' : 'rgba(255,255,255,0.82)';
+    ctx.shadowBlur = 3;
+    ctx.shadowOffsetY = 0.6;
+    const hpVal = String(card.hp ?? 180);
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = headerInk;
+    ctx.font = `900 18.5px ${FONT_STACK}`;
+    const hpNumW = ctx.measureText(hpVal).width;
+    const hpNumX = orbX - orbR - 5;
+    ctx.fillText(hpVal, hpNumX, 32.5);
+
+    ctx.font = `italic 900 8.6px ${FONT_STACK}`;
+    const hpLabelW = ctx.measureText('HP').width;
+    ctx.fillStyle = headerSubInk;
+    ctx.fillText('HP', hpNumX - hpNumW - 2.5, 32);
+
+    const titleLeft = stageX + stageW + 6;
+    const titleRight = hpNumX - hpNumW - hpLabelW - 7;
+    const maxTitleW = Math.max(40, titleRight - titleLeft);
+    const rawName = (card.customNickname && card.customNickname.trim()) || card.name || '神秘猫猫';
+    const suffix = card.suffix ? card.suffix.trim() : '';
+
+    let nameFontSize = 17.5;
+    let suffixTextW = 0;
+    let suffixReserveW = 0;
+    if (suffix) {
+      ctx.font = `italic 900 ${suffix.length > 2 ? 11.5 : 15.5}px ${FONT_STACK}`;
+      suffixTextW = ctx.measureText(suffix).width;
+      suffixReserveW = suffixTextW + 6;
+    }
+    ctx.font = `900 ${nameFontSize}px ${FONT_STACK}`;
+    while (ctx.measureText(rawName).width + suffixReserveW > maxTitleW && nameFontSize > 11.0) {
+      nameFontSize -= 0.5;
+      ctx.font = `900 ${nameFontSize}px ${FONT_STACK}`;
+    }
+
+    let drawnName = rawName;
+    while (drawnName.length > 1 && ctx.measureText(drawnName).width + suffixReserveW > maxTitleW) {
+      drawnName = `${drawnName.slice(0, -2)}…`;
+    }
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = headerInk;
+    ctx.fillText(drawnName, titleLeft, 32.5);
+    const drawnNameWidth = ctx.measureText(drawnName).width;
+    ctx.restore();
+
+    if (suffix) {
+      const sx = titleLeft + drawnNameWidth + 4.5;
+      const sy = 32.5;
+      const isVstar = suffix.toUpperCase() === 'VSTAR';
+      ctx.save();
+      ctx.font = `italic 900 ${isVstar ? 11.5 : 15.5}px ${FONT_STACK}`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(10, 14, 22, 0.92)';
+      ctx.lineWidth = 2.6;
+      ctx.strokeText(suffix, sx, sy);
+      ctx.fillStyle = makeLinearGrad(ctx, sx, sy - 12, sx + suffixTextW, sy, isVstar
+        ? ['#fff5a0', '#ffbe2e', '#64e9ff']
+        : ['#38e0ff', '#58f79b']);
+      ctx.fillText(suffix, sx, sy);
+      ctx.restore();
+    }
   }
 
   ctx.restore();
@@ -3255,7 +3228,25 @@ export function renderCardFoilMaskToCanvas(canvas, card, cutoutImg, scale = 1.5)
     ctx.fill();
   }
 
-  // 4. 宠物主体剪影 = 纯黑（彻底阻断全息泛白，保护宠物面部毛发通透）
+  // 4. 下半区关键 UI 文字与胶囊阅读区 = 深灰/纯黑
+  ctx.fillStyle = '#181818';
+  const ribY = isFullArt ? 250 : Math.min(266, artRect.y + artRect.h + 4);
+  roundPath(ctx, 15, ribY, W - 30, 17, 8);
+  ctx.fill();
+  roundPath(ctx, 13, 373, W - 26, 20, 6);
+  ctx.fill();
+  roundPath(ctx, 135, 401, W - 148, 31, 14);
+  ctx.fill();
+  roundPath(ctx, 14, 402, 118, 30, 4);
+  ctx.fill();
+  ctx.fillStyle = '#323232';
+  const skillTopY = ribY + 22;
+  if (skillTopY < 370) {
+    roundPath(ctx, 14, skillTopY, W - 28, Math.max(20, 370 - skillTopY), 6);
+    ctx.fill();
+  }
+
+  // 5. 宠物主体剪影 = 纯黑（覆盖于下半区之上，仅受内板 plate 裁切，100% 保护宠物面部毛发通透）
   const hasCutout = cutoutImg && (cutoutImg.naturalWidth || cutoutImg.width) > 0 && (cutoutImg.naturalHeight || cutoutImg.height) > 0;
   if (hasCutout) {
     const iw = cutoutImg.naturalWidth || cutoutImg.width;
@@ -3304,37 +3295,17 @@ export function renderCardFoilMaskToCanvas(canvas, card, cutoutImg, scale = 1.5)
       sctx.fillRect(0, 0, sil.width, sil.height);
 
       ctx.save();
-      if (isClassic) {
-        traceFrameShapePath(ctx, artRect, frameShape, 0);
-        ctx.clip();
-      } else {
-        roundPath(ctx, plate.x, plate.y, plate.w, plate.h, plate.r);
-        ctx.clip();
-      }
+      roundPath(ctx, plate.x, plate.y, plate.w, plate.h, plate.r);
+      ctx.clip();
       ctx.drawImage(sil, dx, dy, drawW, drawH);
       ctx.restore();
     } catch { /* ignore tainted */ }
   }
 
-  // 5. 关键 UI 文字与胶囊阅读区 = 深灰/纯黑（保证文字在任何倾角都锐利清晰）
+  // 6. 顶栏文字区 = 深黑（始终置顶）
   ctx.fillStyle = '#181818';
   roundPath(ctx, 13, 14, W - 26, 24, 6);
   ctx.fill();
-  const ribY = isFullArt ? 250 : Math.min(266, artRect.y + artRect.h + 4);
-  roundPath(ctx, 15, ribY, W - 30, 17, 8);
-  ctx.fill();
-  roundPath(ctx, 13, 373, W - 26, 20, 6);
-  ctx.fill();
-  roundPath(ctx, 135, 401, W - 148, 31, 14);
-  ctx.fill();
-  roundPath(ctx, 14, 402, 118, 30, 4);
-  ctx.fill();
-  ctx.fillStyle = '#323232';
-  const skillTopY = ribY + 22;
-  if (skillTopY < 370) {
-    roundPath(ctx, 14, skillTopY, W - 28, Math.max(20, 370 - skillTopY), 6);
-    ctx.fill();
-  }
 
   ctx.restore();
 }

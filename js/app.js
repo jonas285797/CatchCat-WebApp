@@ -41,9 +41,9 @@ import {
   renderCardBackToCanvas,
   renderCardFoilMaskToCanvas,
   exportCard4KBlob
-} from './cardRenderer.js?v=20261201d';
+} from './cardRenderer.js?v=20261201f';
 import { PRINT_CRAFT_PRESETS, exportPrintPackageZip } from './printPackage.js?v=20261130h';
-import { WebCutoutEngine, preloadNeuralMatting } from './cutout.js?v=20261130d';
+import { WebCutoutEngine, preloadNeuralMatting } from './cutout.js?v=20261201f';
 import { getAISettings, saveAISettings, analyzePetSmart, analyzeCutoutMoodMetrics } from './ai.js?v=20261130h';
 import { LEGAL_TABS, LEGAL_DOCUMENTS } from './legal.js?v=20261128c';
 import { loadAllCards, upsertCard, removeCard, getTrainerLevelInfo, grantTrainerXP } from './storage.js?v=20261128b';
@@ -617,9 +617,10 @@ function applyFoilMaskToSheen(sheenEl, card, cutoutImg) {
 
 function renderParallaxFront(bgCanvas, subjectCanvas, uiCanvas, card, cutoutImg, scale = 2) {
   if (subjectCanvas && uiCanvas) {
-    renderCardFrontToCanvas(bgCanvas, card, cutoutImg, scale, { layer: 'bg' });
+    // 铁律 #10：卡底与下半区在底，宠物主体居中置顶覆盖下半区，顶栏 Header 始终最顶层
+    renderCardFrontToCanvas(bgCanvas, card, cutoutImg, scale, { layer: 'bgWithLowerUi' });
     renderCardFrontToCanvas(subjectCanvas, card, cutoutImg, scale, { layer: 'subject' });
-    renderCardFrontToCanvas(uiCanvas, card, cutoutImg, scale, { layer: 'ui' });
+    renderCardFrontToCanvas(uiCanvas, card, cutoutImg, scale, { layer: 'header' });
   } else {
     renderCardFrontToCanvas(bgCanvas, card, cutoutImg, scale);
   }
