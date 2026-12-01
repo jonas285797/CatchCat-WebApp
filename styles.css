@@ -1129,7 +1129,7 @@ input[type="range"] {
 .showcase-dock {
   position: relative;
   z-index: 6;
-  margin: 0 12px calc(env(safe-area-inset-bottom) + 84px);
+  margin: 0 12px calc(env(safe-area-inset-bottom) + 14px);
   padding: 10px 12px;
   background: rgba(24, 28, 35, 0.88);
   backdrop-filter: blur(18px);
@@ -1138,6 +1138,11 @@ input[type="range"] {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+body.tab-showcase .mobile-tabbar,
+body.tab-showcase .topbar {
+  display: none !important;
 }
 
 .dock-row {

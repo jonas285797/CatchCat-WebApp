@@ -1310,6 +1310,7 @@ async function switchTab(tabName) {
   const navActiveTab = tabName === 'showcase' ? (state.lastNonShowcaseTab || 'studio') : tabName;
   document.body.classList.toggle('tab-studio', tabName === 'studio');
   document.body.classList.toggle('tab-dex', tabName === 'dex');
+  document.body.classList.toggle('tab-showcase', tabName === 'showcase');
 
   dom.navPills.forEach((btn) => btn.classList.toggle('is-active', btn.dataset.tab === navActiveTab));
   dom.mobileTabs.forEach((btn) => btn.classList.toggle('is-active', btn.dataset.tab === navActiveTab));
