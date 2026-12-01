@@ -209,15 +209,11 @@ export function getCardDisplayTitle(card) {
 export function resolveEffectiveBorderId(card, { forBack = false } = {}) {
   const raw = forBack ? card.backBorderStyle : card.borderStyle;
   if (raw && raw !== 'auto') return raw;
-  const map = {
-    food: 'classicGold',
-    swift: 'platinumEx',
-    brawl: 'blackObsidian',
-    charm: 'roseGold',
-    dark: 'blackObsidian',
-    normal: 'platinumEx'
-  };
-  return map[card.energyType] || 'classicGold';
+  if (forBack) return 'classicGold';
+  // 对齐 iOS：auto 智能边框普通卡统一经典流金，ex / VSTAR / 高血量卡统一银白钻铬
+  const suffixStr = String(card.suffix || '').toLowerCase();
+  const isExCard = suffixStr.includes('ex') || suffixStr === 'vstar' || Number(card.hp || 0) >= 200;
+  return isExCard ? 'platinumEx' : 'classicGold';
 }
 
 export function resolveEffectiveLayout(card, cutoutImg = null) {
@@ -2395,63 +2391,105 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
   ctx.lineTo(contentRight, cursorY);
   ctx.stroke();
 
-  cursorY += compactSkills ? 13 : 15;
+  const rawAttacks = Array.isArray(card.attacks) && card.attacks.length
+    ? card.attacks.filter((a) => a && a.name)
+    : [{
+        name: card.attackName || '呼噜震击',
+        damage: card.attackDamage ?? 120,
+        description: card.attackDesc || '',
+        costs: [card.energyType || 'food', 'normal']
+      }];
+  const maxVisibleAttacks = (layout === 'halfBreakout' && (card.breakoutLevel || 'normal') === 'mega') ? 1 : 2;
+  const visibleAttacks = rawAttacks.slice(0, maxVisibleAttacks);
+  const isMultiAttack = visibleAttacks.length >= 2;
 
-  // Attack Row（立体高光水晶能量球 + 900 重磅技能名 + 20px 冲击力伤害大数字）
-  [0, 1].forEach((idx) => {
-    const px = contentLeft + 7.5 + idx * 16.5;
-    const py = cursorY + 0.5;
+  cursorY += compactSkills ? 11 : (isMultiAttack ? 11.5 : 14);
+
+  // Attack Rows（三端统一：支持双招式 + 真实能量球消耗 + 招式说明，精准留白不撞底部档案条）
+  visibleAttacks.forEach((atk, aIdx) => {
+    if (cursorY > 362) return;
+    const costList = Array.isArray(atk.costs) && atk.costs.length
+      ? atk.costs.slice(0, 4)
+      : (aIdx === 0 ? [card.energyType || 'food'] : [card.energyType || 'food', 'normal']);
+    const orbR = isMultiAttack ? 6.5 : 7.2;
+    const orbStep = isMultiAttack ? 14.5 : 16.5;
+
+    costList.forEach((costKey, idx) => {
+      const costEnergy = getEnergyConfig(costKey);
+      const px = contentLeft + orbR + 0.5 + idx * orbStep;
+      const py = cursorY + 0.5;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(px, py + 1.0, orbR, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+      ctx.fill();
+      const pg = ctx.createRadialGradient(px - 2.0, py - 2.0, 1, px, py, orbR);
+      pg.addColorStop(0, costEnergy.orb[0]);
+      pg.addColorStop(1, costEnergy.orb[1]);
+      ctx.beginPath();
+      ctx.arc(px, py, orbR, 0, Math.PI * 2);
+      ctx.fillStyle = pg;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(12,18,28,0.42)';
+      ctx.lineWidth = 0.65;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(px, py, orbR - 0.8, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      ctx.lineWidth = 0.65;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(px - 2.0, py - 2.2, 1.8, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.68)';
+      ctx.fill();
+      ctx.restore();
+    });
+
     ctx.save();
-    ctx.beginPath();
-    ctx.arc(px, py + 1.1, 7.2, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
-    ctx.fill();
-    const pg = ctx.createRadialGradient(px - 2.2, py - 2.2, 1, px, py, 7.2);
-    pg.addColorStop(0, energy.orb[0]);
-    pg.addColorStop(1, energy.orb[1]);
-    ctx.beginPath();
-    ctx.arc(px, py, 7.2, 0, Math.PI * 2);
-    ctx.fillStyle = pg;
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(12,18,28,0.42)';
-    ctx.lineWidth = 0.7;
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(px, py, 6.4, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
-    ctx.lineWidth = 0.7;
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(px - 2.2, py - 2.4, 2.0, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,255,255,0.68)';
-    ctx.fill();
-    ctx.restore();
-  });
+    ctx.shadowColor = panelTheme.useLight ? 'rgba(0,0,0,0.62)' : 'rgba(255,255,255,0.65)';
+    ctx.shadowBlur = 2.5;
+    ctx.shadowOffsetY = 0.6;
+    const dmgNum = Number(atk.damage ?? 0);
+    const dmgText = dmgNum > 0 ? String(dmgNum) : '';
+    ctx.fillStyle = panelTheme.ink;
+    ctx.font = `900 ${isMultiAttack ? 18 : 20}px ${FONT_STACK}`;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    if (dmgText) ctx.fillText(dmgText, contentRight, cursorY + 1);
+    const dmgW = dmgText ? ctx.measureText(dmgText).width : 0;
 
-  ctx.save();
-  ctx.shadowColor = panelTheme.useLight ? 'rgba(0,0,0,0.62)' : 'rgba(255,255,255,0.65)';
-  ctx.shadowBlur = 2.5;
-  ctx.shadowOffsetY = 0.6;
-  const dmgText = String(card.attackDamage ?? 120);
-  ctx.fillStyle = panelTheme.ink;
-  ctx.font = `900 20px ${FONT_STACK}`;
-  ctx.textAlign = 'right';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(dmgText, contentRight, cursorY + 1);
-  const dmgW = ctx.measureText(dmgText).width;
-
-  const atkX = contentLeft + 38;
-  const maxAtkW = contentRight - dmgW - 10 - atkX;
-  let atkFont = 13.8;
-  ctx.font = `900 ${atkFont}px ${FONT_STACK}`;
-  const atkName = card.attackName || '呼噜震击';
-  while (ctx.measureText(atkName).width > maxAtkW && atkFont > 10.5) {
-    atkFont -= 0.5;
+    const atkX = contentLeft + costList.length * orbStep + 6;
+    const maxAtkW = Math.max(40, contentRight - dmgW - 8 - atkX);
+    let atkFont = isMultiAttack ? 12.8 : 13.8;
     ctx.font = `900 ${atkFont}px ${FONT_STACK}`;
-  }
-  ctx.textAlign = 'left';
-  ctx.fillText(atkName, atkX, cursorY + 1);
-  ctx.restore();
+    const atkName = atk.name || '呼噜震击';
+    while (ctx.measureText(atkName).width > maxAtkW && atkFont > 10.0) {
+      atkFont -= 0.5;
+      ctx.font = `900 ${atkFont}px ${FONT_STACK}`;
+    }
+    ctx.textAlign = 'left';
+    ctx.fillText(atkName, atkX, cursorY + 1);
+    ctx.restore();
+
+    const atkDesc = String(atk.description || '').trim();
+    if (atkDesc && cursorY + 18 <= 368) {
+      ctx.save();
+      if (panelTheme.shadow) {
+        ctx.shadowColor = 'rgba(0,0,0,0.58)';
+        ctx.shadowBlur = 2;
+      }
+      ctx.fillStyle = panelTheme.subInk;
+      ctx.font = `600 8.6px ${FONT_STACK}`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      const dLines = wrapTextLines(ctx, atkDesc, contentW - 4, 1);
+      if (dLines[0]) ctx.fillText(dLines[0], contentLeft + 1, cursorY + 9.5);
+      ctx.restore();
+      cursorY += isMultiAttack ? 27 : 29;
+    } else {
+      cursorY += isMultiAttack ? 20 : 22;
+    }
+  });
   ctx.restore();
 
   // 7. 经典宝可梦 TCG 倾斜梯形 3D 金属银 3 栏档案条（下沉至 y=374，与上方技能区形成清晰分区呼吸感！）
@@ -2609,13 +2647,18 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
   ctx.font = `800 6.4px ${MONO_STACK}`;
   ctx.fillText('CAT1 F', 48.5, 423.2);
 
-  const cleanSerial = String(card.serialNumber || '001/165').replace(/[★☆\s]+/g, '');
+  const cleanSerial = String(card.serialNumber || '001/165').trim().split(/\s+/)[0].replace(/[◆★☆👑]+/g, '') || '001/165';
   ctx.textAlign = 'left';
   ctx.fillStyle = panelTheme.ink;
   ctx.font = `800 7.2px ${MONO_STACK}`;
   ctx.fillText(cleanSerial, 66.5, 423.2);
   const serW = ctx.measureText(cleanSerial).width;
-  const rarityCode = String(card.suffix || '').toUpperCase() === 'VSTAR' ? 'SAR' : (Number(card.hp || 0) >= 260 ? 'SR' : 'RR');
+  const suffixUpper = String(card.suffix || '').toUpperCase();
+  const hpValNum = Number(card.hp || 0);
+  const hasTwoAttacks = visibleAttacks.length >= 2;
+  const rarityCode = suffixUpper === 'VSTAR'
+    ? 'SAR'
+    : ((suffixUpper.includes('EX') || hpValNum >= 200) ? 'RR' : ((card.abilityName && hasTwoAttacks) ? '◆◆◆' : (hpValNum >= 140 ? '◆◆' : '◆')));
   ctx.fillStyle = '#ffd447';
   ctx.font = `900 7.5px ${MONO_STACK}`;
   ctx.fillText(rarityCode, 66.5 + serW + 3, 423.2);

@@ -40,7 +40,7 @@ import {
   renderCardFrontToCanvas,
   renderCardBackToCanvas,
   exportCard4KBlob
-} from './cardRenderer.js?v=20261130h';
+} from './cardRenderer.js?v=20261201c';
 import { PRINT_CRAFT_PRESETS, exportPrintPackageZip } from './printPackage.js?v=20261130h';
 import { WebCutoutEngine, preloadNeuralMatting } from './cutout.js?v=20261130d';
 import { getAISettings, saveAISettings, analyzePetSmart, analyzeCutoutMoodMetrics } from './ai.js?v=20261130h';

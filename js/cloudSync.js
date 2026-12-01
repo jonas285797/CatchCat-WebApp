@@ -292,7 +292,10 @@ export async function syncCardsBidirectional(localCards, upsertLocalCard) {
       !String(lc.breedName || '').includes('橘')
     );
 
-    if (!lc || cloudTime > localTime + 500 || isPoisonedOrange || (rc.hasCutout && !lc?.cutoutSrc)) {
+    const localMissingAttacks = Boolean(
+      Array.isArray(rc.attacks) && rc.attacks.length && (!Array.isArray(lc?.attacks) || !lc.attacks.length)
+    );
+    if (!lc || cloudTime > localTime + 500 || isPoisonedOrange || (rc.hasCutout && !lc?.cutoutSrc) || localMissingAttacks) {
       let cutoutSrc = isPoisonedOrange ? '' : (lc?.cutoutSrc || '');
       if (!cutoutSrc && rc.assetPath && String(rc.id).startsWith('sample-')) {
         cutoutSrc = rc.assetPath;

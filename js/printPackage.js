@@ -6,7 +6,7 @@ import {
   loadImageCached,
   renderCardFrontToCanvas,
   renderCardBackToCanvas
-} from './cardRenderer.js?v=20261130h';
+} from './cardRenderer.js?v=20261201c';
 
 // ═══════════════════════════════════════════════════════════════
 // 抓宠大作战 Web 端 · 印厂级分层工程包导出引擎 (600 DPI · 3mm 出血)
