@@ -2442,6 +2442,8 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2) {
       ctx.arc(px - 2.0, py - 2.2, 1.8, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(255,255,255,0.68)';
       ctx.fill();
+      const orbBadgeMap = { food: 'fish', swift: 'bolt', brawl: 'crown', charm: 'heart', dark: 'moon', normal: 'paw' };
+      drawBadgeVector(ctx, orbBadgeMap[costKey] || 'paw', px, py + 0.2, orbR * 0.68, costKey === 'normal' ? '#141820' : '#ffffff');
       ctx.restore();
     });
 
