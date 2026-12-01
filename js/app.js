@@ -2447,26 +2447,55 @@ function bindEvents() {
     pushCardToCloud(saved, { includeCutout: true }).catch(() => { });
   });
 
-  // 4K Export (Studio & Showcase) -> Exact 63x88mm (3024x4224px)
+  // 4K Export (Studio & Showcase) -> 配套导出正反双面 63x88mm (3024x4224px)
   const trigger4KDownload = async () => {
     try {
-      const side = state.activeTab === 'studio' && state.isFlipped ? 'back' : 'front';
-      showToast('正在渲染 3024×4224（63×88mm 标准尺寸）4K PNG…', 4000);
-      const blob = await exportCard4KBlob(state.currentCard, state.activeCutoutImg, { side });
-      if (!blob) {
+      showToast('正在配套渲染正面 + 背面 4K 实体闪卡（3024×4224）…', 4500);
+      const safeTitle = getCardDisplayTitle(state.currentCard).replace(/[\\/:*?"<>|\s]+/g, '_');
+      const [frontBlob, backBlob] = await Promise.all([
+        exportCard4KBlob(state.currentCard, state.activeCutoutImg, { side: 'front' }),
+        exportCard4KBlob(state.currentCard, state.activeCutoutImg, { side: 'back' })
+      ]);
+      if (!frontBlob || !backBlob) {
         showToast('导出失败，请重试');
         return;
       }
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      const safeTitle = getCardDisplayTitle(state.currentCard).replace(/[\\/:*?"<>|\s]+/g, '_');
-      a.href = url;
-      a.download = `${safeTitle}_${side}_63x88mm_4K.png`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
-      showToast('63×88mm 宝可梦标准 4K 无损 PNG（3024×4224）已下载');
+      const frontName = `${safeTitle}_正面_63x88mm_4K.png`;
+      const backName = `${safeTitle}_背面_63x88mm_4K.png`;
+
+      try {
+        const files = [
+          new File([frontBlob], frontName, { type: 'image/png' }),
+          new File([backBlob], backName, { type: 'image/png' })
+        ];
+        if (typeof navigator.canShare === 'function' && navigator.canShare({ files })) {
+          await navigator.share({
+            files,
+            title: `${getCardDisplayTitle(state.currentCard)} · 正反双面 4K 闪卡`
+          });
+          showToast('已调起系统分享，可直接点「存储 2 张图像」保存正反双面');
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          showToast('已取消导出');
+          return;
+        }
+      }
+
+      const saveOne = (blob, filename) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      };
+      saveOne(frontBlob, frontName);
+      setTimeout(() => saveOne(backBlob, backName), 1100);
+      showToast('已配套下载正面 + 背面 4K 无损 PNG（3024×4224）');
     } catch {
       showToast('4K 渲染过程中出现错误');
     }
