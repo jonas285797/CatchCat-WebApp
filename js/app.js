@@ -41,7 +41,7 @@ import {
   renderCardBackToCanvas,
   renderCardFoilMaskToCanvas,
   exportCard4KBlob
-} from './cardRenderer.js?v=20261201f';
+} from './cardRenderer.js?v=20261202a';
 import { PRINT_CRAFT_PRESETS, exportPrintPackageZip } from './printPackage.js?v=20261130h';
 import { WebCutoutEngine, preloadNeuralMatting } from './cutout.js?v=20261201f';
 import { getAISettings, saveAISettings, analyzePetSmart, analyzeCutoutMoodMetrics } from './ai.js?v=20261130h';
@@ -617,10 +617,18 @@ function applyFoilMaskToSheen(sheenEl, card, cutoutImg) {
 
 function renderParallaxFront(bgCanvas, subjectCanvas, uiCanvas, card, cutoutImg, scale = 2) {
   if (subjectCanvas && uiCanvas) {
-    // 铁律 #10：卡底与下半区在底，宠物主体居中置顶覆盖下半区，顶栏 Header 始终最顶层
-    renderCardFrontToCanvas(bgCanvas, card, cutoutImg, scale, { layer: 'bgWithLowerUi' });
-    renderCardFrontToCanvas(subjectCanvas, card, cutoutImg, scale, { layer: 'subject' });
-    renderCardFrontToCanvas(uiCanvas, card, cutoutImg, scale, { layer: 'header' });
+    const isFullArt = resolveEffectiveLayout(card, cutoutImg) === 'fullArt';
+    if (isFullArt) {
+      // 全幅满画：卡底在底，宠物主体在中层（可自由放大），全部文字/胶囊/顶栏 UI 覆盖在宠物之上
+      renderCardFrontToCanvas(bgCanvas, card, cutoutImg, scale, { layer: 'bg' });
+      renderCardFrontToCanvas(subjectCanvas, card, cutoutImg, scale, { layer: 'subject' });
+      renderCardFrontToCanvas(uiCanvas, card, cutoutImg, scale, { layer: 'ui' });
+    } else {
+      // 经典有框 / 半面破窗：卡底与下半区在底，宠物主体居中置顶覆盖画窗框与 No.xxx，顶栏 Header 始终最顶层
+      renderCardFrontToCanvas(bgCanvas, card, cutoutImg, scale, { layer: 'bgWithLowerUi' });
+      renderCardFrontToCanvas(subjectCanvas, card, cutoutImg, scale, { layer: 'subject' });
+      renderCardFrontToCanvas(uiCanvas, card, cutoutImg, scale, { layer: 'header' });
+    }
   } else {
     renderCardFrontToCanvas(bgCanvas, card, cutoutImg, scale);
   }

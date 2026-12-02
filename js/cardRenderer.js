@@ -1689,8 +1689,9 @@ function drawForegroundSubjectFX(ctx, fxId, plate, subjectBox, metrics, energy, 
 export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, options = {}) {
   if (!canvas) return;
   const layer = options?.layer || 'all';
-  // 铁律 #10：宠物主体层级优先级最高（除顶栏名称/HP/阶级标/能量球外，可覆盖画窗框、No.xxx、特性招式与底部档案）
-  // 渲染顺序：Z0-Z2 卡底与画窗背景 -> 下半区 UI -> Z3-Z4 宠物主体与前景特效 -> 顶栏 Header（始终置顶）
+  // 铁律 #10：分版式层级规则
+  // - 全幅满画 (fullArt)：卡底 -> 宠物主体与前景特效（可大幅放大） -> 下半区压底与全部文字/胶囊 -> 顶栏 Header（文字/按钮盖住宠物）
+  // - 经典有框 / 半面破窗：卡底与画窗 -> 下半区 UI -> 宠物主体与前景特效（自然破窗覆盖画窗框与 No.xxx） -> 顶栏 Header（始终置顶）
   const drawBg = layer === 'all' || layer === 'bg' || layer === 'bgWithLowerUi';
   const drawLowerUi = layer === 'all' || layer === 'bgWithLowerUi' || layer === 'ui';
   const drawSubject = layer === 'all' || layer === 'subject';
@@ -2069,6 +2070,21 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
     if (drawBg) {
       drawBackActionAura(ctx, fxId, plate, subjectBox, energy, foilIntensity);
     }
+    // 全幅满画：先绘制宠物主体与前景特效，再在其上叠加压底与全部文字/胶囊，防止放大宠物遮挡按钮与文案
+    if (drawSubject) {
+      if (hasFrontCutout) {
+        drawRimLitSubject(ctx, sharpCutout, subjectBox.x, subjectBox.y, subjectBox.w, subjectBox.h, rimTint, {
+          softBottomFade: true,
+          rimStrength: 0.85,
+          clipRect: plate
+        });
+        drawForegroundSubjectFX(ctx, fxId, plate, subjectBox, metrics, energy, foilIntensity, layout);
+      } else {
+        ctx.save();
+        drawBadgeVector(ctx, 'paw', plate.x + plate.w * 0.5, plate.y + 135, 40, 'rgba(255,255,255,0.62)');
+        ctx.restore();
+      }
+    }
     if (drawLowerUi) {
       ctx.save();
       roundPath(ctx, plate.x, plate.y, plate.w, plate.h, plate.r);
@@ -2086,7 +2102,7 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
     }
   }
 
-  // 4. 下半区 UI（No.xxx 银色胶囊、特性、招式、三栏档案条、ex 档案胶囊、底栏版权；先于宠物绘制，允许宠物自然覆盖）
+  // 4. 下半区 UI（No.xxx 银色胶囊、特性、招式、三栏档案条、ex 档案胶囊、底栏版权）
   if (drawLowerUi) {
   // 5. 固定常驻「No.001 品种 体态·体重 【花色】」拟物金属银圆柱胶囊条（所有版式都固定保留！）
   const ribY = isFullArt
@@ -2511,12 +2527,12 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
 
   } // end drawLowerUi
 
-  // 10. Z3-Z4 宠物主体与前景特效（铁律 #10：层级优先级最高，压在画窗框、No.xxx、特性招式与底部档案之上，仅受外卡内板 plate 裁切）
-  if (drawSubject) {
+  // 10. Z3-Z4 宠物主体与前景特效（经典有框 / 半面破窗在此绘制，压在画窗框与 No.xxx 之上；全幅满画已在下半区 UI 之前绘制）
+  if (!isFullArt && drawSubject) {
     if (hasFrontCutout) {
       drawRimLitSubject(ctx, sharpCutout, subjectBox.x, subjectBox.y, subjectBox.w, subjectBox.h, rimTint, {
         softBottomFade: !isClassic,
-        rimStrength: isFullArt ? 0.85 : (isClassic ? 0.68 : 0.82),
+        rimStrength: isClassic ? 0.68 : 0.82,
         clipRect: plate
       });
       drawForegroundSubjectFX(ctx, fxId, plate, subjectBox, metrics, energy, isClassic ? foilIntensity * 0.85 : foilIntensity, layout);
