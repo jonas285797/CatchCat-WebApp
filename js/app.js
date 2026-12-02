@@ -2118,7 +2118,7 @@ function renderInspectModalNow() {
   const card = getInspectedCard();
   if (!card || !dom.modalInspect || dom.modalInspect.hidden) return;
 
-  dom.inspectCardTitle.textContent = `👑 ${getCardDisplayTitle(card)}`;
+  dom.inspectCardTitle.textContent = getCardDisplayTitle(card);
   dom.btnInspectFav.textContent = card.isFavorite ? '♥' : '♡';
   dom.btnInspectFav.classList.toggle('is-active', Boolean(card.isFavorite));
   dom.btnInspectFlip.textContent = state.isInspectFlipped ? '↻ 看正面' : '↻ 看背面';
