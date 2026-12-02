@@ -3,7 +3,8 @@
  * Connects Web IndexedDB seamlessly to /.netlify/functions/auth-* & cards-sync
  */
 
-import { renderStandardCardBundle } from './cardRenderer.js?v=20261202a';
+import { renderStandardCardBundle } from './cardRenderer.js?v=20261202b';
+import { migrateCardToV3 } from './presets.js?v=20261202b';
 
 const LS_TOKEN = 'CatchPet_CloudToken_v1';
 const LS_USER = 'CatchPet_CloudUser_v1';
@@ -207,7 +208,7 @@ export async function pushCardToCloud(card, { includeCutout = true, includeRende
     } catch { /* fallback to metadata + cutout sync */ }
   }
 
-  const cleanCard = { ...card };
+  const cleanCard = migrateCardToV3({ ...card });
   if (overrideId) cleanCard.id = overrideId;
   delete cleanCard.cutoutSrc;
   delete cleanCard.frontRenderSrc;
@@ -312,18 +313,20 @@ export async function syncCardsBidirectional(localCards, upsertLocalCard) {
     const localMissingAttacks = Boolean(
       Array.isArray(rc.attacks) && rc.attacks.length && (!Array.isArray(lc?.attacks) || !lc.attacks.length)
     );
-    if (!lc || cloudTime > localTime + 500 || isPoisonedOrange || (rc.hasCutout && !lc?.cutoutSrc) || localMissingAttacks) {
+    const needsV3LocalUpgrade = Boolean(!lc || Number(lc.schemaVersion || 0) < 3 || !lc.personalityType);
+    if (!lc || cloudTime > localTime + 500 || isPoisonedOrange || (rc.hasCutout && !lc?.cutoutSrc) || localMissingAttacks || needsV3LocalUpgrade) {
       let cutoutSrc = isPoisonedOrange ? '' : (lc?.cutoutSrc || '');
       if (!cutoutSrc && rc.assetPath && String(rc.id).startsWith('sample-')) {
         cutoutSrc = rc.assetPath;
       }
-      if (rc.hasCutout) {
+      if (rc.hasCutout && !cutoutSrc) {
         const fetchedUrl = await fetchCloudCardCutoutDataUrl(rc.id).catch(() => null);
         if (fetchedUrl) cutoutSrc = fetchedUrl;
       }
 
-      const mergedCard = {
+      const mergedCard = migrateCardToV3({
         ...rc,
+        ...(lc && localTime >= cloudTime ? lc : {}),
         id: lc?.id && lc.id === rc.id ? rc.id : (lc?.id || rc.id),
         cutoutSrc,
         cardBackStyle: rc.cardBackStyle || lc?.cardBackStyle || 'fullArtPet',
@@ -331,7 +334,7 @@ export async function syncCardsBidirectional(localCards, upsertLocalCard) {
         showBackQRCode: rc.showBackQRCode !== false,
         createdAt: Number(rc.createdAt || lc?.createdAt || Date.now()),
         updatedAt: Math.max(cloudTime, localTime)
-      };
+      });
       await upsertLocalCard(mergedCard);
       localById.set(mergedCard.id, mergedCard);
       touchedLocalIds.add(mergedCard.id);
@@ -341,8 +344,9 @@ export async function syncCardsBidirectional(localCards, upsertLocalCard) {
     }
   }
 
-  // 2) Push missing local cards OR repair cloud cards that still lack real PNG cutout
-  for (const lc of localCards) {
+  // 2) Push missing local cards OR auto-upgrade cloud legacy cards (< v3) with new 9-personality schema & fresh renders
+  for (const rawLc of Array.from(localById.values())) {
+    const lc = migrateCardToV3(rawLc);
     const isBuiltInSample = String(lc.id).startsWith('sample-') && lc.locationName === '抓宠大作战 示范馆';
     const rc = cloudById.get(lc.id) || cloudByOverlap.get(normalizeOverlapKey(lc));
     const localTime = Number(lc.updatedAt || lc.createdAt || 0);
@@ -350,8 +354,9 @@ export async function syncCardsBidirectional(localCards, upsertLocalCard) {
     const hasLocalRealImage = Boolean(lc.cutoutSrc && (!lc.cutoutSrc.startsWith('assets/') || String(lc.id).startsWith('sample-')));
 
     const missingCloudRenders = Boolean(rc && (!rc.hasFrontRender || !rc.hasFoilMask));
+    const cloudNeedsV3Upgrade = Boolean(rc && (Number(rc.schemaVersion || 0) < 3 || !rc.personalityType));
     if (isBuiltInSample && rc) continue;
-    if (!rc || localTime > cloudTime + 500 || (hasLocalRealImage && rc.hasCutout === false) || missingCloudRenders) {
+    if (!rc || localTime > cloudTime + 500 || (hasLocalRealImage && rc.hasCutout === false) || missingCloudRenders || cloudNeedsV3Upgrade) {
       if (isBuiltInSample && !rc) continue;
       await pushCardToCloud(lc, {
         includeCutout: hasLocalRealImage && (!rc?.hasCutout || localTime > cloudTime + 500),

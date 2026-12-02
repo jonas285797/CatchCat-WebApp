@@ -105,17 +105,186 @@ export const FX_PRESETS = [
   { id: 'none', name: '纯净无遮', desc: '只留主子与底层光泽', icon: '◎' }
 ];
 
+export const PERSONALITY_TYPES = [
+  {
+    id: 'clingy',
+    name: '亲人黏人型',
+    icon: 'heartPaw',
+    symbol: '💗',
+    colors: ['#ff7aa2', '#e11d64'],
+    desc: '喜欢陪伴在人身边，爱撒娇、求抚摸，最享受与你共享空间。',
+    defaultTitle: '干饭粘人精'
+  },
+  {
+    id: 'curious',
+    name: '好奇探索型',
+    icon: 'magnifierStar',
+    symbol: '🔍',
+    colors: ['#38bdf8', '#0284c7'],
+    desc: '精力旺盛，喜欢巡视角落、研究新事物，聪明且容易感到无聊。',
+    defaultTitle: '脑洞永动机'
+  },
+  {
+    id: 'hunter',
+    name: '狩猎活跃型',
+    icon: 'boltPaw',
+    symbol: '⚡',
+    colors: ['#34d399', '#059669'],
+    desc: '狩猎本能强，对逗猫棒等移动玩具反应热烈，热爱追逐玩耍。',
+    defaultTitle: '凌晨跑酷王'
+  },
+  {
+    id: 'aloof',
+    name: '高冷独立型',
+    icon: 'crescentEye',
+    symbol: '🌙',
+    colors: ['#a78bfa', '#6d28d9'],
+    desc: '领地与边界感强，偏爱独处与安静空间，保持优雅的贵族距离。',
+    defaultTitle: '高冷贵族派'
+  },
+  {
+    id: 'timid',
+    name: '胆小敏感型',
+    icon: 'umbrellaShield',
+    symbol: '☂️',
+    colors: ['#818cf8', '#4f46e5'],
+    desc: '面对陌生人或突然声响容易躲藏紧张，需要温柔耐心的安抚。',
+    defaultTitle: '软萌小团子'
+  },
+  {
+    id: 'social',
+    name: '同伴社交型',
+    icon: 'doublePaw',
+    symbol: '🤝',
+    colors: ['#fbbf24', '#d97706'],
+    desc: '容易与其他毛孩子相处，在多宠家庭中从容自在，自带好人缘。',
+    defaultTitle: '机灵小话痨'
+  },
+  {
+    id: 'tsundere',
+    name: '傲娇霸王型',
+    icon: 'flameCrown',
+    symbol: '👑',
+    colors: ['#fb7185', '#dc2626'],
+    desc: '领地意识强、自带小辣椒脾气，不熟别乱摸，只对信任的人卸防。',
+    defaultTitle: '赤胆护院'
+  },
+  {
+    id: 'grooming',
+    name: '精致臭美型',
+    icon: 'sparkleGem',
+    symbol: '💎',
+    colors: ['#f472b6', '#c026d3'],
+    desc: '极度注重仪表与洁净，随时随地精心舔毛理妆，自带偶像包袱。',
+    defaultTitle: '聚宝进祥'
+  },
+  {
+    id: 'messy',
+    name: '随性小邋遢',
+    icon: 'whirlPaw',
+    symbol: '🌀',
+    colors: ['#f59e0b', '#b45309'],
+    desc: '天性自由不羁、不拘小节，日常全凭心情，偶尔留点调皮小惊喜。',
+    defaultTitle: '大橘为重'
+  }
+];
+
+export const PERSONALITY_TYPE_NAMES = new Set(PERSONALITY_TYPES.map((p) => p.name));
+
+export function getPersonalityConfig(typeId) {
+  return PERSONALITY_TYPES.find((p) => p.id === typeId) || PERSONALITY_TYPES[0];
+}
+
+export function damageToIconRating(damage) {
+  const d = Number(damage || 0);
+  if (d <= 50) return 1;
+  if (d <= 90) return 2;
+  if (d <= 130) return 3;
+  if (d <= 170) return 4;
+  return 5;
+}
+
+export function inferPersonalityTypeId(card = {}) {
+  const explicit = String(card.personalityType || '').trim();
+  if (PERSONALITY_TYPES.some((p) => p.id === explicit)) return explicit;
+  const byName = PERSONALITY_TYPES.find((p) => p.name === explicit);
+  if (byName) return byName.id;
+
+  const hay = [
+    card.abilityName,
+    card.personalityTag,
+    card.petTitle,
+    card.abilityDesc,
+    card.flavorText,
+    card.stage
+  ].filter(Boolean).join(' ');
+
+  if (/邋遢|埋砂|拆家|调皮|泥点|破坏|拨下桌|不拘小节/.test(hay)) return 'messy';
+  if (/臭美|舔毛|洁癖|梳毛|丝绒|颜值|镜子|仙气|偶像/.test(hay)) return 'grooming';
+  if (/胆小|懦弱|躲藏|紧张|怂|怕生|小心翼翼/.test(hay)) return 'timid';
+  if (/敌视|霸王|护院|小辣椒|霸主|暴走|战神|猛|警觉|酷行/.test(hay)) return 'tsundere';
+  if (/高冷|独立|傲娇|贵族|墨镜|教父|暗夜|独行|沉稳/.test(hay)) return 'aloof';
+  if (/社交|同伴|社牛|外交|微笑|迎宾|好人缘|多猫|多宠|话痨/.test(hay)) return 'social';
+  if (/狩猎|活跃|跑酷|飞盘|追|扑|闪电|冲刺|疾风|抓/.test(hay)) return 'hunter';
+  if (/好奇|探索|纸箱|情报|探测|脑洞|永动机|键盘|巡视|歪头/.test(hay)) return 'curious';
+  if (/亲人|黏人|粘人|撒娇|贴贴|呼噜|踩奶|暖炉|干饭|软萌|温柔|甜/.test(hay)) return 'clingy';
+
+  const byEnergy = {
+    food: 'clingy',
+    swift: 'hunter',
+    brawl: 'tsundere',
+    charm: 'grooming',
+    dark: 'aloof',
+    normal: 'curious'
+  };
+  return byEnergy[card.energyType] || 'clingy';
+}
+
+export function resolvePersonalityConfig(card = {}) {
+  return getPersonalityConfig(inferPersonalityTypeId(card));
+}
+
+const GENERIC_STAGES = new Set(['基础', '基礎', '基础形态', '基础宝可猫', '一阶', '进阶一阶', '猫咪 EX']);
+
+export function resolvePetTitle(card = {}) {
+  const direct = String(card.petTitle || '').trim();
+  if (direct && !PERSONALITY_TYPE_NAMES.has(direct)) return direct;
+  const tag = String(card.personalityTag || '').trim();
+  if (tag && !PERSONALITY_TYPE_NAMES.has(tag)) return tag;
+  const ab = String(card.abilityName || '').trim();
+  if (ab && !PERSONALITY_TYPE_NAMES.has(ab)) return ab;
+  const st = String(card.stage || '').trim();
+  if (st && !GENERIC_STAGES.has(st) && !PERSONALITY_TYPE_NAMES.has(st)) return st;
+  return resolvePersonalityConfig(card).defaultTitle;
+}
+
+export function migrateCardToV3(card) {
+  if (!card || typeof card !== 'object') return card;
+  const pCfg = resolvePersonalityConfig(card);
+  const petTitle = resolvePetTitle(card);
+  return {
+    ...card,
+    schemaVersion: 3,
+    personalityType: pCfg.id,
+    petTitle,
+    stage: petTitle,
+    personalityTag: petTitle,
+    abilityName: pCfg.name,
+    abilityDesc: pCfg.desc
+  };
+}
+
 export const BADGE_PRESETS = [
-  { id: 'auto', name: '原章', symbol: '★' },
-  { id: 'bolt', name: '闪电', symbol: '⚡' },
-  { id: 'crown', name: '王冠', symbol: '♛' },
-  { id: 'fish', name: '小鱼', symbol: '🐟' },
-  { id: 'flame', name: '烈焰', symbol: '🔥' },
-  { id: 'moon', name: '星月', symbol: '🌙' },
-  { id: 'paw', name: '肉垫', symbol: '🐾' },
-  { id: 'diamond', name: '晶钻', symbol: '◆' },
-  { id: 'heart', name: '甜心', symbol: '♥' },
-  { id: 'shield', name: '盾甲', symbol: '🛡' }
+  { id: 'auto', name: '性格章', symbol: '★' },
+  { id: 'heartPaw', name: '黏人爪', symbol: '💗' },
+  { id: 'magnifierStar', name: '探索镜', symbol: '🔍' },
+  { id: 'boltPaw', name: '狩猎闪', symbol: '⚡' },
+  { id: 'crescentEye', name: '高冷月', symbol: '🌙' },
+  { id: 'umbrellaShield', name: '守护伞', symbol: '☂️' },
+  { id: 'doublePaw', name: '社交爪', symbol: '🤝' },
+  { id: 'flameCrown', name: '霸王冠', symbol: '👑' },
+  { id: 'sparkleGem', name: '臭美钻', symbol: '💎' },
+  { id: 'whirlPaw', name: '随性风', symbol: '🌀' }
 ];
 
 export function resolveAdaptiveFX(card) {
@@ -243,10 +412,14 @@ export function pickRandomPetTraits({ species = 'cat', excludeAbility = '', excl
   const ab = pickAvoid(abPool, _recentAbilityNames, excludeAbility, 'name');
   const hb = pickAvoid(hbPool, _recentHobbyNames, excludeHobby, 'hobby');
   const flavor = FLAVOR_QUOTE_POOL[Math.floor(Math.random() * FLAVOR_QUOTE_POOL.length)];
+  const pCfg = PERSONALITY_TYPES[Math.floor(Math.random() * PERSONALITY_TYPES.length)];
   return {
+    personalityType: pCfg.id,
+    petTitle: ab.name,
+    stage: ab.name,
     personalityTag: ab.name,
-    abilityName: ab.name,
-    abilityDesc: ab.desc,
+    abilityName: pCfg.name,
+    abilityDesc: pCfg.desc,
     hobbyTag: hb.hobby,
     attackName: hb.attack,
     attackDamage: hb.dmg,
@@ -255,16 +428,16 @@ export function pickRandomPetTraits({ species = 'cat', excludeAbility = '', excl
 }
 
 export const PERSONALITY_CHIPS = [
-  '干饭雷达满格',
-  '高冷反差萌',
-  '凌晨三点跑酷王',
-  '纸箱战略家',
+  '大橘为重',
+  '赤胆护院',
+  '机灵小话痨',
+  '干饭粘人精',
+  '聚宝进祥',
+  '脑洞永动机',
+  '初生小软萌',
   '呼噜低音炮',
-  '贴腿粘人精',
-  '歪头杀狙击手',
-  '社牛外交官',
-  '窗台情报局长',
-  '微笑治愈师'
+  '纸箱战略家',
+  '窗台情报员'
 ];
 
 export const HOBBY_CHIPS = [

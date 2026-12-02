@@ -443,7 +443,12 @@
               <!-- 4. 图标与文案 -->
               <div class="axis-pane" id="pane-badge">
                 <div class="sub-block">
-                  <h3>顶部能量圆章图标</h3>
+                  <h3>主子性格类型（9 大性格 · 联动右上角图标、特性与右侧星级）</h3>
+                  <div class="icon-grid" id="personality-type-grid"></div>
+                </div>
+
+                <div class="sub-block">
+                  <h3>右上角专属性格圆章（默认随性格联动）</h3>
                   <div class="icon-grid" id="badge-grid"></div>
                 </div>
 
@@ -488,13 +493,13 @@
 
                   <div class="field-row">
                     <div class="slider-card__row" style="margin-bottom:6px;">
-                      <span class="field-label">性格特性与日常爱好（30+ 预制随机库）</span>
+                      <span class="field-label">专属趣味称号与日常爱好（左上角铭牌 + 底部三栏）</span>
                       <button type="button" class="btn-chip" id="btn-random-traits">🎲 随机换一组</button>
                     </div>
                     <div class="two-col" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
                       <div>
-                        <label for="input-personality">主子性格 / 特性</label>
-                        <input type="text" id="input-personality" maxlength="10" placeholder="如：干饭雷达满格">
+                        <label for="input-personality">专属趣味称号</label>
+                        <input type="text" id="input-personality" maxlength="8" placeholder="如：大橘为重 / 干饭粘人精">
                       </div>
                       <div>
                         <label for="input-hobby">日常爱好</label>
@@ -1398,7 +1403,7 @@
   <!-- 全局轻提示 -->
   <div class="toast" id="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="js/app.js?v=20261202a"></script>
+  <script type="module" src="js/app.js?v=20261202b"></script>
 </body>
 
 </html>

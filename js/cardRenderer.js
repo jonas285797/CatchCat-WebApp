@@ -1,5 +1,6 @@
 import {
   ENERGY_TYPES,
+  PERSONALITY_TYPES,
   CARD_LAYOUT_PRESETS,
   CARD_FRAME_SHAPES,
   CARD_BREAKOUT_LEVELS,
@@ -13,9 +14,12 @@ import {
   resolveSmartLayoutForPet,
   resolveSmartFXForPet,
   resolveSmartBackgroundForPet,
+  resolvePersonalityConfig,
+  resolvePetTitle,
+  damageToIconRating,
   sanitizeStreetLocation,
   formatCardGeneratedTime
-} from './presets.js?v=20261130h';
+} from './presets.js?v=20261202b';
 import { drawQRToCanvas } from './qr.js?v=20261128b';
 import { analyzeCutoutMoodMetrics } from './ai.js?v=20261130h';
 
@@ -321,15 +325,7 @@ export function resolveEffectiveFXId(card, cutoutImg = null, { forBack = false }
 export function resolveEffectiveBadgeId(card, { forBack = false } = {}) {
   const raw = forBack ? card.backBadgeIcon : card.badgeIcon;
   if (raw && raw !== 'auto') return raw;
-  const map = {
-    food: 'fish',
-    swift: 'bolt',
-    brawl: 'crown',
-    charm: 'heart',
-    dark: 'moon',
-    normal: 'paw'
-  };
-  return map[card.energyType] || 'paw';
+  return resolvePersonalityConfig(card).icon || 'heartPaw';
 }
 
 export function isLandscapeBackCard(card, cutoutImg = null) {
@@ -408,6 +404,141 @@ function drawBadgeVector(ctx, badgeId, cx, cy, size, color = '#ffffff') {
 
   const s = size;
   switch (badgeId) {
+    case 'heartPaw': {
+      // 亲人黏人型：爱心肉垫
+      ctx.beginPath();
+      ctx.moveTo(0, s * 0.64);
+      ctx.bezierCurveTo(-s * 0.80, s * 0.14, -s * 0.72, -s * 0.62, 0, -s * 0.22);
+      ctx.bezierCurveTo(s * 0.72, -s * 0.62, s * 0.80, s * 0.14, 0, s * 0.64);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.beginPath();
+      ctx.ellipse(0, s * 0.16, s * 0.20, s * 0.14, 0, 0, Math.PI * 2);
+      ctx.fill();
+      [[-0.22, -0.06], [0, -0.18], [0.22, -0.06]].forEach(([tx, ty]) => {
+        ctx.beginPath();
+        ctx.arc(s * tx, s * ty, s * 0.08, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      break;
+    }
+    case 'magnifierStar': {
+      // 好奇探索型：星芒放大镜
+      ctx.lineWidth = Math.max(1.2, s * 0.19);
+      ctx.beginPath();
+      ctx.arc(-s * 0.14, -s * 0.14, s * 0.44, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(s * 0.18, s * 0.18);
+      ctx.lineTo(s * 0.64, s * 0.64);
+      ctx.stroke();
+      drawFourPointStar(ctx, -s * 0.14, -s * 0.14, s * 0.25, 0.28);
+      break;
+    }
+    case 'boltPaw': {
+      // 狩猎活跃型：闪电猫爪
+      ctx.beginPath();
+      ctx.moveTo(s * 0.18, -s * 0.74);
+      ctx.lineTo(-s * 0.44, s * 0.06);
+      ctx.lineTo(s * 0.04, s * 0.06);
+      ctx.lineTo(-s * 0.20, s * 0.74);
+      ctx.lineTo(s * 0.46, -s * 0.08);
+      ctx.lineTo(-s * 0.02, -s * 0.08);
+      ctx.closePath();
+      ctx.fill();
+      [[-0.46, -0.44], [0.46, 0.44]].forEach(([tx, ty]) => {
+        ctx.beginPath();
+        ctx.arc(s * tx, s * ty, s * 0.13, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      break;
+    }
+    case 'crescentEye': {
+      // 高冷独立型：新月星瞳
+      ctx.beginPath();
+      ctx.arc(-s * 0.06, 0, s * 0.60, -0.35 * Math.PI, 0.55 * Math.PI, true);
+      ctx.bezierCurveTo(-s * 0.08, s * 0.16, -s * 0.04, -s * 0.28, -s * 0.26, -s * 0.54);
+      ctx.closePath();
+      ctx.fill();
+      drawFourPointStar(ctx, s * 0.36, -s * 0.20, s * 0.22, 0.26);
+      break;
+    }
+    case 'umbrellaShield': {
+      // 胆小敏感型：守护小伞
+      ctx.beginPath();
+      ctx.arc(0, -s * 0.02, s * 0.66, Math.PI, 0, false);
+      ctx.closePath();
+      ctx.fill();
+      ctx.lineWidth = Math.max(1.2, s * 0.16);
+      ctx.beginPath();
+      ctx.moveTo(0, -s * 0.02);
+      ctx.lineTo(0, s * 0.48);
+      ctx.arc(-s * 0.14, s * 0.48, s * 0.14, 0, Math.PI, false);
+      ctx.stroke();
+      break;
+    }
+    case 'doublePaw': {
+      // 同伴社交型：双爪碰拳
+      [-0.30, 0.30].forEach((ox) => {
+        ctx.beginPath();
+        ctx.ellipse(s * ox, s * 0.24, s * 0.23, s * 0.18, 0, 0, Math.PI * 2);
+        ctx.fill();
+        [[-0.16, -0.06], [0, -0.18], [0.16, -0.06]].forEach(([tx, ty]) => {
+          ctx.beginPath();
+          ctx.arc(s * (ox + tx), s * ty, s * 0.085, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      });
+      drawFourPointStar(ctx, 0, -s * 0.48, s * 0.20, 0.28);
+      break;
+    }
+    case 'flameCrown': {
+      // 傲娇霸王型：火焰皇冠
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.62, s * 0.44);
+      ctx.lineTo(-s * 0.72, -s * 0.30);
+      ctx.lineTo(-s * 0.26, s * 0.04);
+      ctx.lineTo(0, -s * 0.68);
+      ctx.lineTo(s * 0.26, s * 0.04);
+      ctx.lineTo(s * 0.72, -s * 0.30);
+      ctx.lineTo(s * 0.62, s * 0.44);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillRect(-s * 0.58, s * 0.52, s * 1.16, s * 0.15);
+      break;
+    }
+    case 'sparkleGem': {
+      // 精致臭美型：闪耀星钻
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.34, -s * 0.48);
+      ctx.lineTo(s * 0.34, -s * 0.48);
+      ctx.lineTo(s * 0.64, -s * 0.08);
+      ctx.lineTo(0, s * 0.64);
+      ctx.lineTo(-s * 0.64, -s * 0.08);
+      ctx.closePath();
+      ctx.fill();
+      drawFourPointStar(ctx, s * 0.44, -s * 0.54, s * 0.22, 0.24);
+      break;
+    }
+    case 'whirlPaw': {
+      // 随性小邋遢：调皮旋风
+      ctx.lineWidth = Math.max(1.2, s * 0.16);
+      ctx.beginPath();
+      for (let t = 0; t <= 18; t += 1) {
+        const a = t * 0.48;
+        const r = (t / 18) * s * 0.60;
+        const px = Math.cos(a) * r;
+        const py = Math.sin(a) * r;
+        if (t === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      [[-0.46, -0.44], [0.50, -0.32]].forEach(([tx, ty]) => {
+        ctx.beginPath();
+        ctx.arc(s * tx, s * ty, s * 0.11, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      break;
+    }
     case 'bolt': {
       ctx.beginPath();
       ctx.moveTo(s * 0.14, -s * 0.72);
@@ -1728,6 +1859,8 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
   const borderId = resolveEffectiveBorderId(card);
   const border = BORDER_PRESETS.find((b) => b.id === borderId) || BORDER_PRESETS[1];
   const fxId = resolveEffectiveFXId(card, cutoutImg);
+  const pCfg = resolvePersonalityConfig(card);
+  const petTitle = resolvePetTitle(card);
   const badgeId = resolveEffectiveBadgeId(card);
   const foilIntensity = card.foilIntensity ?? 0.85;
   const rimTint = getRimTintForCard(bgId, energy);
@@ -2165,71 +2298,67 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
     ctx.restore();
   }
 
-  // 6. Ability & Attack Section（紧致分组于上半段，与底部档案条拉开呼吸间距，字体饱满有印刷浮雕感）
+  // 6. 特性（统一展示 9 大标准性格 + 完整表现说明）& 互动栏（左侧去球、右侧以 1~5 枚专属性格图标代表数值星级）
   let cursorY = skillTopY;
-  const compactSkills = cursorY >= 278;
+  const compactSkills = cursorY >= 274;
   const contentLeft = 15;
   const contentRight = W - 15;
   const contentW = contentRight - contentLeft;
 
   ctx.save();
-  if (card.abilityName) {
-    // 1:1 官方立体红药丸胶囊「特  性」
-    ctx.save();
-    roundPath(ctx, contentLeft, cursorY + 1.2, 44, 16, 8);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
-    ctx.fill();
-    roundPath(ctx, contentLeft, cursorY, 44, 16, 8);
-    ctx.fillStyle = makeLinearGrad(ctx, contentLeft, cursorY, contentLeft, cursorY + 16, ['#f22630', '#c7111c', '#9c0a13']);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(90, 6, 12, 0.72)';
-    ctx.lineWidth = 0.75;
-    ctx.stroke();
-    roundPath(ctx, contentLeft + 0.8, cursorY + 0.8, 42.4, 14.4, 7.2);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
-    ctx.lineWidth = 0.65;
-    ctx.stroke();
-    ctx.restore();
+  // 1:1 官方立体红药丸胶囊「特  性」
+  ctx.save();
+  roundPath(ctx, contentLeft, cursorY + 1.2, 44, 15.5, 7.8);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+  ctx.fill();
+  roundPath(ctx, contentLeft, cursorY, 44, 15.5, 7.8);
+  ctx.fillStyle = makeLinearGrad(ctx, contentLeft, cursorY, contentLeft, cursorY + 15.5, ['#f22630', '#c7111c', '#9c0a13']);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(90, 6, 12, 0.72)';
+  ctx.lineWidth = 0.75;
+  ctx.stroke();
+  roundPath(ctx, contentLeft + 0.8, cursorY + 0.8, 42.4, 13.9, 7.0);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+  ctx.lineWidth = 0.65;
+  ctx.stroke();
+  ctx.restore();
 
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `900 8.5px ${FONT_STACK}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('特  性', contentLeft + 22, cursorY + 8.3);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `900 8.4px ${FONT_STACK}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('特  性', contentLeft + 22, cursorY + 8.0);
 
-    // 特性标题：900 超粗黑 + 清晰对比描边与光影，彻底告别报纸平字感
-    const abName = (card.abilityName || '').slice(0, 14);
-    ctx.save();
-    ctx.font = `900 13.2px ${FONT_STACK}`;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = panelTheme.abilityStroke || 'rgba(255,255,255,0.85)';
-    ctx.lineWidth = 2.4;
-    ctx.strokeText(abName, contentLeft + 51, cursorY + 8.3);
-    ctx.fillStyle = panelTheme.abilityInk;
-    ctx.fillText(abName, contentLeft + 51, cursorY + 8.3);
-    ctx.restore();
+  // 特性标题：统一显示 9 大标准性格名（如「高冷独立型」）
+  ctx.save();
+  ctx.font = `900 13.0px ${FONT_STACK}`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = panelTheme.abilityStroke || 'rgba(255,255,255,0.85)';
+  ctx.lineWidth = 2.4;
+  ctx.strokeText(pCfg.name, contentLeft + 51, cursorY + 8.0);
+  ctx.fillStyle = panelTheme.abilityInk;
+  ctx.fillText(pCfg.name, contentLeft + 51, cursorY + 8.0);
+  ctx.restore();
 
-    cursorY += 19.5;
-    ctx.save();
-    if (panelTheme.shadow) {
-      ctx.shadowColor = 'rgba(0,0,0,0.62)';
-      ctx.shadowBlur = 2.5;
-    }
-    ctx.fillStyle = panelTheme.subInk;
-    ctx.font = `600 9.4px ${FONT_STACK}`;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    const abLines = wrapTextLines(ctx, card.abilityDesc || '', contentW - 4, compactSkills ? 1 : 2);
-    abLines.forEach((line, i) => {
-      ctx.fillText(line, contentLeft + 1, cursorY + i * 12.2);
-    });
-    ctx.restore();
-    cursorY += Math.max(13, abLines.length * 12.2) + (compactSkills ? 5 : 7);
-  } else {
-    cursorY += 8;
+  cursorY += 18.0;
+  ctx.save();
+  if (panelTheme.shadow) {
+    ctx.shadowColor = 'rgba(0,0,0,0.62)';
+    ctx.shadowBlur = 2.5;
   }
+  ctx.fillStyle = panelTheme.subInk;
+  ctx.font = `600 ${compactSkills ? 8.6 : 9.1}px ${FONT_STACK}`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  const abLineH = compactSkills ? 10.6 : 11.6;
+  const abLines = wrapTextLines(ctx, pCfg.desc, contentW - 2, 2);
+  abLines.forEach((line, i) => {
+    ctx.fillText(line, contentLeft + 1, cursorY + i * abLineH);
+  });
+  ctx.restore();
+  cursorY += Math.max(11, abLines.length * abLineH) + (compactSkills ? 4.0 : 5.5);
 
   // 柔和微分隔线
   ctx.strokeStyle = panelTheme.divider;
@@ -2244,100 +2373,92 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
     : [{
         name: card.attackName || '呼噜震击',
         damage: card.attackDamage ?? 120,
-        description: card.attackDesc || '',
-        costs: [card.energyType || 'food', 'normal']
+        description: card.attackDesc || ''
       }];
   const maxVisibleAttacks = (layout === 'halfBreakout' && (card.breakoutLevel || 'normal') === 'mega') ? 1 : 2;
   const visibleAttacks = rawAttacks.slice(0, maxVisibleAttacks);
   const isMultiAttack = visibleAttacks.length >= 2;
 
-  cursorY += compactSkills ? 11 : (isMultiAttack ? 11.5 : 14);
+  cursorY += compactSkills ? 9.5 : (isMultiAttack ? 10.5 : 13);
 
-  // Attack Rows（三端统一：支持双招式 + 真实能量球消耗 + 招式说明，精准留白不撞底部档案条）
-  visibleAttacks.forEach((atk, aIdx) => {
+  // 互动/技能行（左侧直接左对齐名称；右侧以 1~5 枚专属性格图标代表数值星级，绝不溢出底部档案条）
+  visibleAttacks.forEach((atk) => {
     if (cursorY > 362) return;
-    const costList = Array.isArray(atk.costs) && atk.costs.length
-      ? atk.costs.slice(0, 4)
-      : (aIdx === 0 ? [card.energyType || 'food'] : [card.energyType || 'food', 'normal']);
-    const orbR = isMultiAttack ? 6.5 : 7.2;
-    const orbStep = isMultiAttack ? 14.5 : 16.5;
+    const rating = damageToIconRating(atk.damage);
+    const iconR = isMultiAttack ? 5.6 : 6.2;
+    const iconStep = isMultiAttack ? 13.0 : 14.4;
+    const iconsTotalW = iconStep * 4 + iconR * 2;
+    const iconsStartX = contentRight - iconsTotalW + iconR;
 
-    costList.forEach((costKey, idx) => {
-      const costEnergy = getEnergyConfig(costKey);
-      const px = contentLeft + orbR + 0.5 + idx * orbStep;
-      const py = cursorY + 0.5;
+    for (let i = 0; i < 5; i += 1) {
+      const filled = i < rating;
+      const ix = iconsStartX + i * iconStep;
+      const iy = cursorY + 0.5;
       ctx.save();
-      ctx.beginPath();
-      ctx.arc(px, py + 1.0, orbR, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
-      ctx.fill();
-      const pg = ctx.createRadialGradient(px - 2.0, py - 2.0, 1, px, py, orbR);
-      pg.addColorStop(0, costEnergy.orb[0]);
-      pg.addColorStop(1, costEnergy.orb[1]);
-      ctx.beginPath();
-      ctx.arc(px, py, orbR, 0, Math.PI * 2);
-      ctx.fillStyle = pg;
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(12,18,28,0.42)';
-      ctx.lineWidth = 0.65;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(px, py, orbR - 0.8, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
-      ctx.lineWidth = 0.65;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(px - 2.0, py - 2.2, 1.8, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255,255,255,0.68)';
-      ctx.fill();
-      const orbBadgeMap = { food: 'fish', swift: 'bolt', brawl: 'crown', charm: 'heart', dark: 'moon', normal: 'paw' };
-      drawBadgeVector(ctx, orbBadgeMap[costKey] || 'paw', px, py + 0.2, orbR * 0.68, costKey === 'normal' ? '#141820' : '#ffffff');
+      if (filled) {
+        ctx.beginPath();
+        ctx.arc(ix, iy + 0.8, iconR, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.20)';
+        ctx.fill();
+        const ig = ctx.createRadialGradient(ix - 1.5, iy - 1.5, 0.8, ix, iy, iconR);
+        ig.addColorStop(0, pCfg.colors[0]);
+        ig.addColorStop(1, pCfg.colors[1]);
+        ctx.beginPath();
+        ctx.arc(ix, iy, iconR, 0, Math.PI * 2);
+        ctx.fillStyle = ig;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+        ctx.lineWidth = 0.6;
+        ctx.stroke();
+        drawBadgeVector(ctx, badgeId, ix, iy + 0.1, iconR * 0.66, '#ffffff');
+      } else {
+        ctx.beginPath();
+        ctx.arc(ix, iy, iconR, 0, Math.PI * 2);
+        ctx.fillStyle = panelTheme.useLight ? 'rgba(255,255,255,0.14)' : 'rgba(15,20,30,0.12)';
+        ctx.fill();
+        ctx.strokeStyle = panelTheme.useLight ? 'rgba(255,255,255,0.28)' : 'rgba(15,20,30,0.22)';
+        ctx.lineWidth = 0.55;
+        ctx.stroke();
+        drawBadgeVector(ctx, badgeId, ix, iy + 0.1, iconR * 0.62, panelTheme.useLight ? 'rgba(255,255,255,0.34)' : 'rgba(15,20,30,0.28)');
+      }
       ctx.restore();
-    });
+    }
 
     ctx.save();
     ctx.shadowColor = panelTheme.useLight ? 'rgba(0,0,0,0.62)' : 'rgba(255,255,255,0.65)';
     ctx.shadowBlur = 2.5;
     ctx.shadowOffsetY = 0.6;
-    const dmgNum = Number(atk.damage ?? 0);
-    const dmgText = dmgNum > 0 ? String(dmgNum) : '';
-    ctx.fillStyle = panelTheme.ink;
-    ctx.font = `900 ${isMultiAttack ? 18 : 20}px ${FONT_STACK}`;
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'middle';
-    if (dmgText) ctx.fillText(dmgText, contentRight, cursorY + 1);
-    const dmgW = dmgText ? ctx.measureText(dmgText).width : 0;
-
-    const atkX = contentLeft + costList.length * orbStep + 6;
-    const maxAtkW = Math.max(40, contentRight - dmgW - 8 - atkX);
-    let atkFont = isMultiAttack ? 12.8 : 13.8;
+    const maxAtkW = Math.max(60, iconsStartX - iconR - 8 - contentLeft);
+    let atkFont = isMultiAttack ? 12.6 : 13.6;
     ctx.font = `900 ${atkFont}px ${FONT_STACK}`;
     const atkName = atk.name || '呼噜震击';
-    while (ctx.measureText(atkName).width > maxAtkW && atkFont > 10.0) {
+    while (ctx.measureText(atkName).width > maxAtkW && atkFont > 9.8) {
       atkFont -= 0.5;
       ctx.font = `900 ${atkFont}px ${FONT_STACK}`;
     }
+    ctx.fillStyle = panelTheme.ink;
     ctx.textAlign = 'left';
-    ctx.fillText(atkName, atkX, cursorY + 1);
+    ctx.textBaseline = 'middle';
+    ctx.fillText(atkName, contentLeft, cursorY + 0.5);
     ctx.restore();
 
     const atkDesc = String(atk.description || '').trim();
-    if (atkDesc && cursorY + 18 <= 368) {
+    if (atkDesc && cursorY + 16 <= 368) {
       ctx.save();
       if (panelTheme.shadow) {
         ctx.shadowColor = 'rgba(0,0,0,0.58)';
         ctx.shadowBlur = 2;
       }
       ctx.fillStyle = panelTheme.subInk;
-      ctx.font = `600 8.6px ${FONT_STACK}`;
+      ctx.font = `600 8.4px ${FONT_STACK}`;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
       const dLines = wrapTextLines(ctx, atkDesc, contentW - 4, 1);
-      if (dLines[0]) ctx.fillText(dLines[0], contentLeft + 1, cursorY + 9.5);
+      if (dLines[0]) ctx.fillText(dLines[0], contentLeft + 1, cursorY + 8.5);
       ctx.restore();
-      cursorY += isMultiAttack ? 27 : 29;
+      cursorY += isMultiAttack ? 24.5 : 27;
     } else {
-      cursorY += isMultiAttack ? 20 : 22;
+      cursorY += isMultiAttack ? 18 : 20;
     }
   });
   ctx.restore();
@@ -2376,7 +2497,7 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
     ctx.stroke();
   }
 
-  const pLabel = (card.personalityTag || card.abilityName || '元气粘人').slice(0, 6);
+  const pLabel = petTitle.slice(0, 6);
   const hLabel = (card.hobbyTag || card.attackName || '晒太阳贴贴').slice(0, 7);
   const wtLabel = card.bodyWeight || (card.species === 'dog' ? '12.5kg' : '4.8kg');
 
@@ -2384,7 +2505,7 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
   ctx.font = `900 7.6px ${FONT_STACK}`;
   ctx.fillStyle = panelTheme.barInk;
   ctx.textAlign = 'left';
-  ctx.fillText(`性格 ${pLabel}`, barLeft + 10, statY + statH * 0.5 + 0.5);
+  ctx.fillText(`称号 ${pLabel}`, barLeft + 10, statY + statH * 0.5 + 0.5);
   ctx.textAlign = 'center';
   ctx.fillText(`爱好 ${hLabel}`, W * 0.51, statY + statH * 0.5 + 0.5);
   ctx.textAlign = 'right';
@@ -2556,9 +2677,15 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
       ctx.fillRect(plate.x, plate.y, plate.w, 46);
       ctx.restore();
     }
-    const stageText = (card.stage || '基础形态').slice(0, 6);
-    ctx.font = `900 8.2px ${FONT_STACK}`;
-    const stageW = Math.min(60, Math.max(46, ctx.measureText(stageText).width + 15));
+    // 左上角金属银梯形铭牌：展示专属趣味称号（如「大橘为重」「干饭粘人精」「脑洞永动机」）
+    const stageText = petTitle.slice(0, 6);
+    let stageFont = 8.0;
+    ctx.font = `900 ${stageFont}px ${FONT_STACK}`;
+    let stageW = Math.min(68, Math.max(46, ctx.measureText(stageText).width + 15));
+    while (ctx.measureText(stageText).width > stageW - 11 && stageFont > 6.4) {
+      stageFont -= 0.4;
+      ctx.font = `900 ${stageFont}px ${FONT_STACK}`;
+    }
     const stageX = 14;
     const stageY = 17;
     const stageH = 17.5;
@@ -2602,8 +2729,8 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
     ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
     ctx.fill();
     const orbG = ctx.createRadialGradient(orbX - 3.5, orbY - 3.5, 1.5, orbX, orbY, orbR);
-    orbG.addColorStop(0, energy.orb[0]);
-    orbG.addColorStop(1, energy.orb[1]);
+    orbG.addColorStop(0, pCfg.colors[0]);
+    orbG.addColorStop(1, pCfg.colors[1]);
     ctx.beginPath();
     ctx.arc(orbX, orbY, orbR, 0, Math.PI * 2);
     ctx.fillStyle = orbG;

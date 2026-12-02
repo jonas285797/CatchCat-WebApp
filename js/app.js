@@ -1,5 +1,6 @@
 import {
   ENERGY_TYPES,
+  PERSONALITY_TYPES,
   CARD_LAYOUT_PRESETS,
   CARD_FRAME_SHAPES,
   CARD_BREAKOUT_LEVELS,
@@ -19,13 +20,16 @@ import {
   CARD_RARITY_PRESETS,
   resolveAdaptiveFX,
   inferPetMoodProfile,
+  resolvePersonalityConfig,
+  resolvePetTitle,
+  migrateCardToV3,
   computeCardRarity,
   matchCatalogBreed,
   resolveCardSpecies,
   sanitizeStreetLocation,
   formatCardGeneratedTime,
   pickRandomPetTraits
-} from './presets.js?v=20261130h';
+} from './presets.js?v=20261202b';
 import {
   loadImageCached,
   getEnergyConfig,
@@ -41,7 +45,7 @@ import {
   renderCardBackToCanvas,
   renderCardFoilMaskToCanvas,
   exportCard4KBlob
-} from './cardRenderer.js?v=20261202a';
+} from './cardRenderer.js?v=20261202b';
 import { PRINT_CRAFT_PRESETS, exportPrintPackageZip } from './printPackage.js?v=20261130h';
 import { WebCutoutEngine, preloadNeuralMatting } from './cutout.js?v=20261201f';
 import { getAISettings, saveAISettings, analyzePetSmart, analyzeCutoutMoodMetrics } from './ai.js?v=20261130h';
@@ -56,7 +60,7 @@ import {
   pushCardToCloud,
   deleteCardFromCloud,
   syncCardsBidirectional
-} from './cloudSync.js?v=20261201d';
+} from './cloudSync.js?v=20261202b';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -238,6 +242,7 @@ const dom = {
   foilVal: $('#foil-intensity-val'),
   fxGrid: $('#fx-grid'),
   fxLabel: $('#fx-current-label'),
+  personalityTypeGrid: $('#personality-type-grid'),
   badgeGrid: $('#badge-grid'),
 
   inputName: $('#input-card-name'),
@@ -816,7 +821,13 @@ function syncControlsFromCurrentCard() {
     `;
   }
 
-  // Badge tiles & metadata inputs (badge independent per face)
+  // 9 大性格类型 + 顶部圆章（默认随性格联动）
+  const activePType = resolvePersonalityConfig(card).id;
+  if (dom.personalityTypeGrid) {
+    $$('.icon-tile', dom.personalityTypeGrid).forEach((el) => {
+      el.classList.toggle('is-active', el.dataset.id === activePType);
+    });
+  }
   const badgeId = isBack ? (card.backBadgeIcon || 'auto') : (card.badgeIcon || 'auto');
   $$('.icon-tile', dom.badgeGrid).forEach((el) => {
     el.classList.toggle('is-active', el.dataset.id === badgeId);
@@ -836,14 +847,15 @@ function syncControlsFromCurrentCard() {
     btn.classList.toggle('is-active', btn.dataset.id === (card.energyType || 'food'));
   });
 
+  const resolvedTitle = resolvePetTitle(card);
   if (dom.inputPersonality) {
-    dom.inputPersonality.value = card.personalityTag || card.abilityName || '';
+    dom.inputPersonality.value = resolvedTitle;
   }
   if (dom.inputHobby) {
     dom.inputHobby.value = card.hobbyTag || card.attackName || '';
   }
   $$('.chip-pill', dom.personalityChips).forEach((btn) => {
-    btn.classList.toggle('is-active', btn.dataset.val === (card.personalityTag || card.abilityName || ''));
+    btn.classList.toggle('is-active', btn.dataset.val === resolvedTitle);
   });
   $$('.chip-pill', dom.hobbyChips).forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.val === (card.hobbyTag || card.attackName || ''));
@@ -1045,6 +1057,30 @@ function buildStaticPalettes() {
     dom.fxGrid.appendChild(btn);
   });
 
+  // 4b. 9 大标准性格选择网格（一键联动右上角专属图标、特性说明与右侧星级图标）
+  if (dom.personalityTypeGrid) {
+    dom.personalityTypeGrid.innerHTML = '';
+    PERSONALITY_TYPES.forEach((pt) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'icon-tile';
+      btn.dataset.id = pt.id;
+      btn.innerHTML = `
+        <span class="glyph">${pt.symbol}</span>
+        <span>${pt.name.replace(/型$/, '')}</span>
+      `;
+      btn.addEventListener('click', () => {
+        state.currentCard.personalityType = pt.id;
+        state.currentCard.abilityName = pt.name;
+        state.currentCard.abilityDesc = pt.desc;
+        state.currentCard.badgeIcon = 'auto';
+        syncControlsFromCurrentCard();
+        scheduleStudioRender();
+      });
+      dom.personalityTypeGrid.appendChild(btn);
+    });
+  }
+
   // 5. Badge Icon Grid
   dom.badgeGrid.innerHTML = '';
   BADGE_PRESETS.forEach((item) => {
@@ -1084,23 +1120,27 @@ function buildStaticPalettes() {
   renderDexSubfilters();
   renderCatalogFilters();
 
-  // 7. Random Traits Button + Personality & Hobby Quick Chips + Cutout Breed Picks
+  // 7. Random Traits Button + Fun Title & Hobby Quick Chips + Cutout Breed Picks
   dom.btnRandomTraits?.addEventListener('click', () => {
     const traits = pickRandomPetTraits({
       species: resolveCardSpecies(state.currentCard),
-      excludeAbility: state.currentCard.abilityName || state.currentCard.personalityTag || '',
+      excludeAbility: resolvePetTitle(state.currentCard),
       excludeHobby: state.currentCard.hobbyTag || ''
     });
-    state.currentCard.personalityTag = traits.personalityTag;
+    state.currentCard.personalityType = traits.personalityType;
+    state.currentCard.petTitle = traits.petTitle;
+    state.currentCard.stage = traits.petTitle;
+    state.currentCard.personalityTag = traits.petTitle;
     state.currentCard.abilityName = traits.abilityName;
     state.currentCard.abilityDesc = traits.abilityDesc;
+    state.currentCard.badgeIcon = 'auto';
     state.currentCard.hobbyTag = traits.hobbyTag;
     state.currentCard.attackName = traits.attackName;
     state.currentCard.attackDamage = traits.attackDamage;
     state.currentCard.flavorText = traits.flavorText;
     syncControlsFromCurrentCard();
     scheduleStudioRender();
-    showToast(`已随机切换：「${traits.abilityName}」·「${traits.hobbyTag}」`);
+    showToast(`已随机切换：「${traits.abilityName}」· 称号「${traits.petTitle}」`);
   });
 
   if (dom.personalityChips) {
@@ -1112,8 +1152,9 @@ function buildStaticPalettes() {
       btn.dataset.val = label;
       btn.textContent = label;
       btn.addEventListener('click', () => {
+        state.currentCard.petTitle = label;
+        state.currentCard.stage = label;
         state.currentCard.personalityTag = label;
-        state.currentCard.abilityName = label;
         syncControlsFromCurrentCard();
         scheduleStudioRender();
       });
@@ -2633,8 +2674,10 @@ function bindEvents() {
     scheduleStudioRender();
   });
   dom.inputPersonality?.addEventListener('input', () => {
-    state.currentCard.personalityTag = dom.inputPersonality.value;
-    state.currentCard.abilityName = dom.inputPersonality.value || state.currentCard.abilityName;
+    const val = dom.inputPersonality.value;
+    state.currentCard.petTitle = val;
+    state.currentCard.stage = val;
+    state.currentCard.personalityTag = val;
     scheduleStudioRender();
   });
   dom.inputHobby?.addEventListener('input', () => {
@@ -3600,8 +3643,9 @@ function bindEvents() {
 
 // ═══════════════════════ BOOTSTRAP ═══════════════════════
 async function init() {
-  state.cards = await loadAllCards();
-  state.currentCard = deepClone(state.cards[0] || SAMPLE_CARDS[0]);
+  const rawLoaded = await loadAllCards();
+  state.cards = rawLoaded.map((c) => migrateCardToV3(c));
+  state.currentCard = migrateCardToV3(deepClone(state.cards[0] || SAMPLE_CARDS[0]));
 
   buildStaticPalettes();
   renderSnackGrid();
