@@ -23,6 +23,7 @@ import {
 import { drawQRToCanvas } from './qr.js?v=20261128b';
 import { analyzeCutoutMoodMetrics } from './ai.js?v=20261130h';
 
+export const RENDER_ENGINE_VERSION = 'v4';
 export const CARD_MM_W = 63;
 export const CARD_MM_H = 88;
 export const CARD_LOGICAL_W = 326;
@@ -1850,11 +1851,17 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
   const breakoutCfg = resolveBreakoutConfig(card);
   // 画窗内背景 (backgroundStyle) 与 整张卡底背景 (cardBodyBgStyle) 100% 独立，绝不联动！
   const bgId = resolveEffectiveBgId(card, cutoutImg);
+  const windowBgPreset = BACKGROUND_PRESETS.find((b) => b.id === bgId) || null;
   const bodyBgId = card.cardBodyBgStyle || 'energy';
   const bodyBgPreset = bodyBgId !== 'energy' ? (BACKGROUND_PRESETS.find((b) => b.id === bodyBgId) || null) : null;
-  const effectiveDarkBody = isFullArt ? true : (bodyBgPreset ? !bodyBgPreset.bright : !energy.bright);
-  // 默认自动模式只在「全幅满画」启用全幅渐隐压底；经典有框与半面破窗默认直接铺在卡底上，杜绝两侧缝隙与分裂感！
-  const panelStyle = resolveEffectivePanelStyle(card, isFullArt);
+  // 全幅满画同样随场景明暗自适应（亮色晴空/樱花用深墨字+柔白底衬，深色夜空用亮白字+深邃底衬）
+  const effectiveDarkBody = isFullArt
+    ? (windowBgPreset ? !windowBgPreset.bright : true)
+    : (bodyBgPreset ? !bodyBgPreset.bright : !energy.bright);
+  const rawPanelStyle = card?.cardPanelStyle;
+  const panelStyle = (rawPanelStyle && rawPanelStyle !== 'auto' && CARD_PANEL_STYLES.some((p) => p.id === rawPanelStyle))
+    ? rawPanelStyle
+    : (isFullArt && effectiveDarkBody ? 'glassDark' : 'tcgClassic');
 
   const borderId = resolveEffectiveBorderId(card);
   const border = BORDER_PRESETS.find((b) => b.id === borderId) || BORDER_PRESETS[1];
@@ -2106,17 +2113,18 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
     let baseW, baseH, dx, dy;
 
     if (isFullArt) {
-      const targetW = plate.w * 0.96;
-      const targetH = plate.h * 0.62;
+      // 对齐 iOS 全幅满画黄金构图：萌宠自然站立于 No.xxx 上方展示区，缩放放大时平滑延展至文字背后
+      const targetW = plate.w * 0.94;
+      const targetH = 206;
       const fit = Math.min(targetW / iw, targetH / ih);
-      baseW = iw * fit * 1.06;
-      baseH = ih * fit * 1.06;
+      baseW = iw * fit * 1.04;
+      baseH = ih * fit * 1.04;
       const drawW = baseW * userScale;
       const drawH = baseH * userScale;
       const ox = Number(card.subjectOffsetX || 0) * plate.w;
       const oy = Number(card.subjectOffsetY || 0) * plate.h;
       dx = plate.x + (plate.w - drawW) * 0.5 + ox;
-      dy = plate.y + 44 + (targetH - drawH) * 0.55 + oy;
+      dy = plate.y + 40 + (targetH - drawH) * 0.88 + oy;
       subjectBox = { x: dx, y: dy, w: drawW, h: drawH };
     } else if (isClassic) {
       // 经典有框版：舒适收纳于画框内部
@@ -2222,12 +2230,19 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
       ctx.save();
       roundPath(ctx, plate.x, plate.y, plate.w, plate.h, plate.r);
       ctx.clip();
-      if (panelStyle === 'glassDark' || panelStyle === 'minimalClear') {
+      if (panelStyle === 'glassDark' || panelStyle === 'minimalClear' || panelStyle === 'tcgClassic') {
         const veil = ctx.createLinearGradient(0, 232, 0, H - 10);
-        veil.addColorStop(0, 'rgba(6, 12, 24, 0)');
-        veil.addColorStop(0.24, panelStyle === 'minimalClear' ? 'rgba(8, 14, 28, 0.34)' : 'rgba(8, 14, 28, 0.64)');
-        veil.addColorStop(0.62, panelStyle === 'minimalClear' ? 'rgba(6, 11, 24, 0.56)' : 'rgba(6, 11, 24, 0.80)');
-        veil.addColorStop(1, panelStyle === 'minimalClear' ? 'rgba(4, 8, 18, 0.72)' : 'rgba(4, 8, 18, 0.90)');
+        if (effectiveDarkBody) {
+          veil.addColorStop(0, 'rgba(6, 12, 24, 0)');
+          veil.addColorStop(0.24, panelStyle === 'minimalClear' ? 'rgba(8, 14, 28, 0.28)' : 'rgba(8, 14, 28, 0.56)');
+          veil.addColorStop(0.62, panelStyle === 'minimalClear' ? 'rgba(6, 11, 24, 0.46)' : 'rgba(6, 11, 24, 0.72)');
+          veil.addColorStop(1, panelStyle === 'minimalClear' ? 'rgba(4, 8, 18, 0.64)' : 'rgba(4, 8, 18, 0.84)');
+        } else {
+          veil.addColorStop(0, 'rgba(255, 255, 255, 0)');
+          veil.addColorStop(0.24, panelStyle === 'minimalClear' ? 'rgba(255, 255, 255, 0.18)' : 'rgba(255, 255, 255, 0.38)');
+          veil.addColorStop(0.65, panelStyle === 'minimalClear' ? 'rgba(255, 255, 255, 0.32)' : 'rgba(255, 255, 255, 0.52)');
+          veil.addColorStop(1, panelStyle === 'minimalClear' ? 'rgba(255, 255, 255, 0.44)' : 'rgba(255, 255, 255, 0.64)');
+        }
         ctx.fillStyle = veil;
         ctx.fillRect(plate.x, 232, plate.w, H - 242);
       }
@@ -2666,12 +2681,12 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
 
   // 11. 顶栏 Header（唯一位于宠物之上的层级：金属银梯形阶级标 + 宠物名称 + 立体青绿 ex + HP + 水晶能量球）
   if (drawHeader) {
-    if (isFullArt) {
+    if (isFullArt && effectiveDarkBody) {
       ctx.save();
       roundPath(ctx, plate.x, plate.y, plate.w, plate.h, plate.r);
       ctx.clip();
       const topScrim = ctx.createLinearGradient(0, plate.y, 0, 56);
-      topScrim.addColorStop(0, 'rgba(6, 10, 22, 0.62)');
+      topScrim.addColorStop(0, 'rgba(6, 10, 22, 0.52)');
       topScrim.addColorStop(1, 'rgba(6, 10, 22, 0)');
       ctx.fillStyle = topScrim;
       ctx.fillRect(plate.x, plate.y, plate.w, 46);
@@ -3397,13 +3412,13 @@ export function renderCardFoilMaskToCanvas(canvas, card, cutoutImg, scale = 1.5)
     const userScale = Math.max(0.55, Math.min(2.1, Number(card.subjectScale || 1)));
     let dx, dy, drawW, drawH;
     if (isFullArt) {
-      const targetW = plate.w * 0.96;
-      const targetH = plate.h * 0.62;
+      const targetW = plate.w * 0.94;
+      const targetH = 206;
       const fit = Math.min(targetW / iw, targetH / ih);
-      drawW = iw * fit * 1.06 * userScale;
-      drawH = ih * fit * 1.06 * userScale;
+      drawW = iw * fit * 1.04 * userScale;
+      drawH = ih * fit * 1.04 * userScale;
       dx = plate.x + (plate.w - drawW) * 0.5 + Number(card.subjectOffsetX || 0) * plate.w;
-      dy = plate.y + 44 + (targetH - drawH) * 0.55 + Number(card.subjectOffsetY || 0) * plate.h;
+      dy = plate.y + 40 + (targetH - drawH) * 0.88 + Number(card.subjectOffsetY || 0) * plate.h;
     } else if (isClassic) {
       const fit = Math.min((artRect.w * 0.88) / iw, (artRect.h * 0.90) / ih);
       drawW = iw * fit * userScale;
