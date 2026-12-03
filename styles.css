@@ -3144,11 +3144,19 @@ body.tab-showcase .topbar {
 }
 
 .inspect-bottom-bar {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1.25fr;
+  display: flex;
+  align-items: stretch;
   gap: 10px;
   position: relative;
   z-index: 20;
+}
+
+.inspect-bottom-bar > .inspect-action-btn {
+  flex: 1 1 0;
+}
+
+.inspect-bottom-bar > .inspect-export-wrap {
+  flex: 1.2 1 0;
 }
 
 .inspect-action-btn {
