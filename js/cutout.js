@@ -352,10 +352,10 @@ export class WebCutoutEngine {
     const coreH = maxY - minY + 1;
     if (coreW < 16 || coreH < 16) return;
 
-    const zY0 = Math.max(0, maxY - Math.round(coreH * 0.14));
-    const zY1 = Math.min(h - 1, maxY + Math.round(coreH * 0.16));
-    const zX0 = Math.max(0, minX - Math.round(coreW * 0.18));
-    const zX1 = Math.min(w - 1, maxX + Math.round(coreW * 0.18));
+    const zY0 = Math.max(0, maxY - Math.round(coreH * 0.10));
+    const zY1 = Math.min(h - 1, maxY + Math.round(coreH * 0.10));
+    const zX0 = Math.max(0, minX - Math.round(coreW * 0.10));
+    const zX1 = Math.min(w - 1, maxX + Math.round(coreW * 0.10));
 
     const visited = new Uint8Array(n);
     const queue = new Int32Array(n);
@@ -365,7 +365,7 @@ export class WebCutoutEngine {
       const row = y * w;
       for (let x = minX; x <= maxX; x++) {
         const idx = row + x;
-        if (alpha[idx] >= 0.55) {
+        if (alpha[idx] >= 0.62) {
           visited[idx] = 1;
           queue[tail++] = idx;
         }
@@ -381,18 +381,18 @@ export class WebCutoutEngine {
       const sat = mx > 0 ? (mx - mn) / mx : 0;
       const sVal = sal ? sal[idx] : 0.2;
 
-      if (luma < 0.14 && sVal < 0.30) return 0;
+      // 严格排除灰白低饱和文字水印（如底部抖音号/小红书水印）与暗影杂物
+      if (luma < 0.16 && sVal < 0.36) return 0;
+      if (sat < 0.14 && luma > 0.50 && sVal < 0.55) return 0;
 
       // 1. 人手肤色特征
-      const isSkin = r > 80 && g > 38 && b > 20 && r > g && r > b && (r - mn) > 14 && (r - g) > 8 && luma < 0.88;
-      if (isSkin && sVal >= 0.08) return Math.min(0.95, 0.72 + sVal * 0.35);
+      const isSkin = r > 88 && g > 44 && b > 24 && r > g && r > b && (r - mn) > 18 && (r - g) > 10 && luma < 0.85;
+      if (isSkin && sVal >= 0.18) return Math.min(0.95, 0.72 + sVal * 0.35);
 
       // 2. 树杈 / 木质栖杠特征
-      const isWood = r >= g * 0.92 && g >= b * 0.82 && sat >= 0.08 && sat <= 0.68 && luma >= 0.16 && luma <= 0.74;
-      if (isWood && sVal >= 0.12) return Math.min(0.92, 0.65 + sVal * 0.40);
+      const isWood = r >= g * 0.94 && g >= b * 0.84 && sat >= 0.14 && sat <= 0.65 && luma >= 0.18 && luma <= 0.68;
+      if (isWood && sVal >= 0.22) return Math.min(0.92, 0.65 + sVal * 0.40);
 
-      // 3. 通用中等显著性紧邻支撑物
-      if (sVal >= 0.24 && luma >= 0.16) return Math.min(0.90, 0.50 + sVal * 0.55);
       return 0;
     };
 
@@ -1054,7 +1054,7 @@ export class WebCutoutEngine {
     for (let i = 0; i < n; i++) {
       if (labels[i] === bestLabel) primaryBin[i] = 1;
     }
-    const keepGap = Math.max(7, Math.round(Math.min(w, h) * 0.02));
+    const keepGap = Math.max(4, Math.round(Math.min(w, h) * 0.012));
     const nearPrimary = this.boxMean(primaryBin, w, h, keepGap);
 
     const compTouchesPrimary = new Uint8Array(label + 1);
@@ -1066,7 +1066,7 @@ export class WebCutoutEngine {
       }
     }
 
-    const minKeep = Math.max(16, Math.floor(bestSize * 0.018));
+    const minKeep = Math.max(24, Math.floor(bestSize * 0.024));
     const keepComp = new Uint8Array(label + 1);
     keepComp[bestLabel] = 1;
     for (let k = 1; k <= label; k++) {
@@ -1075,7 +1075,7 @@ export class WebCutoutEngine {
       }
     }
 
-    // 仅允许紧贴已保留主体 4px 边缘之内的羽化半透明过渡留存，消灭全部游离淡影
+    // 仅允许紧贴已保留主体 2px 边缘之内的羽化半透明过渡留存，彻底清除脚边水印字迹与游离淡影
     const keptBin = new Float32Array(n);
     for (let i = 0; i < n; i++) {
       const lb = labels[i];
@@ -1085,7 +1085,7 @@ export class WebCutoutEngine {
         alpha[i] = 0;
       }
     }
-    const fringeZone = this.boxMean(keptBin, w, h, 4);
+    const fringeZone = this.boxMean(keptBin, w, h, 2);
     for (let i = 0; i < n; i++) {
       if (labels[i] === 0 && fringeZone[i] <= 0.001) {
         alpha[i] = 0;

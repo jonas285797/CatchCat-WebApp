@@ -46,13 +46,13 @@ import {
   renderCardFoilMaskToCanvas,
   renderStandardCardBundle,
   exportCard4KBlob
-} from './cardRenderer.js?v=20261203a';
+} from './cardRenderer.js?v=20261203c';
 import { PRINT_CRAFT_PRESETS, exportPrintPackageZip } from './printPackage.js?v=20261202c';
-import { WebCutoutEngine, preloadNeuralMatting } from './cutout.js?v=20261202c';
+import { WebCutoutEngine, preloadNeuralMatting } from './cutout.js?v=20261203c';
 import { getAISettings, saveAISettings, analyzePetSmart, analyzeCutoutMoodMetrics } from './ai.js?v=20261130h';
 import { LEGAL_TABS, LEGAL_DOCUMENTS } from './legal.js?v=20261128c';
 import { loadAllCards, upsertCard, removeCard, getTrainerLevelInfo, grantTrainerXP } from './storage.js?v=20261128b';
-import { Card3DShowcase } from './showcase3d.js?v=20261203b';
+import { Card3DShowcase } from './showcase3d.js?v=20261203c';
 import {
   getCloudSession,
   registerCloudAccount,
@@ -1877,8 +1877,7 @@ function renderBreedCatalogWall() {
     const sub = document.createElement('span');
     sub.className = 'dex-catalog-sub';
     if (unlocked) {
-      const bestHp = Math.max(...matched.map((c) => Number(c.hp || 0)));
-      sub.textContent = `最高 HP ${bestHp}`;
+      sub.textContent = `已收录 ${matched.length} 张`;
     } else {
       sub.textContent = b.coat || '待发现';
     }
@@ -2016,7 +2015,7 @@ async function renderDexGrid() {
     const title = document.createElement('strong');
     title.textContent = getCardDisplayTitle(card);
     const sub = document.createElement('span');
-    sub.textContent = `${en.emoji} HP ${card.hp ?? 180} · ${card.breedName || '萌宠'}`;
+    sub.textContent = `${card.breedName || '萌宠'} · ${resolvePersonalityConfig(card).name}`;
     meta.appendChild(title);
     meta.appendChild(sub);
 
@@ -2552,26 +2551,81 @@ function bindEvents() {
     }
   });
 
-  // 4K Export (Studio & Showcase) -> 严格防重入单次导出 1 张正面 + 1 张背面（杜绝重复保存两张背面）
-  const trigger4KDownload = async () => {
-    if (state.isExporting4k) return;
-    state.isExporting4k = true;
-    if (dom.btnExport4k) dom.btnExport4k.disabled = true;
-    if (dom.btn3dExport4k) dom.btn3dExport4k.disabled = true;
-    try {
-      showToast('正在配套渲染 1 张正面 + 1 张背面 4K 实体闪卡…', 4000);
-      await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 16)));
-      const safeTitle = getCardDisplayTitle(state.currentCard).replace(/[\\/:*?"<>|\s]+/g, '_');
-      const frontBlob = await exportCard4KBlob(state.currentCard, state.activeCutoutImg, { side: 'front' });
-      await new Promise((r) => setTimeout(r, 0));
-      const backBlob = await exportCard4KBlob(state.currentCard, state.activeCutoutImg, { side: 'back' });
-      if (!frontBlob || !backBlob) {
-        showToast('导出失败，请重试');
-        return;
-      }
-      const frontName = `${safeTitle}_正面_63x88mm_4K.png`;
-      const backName = `${safeTitle}_背面_63x88mm_4K.png`;
+  // 零压缩无损双面 ZIP 打包器（桌面端单文件下载，从根源杜绝浏览器连续下载触发两张背面 Bug）
+  const packTwoPngsAsZip = async (entries) => {
+    const crcTable = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+      crcTable[n] = c >>> 0;
+    }
+    const crc32 = (u8) => {
+      let c = 0xffffffff;
+      for (let i = 0; i < u8.length; i++) c = crcTable[(c ^ u8[i]) & 0xff] ^ (c >>> 8);
+      return (c ^ 0xffffffff) >>> 0;
+    };
+    const enc = new TextEncoder();
+    const localParts = [];
+    const centralParts = [];
+    let offset = 0;
+    for (const { name, blob } of entries) {
+      const nameBytes = enc.encode(name);
+      const data = new Uint8Array(await blob.arrayBuffer());
+      const crc = crc32(data);
+      const lh = new Uint8Array(30 + nameBytes.length);
+      const lv = new DataView(lh.buffer);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(6, 0x0800, true);
+      lv.setUint16(8, 0, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, data.length, true);
+      lv.setUint32(22, data.length, true);
+      lv.setUint16(26, nameBytes.length, true);
+      lh.set(nameBytes, 30);
+      localParts.push(lh, data);
 
+      const ch = new Uint8Array(46 + nameBytes.length);
+      const cv = new DataView(ch.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, data.length, true);
+      cv.setUint32(24, data.length, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint32(42, offset, true);
+      ch.set(nameBytes, 46);
+      centralParts.push(ch);
+      offset += lh.length + data.length;
+    }
+    const centralSize = centralParts.reduce((s, p) => s + p.length, 0);
+    const eocd = new Uint8Array(22);
+    const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(8, entries.length, true);
+    ev.setUint16(10, entries.length, true);
+    ev.setUint32(12, centralSize, true);
+    ev.setUint32(16, offset, true);
+    return new Blob([...localParts, ...centralParts, eocd], { type: 'application/zip' });
+  };
+
+  const exportDualCard4K = async (card, cutoutImg) => {
+    const safeTitle = getCardDisplayTitle(card).replace(/[\\/:*?"<>|\s]+/g, '_');
+    const frontBlob = await exportCard4KBlob(card, cutoutImg, { side: 'front' });
+    await new Promise((r) => setTimeout(r, 0));
+    const backBlob = await exportCard4KBlob(card, cutoutImg, { side: 'back' });
+    if (!frontBlob || !backBlob) {
+      showToast('导出失败，请重试');
+      return;
+    }
+    const frontName = `${safeTitle}_正面_63x88mm_4K.png`;
+    const backName = `${safeTitle}_背面_63x88mm_4K.png`;
+    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '');
+
+    if (isMobile) {
       try {
         const files = [
           new File([frontBlob], frontName, { type: 'image/png' }),
@@ -2580,7 +2634,7 @@ function bindEvents() {
         if (typeof navigator.canShare === 'function' && navigator.canShare({ files })) {
           await navigator.share({
             files,
-            title: `${getCardDisplayTitle(state.currentCard)} · 正反双面 4K 闪卡`
+            title: `${getCardDisplayTitle(card)} · 正反双面 4K 闪卡`
           });
           showToast('已调起系统分享，可直接保存正面 + 背面 2 张图像');
           return;
@@ -2591,21 +2645,31 @@ function bindEvents() {
           return;
         }
       }
+    }
 
-      const saveOne = (blob, filename) => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 5000);
-      };
-      saveOne(frontBlob, frontName);
-      await new Promise((r) => setTimeout(r, 450));
-      saveOne(backBlob, backName);
-      showToast('已下载 1 张正面 + 1 张背面 4K 无损 PNG（3024×4224）');
+    const zipBlob = await packTwoPngsAsZip([
+      { name: frontName, blob: frontBlob },
+      { name: backName, blob: backBlob }
+    ]);
+    const url = URL.createObjectURL(zipBlob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${safeTitle}_正反双面_4K.zip`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    showToast('已导出正反双面 4K 压缩包（内含 1 张正面 + 1 张背面无损 PNG）');
+  };
+
+  // 4K Export (Studio & Showcase)
+  const trigger4KDownload = async () => {
+    if (state.isExporting4k) return;
+    state.isExporting4k = true;
+    if (dom.btnExport4k) dom.btnExport4k.disabled = true;
+    if (dom.btn3dExport4k) dom.btn3dExport4k.disabled = true;
+    try {
+      showToast('正在渲染正面 + 背面 4K 实体闪卡…', 4000);
+      await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 16)));
+      await exportDualCard4K(state.currentCard, state.activeCutoutImg);
     } catch {
       showToast('4K 渲染过程中出现错误');
     } finally {
@@ -3414,43 +3478,9 @@ function bindEvents() {
       state.isExporting4k = true;
       if (btnInspectExportDual) btnInspectExportDual.disabled = true;
       try {
-        showToast('正在配套渲染 1 张正面 + 1 张背面 4K 实体闪卡…', 4000);
+        showToast('正在渲染正面 + 背面 4K 实体闪卡…', 4000);
         await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 16)));
-        const safeTitle = getCardDisplayTitle(card).replace(/[\\/:*?"<>|\s]+/g, '_');
-        const frontBlob = await exportCard4KBlob(card, state.inspectCutoutImg, { side: 'front' });
-        await new Promise((r) => setTimeout(r, 0));
-        const backBlob = await exportCard4KBlob(card, state.inspectCutoutImg, { side: 'back' });
-        if (!frontBlob || !backBlob) {
-          showToast('导出失败，请重试');
-          return;
-        }
-        const frontName = `${safeTitle}_正面_63x88mm_4K.png`;
-        const backName = `${safeTitle}_背面_63x88mm_4K.png`;
-
-        try {
-          const files = [
-            new File([frontBlob], frontName, { type: 'image/png' }),
-            new File([backBlob], backName, { type: 'image/png' })
-          ];
-          if (typeof navigator.canShare === 'function' && navigator.canShare({ files })) {
-            await navigator.share({
-              files,
-              title: `${getCardDisplayTitle(card)} · 正反双面 4K 闪卡`
-            });
-            showToast('已调起系统分享，可直接保存正面 + 背面 2 张图像');
-            return;
-          }
-        } catch (err) {
-          if (err && err.name === 'AbortError') {
-            showToast('已取消导出');
-            return;
-          }
-        }
-
-        downloadBlobFile(frontBlob, frontName);
-        await new Promise((r) => setTimeout(r, 450));
-        downloadBlobFile(backBlob, backName);
-        showToast('已导出 1 张正面 + 1 张背面 4K 实体闪卡');
+        await exportDualCard4K(card, state.inspectCutoutImg);
       } finally {
         state.isExporting4k = false;
         if (btnInspectExportDual) btnInspectExportDual.disabled = false;

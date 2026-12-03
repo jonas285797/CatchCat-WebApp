@@ -2501,12 +2501,11 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
   ctx.textBaseline = 'middle';
   ctx.font = `900 7.6px ${FONT_STACK}`;
   ctx.fillStyle = panelTheme.barInk;
-  ctx.textAlign = 'left';
-  ctx.fillText(`称号 ${pLabel}`, barLeft + 10, statY + statH * 0.5 + 0.5);
   ctx.textAlign = 'center';
-  ctx.fillText(`爱好 ${hLabel}`, W * 0.51, statY + statH * 0.5 + 0.5);
-  ctx.textAlign = 'right';
-  ctx.fillText(`体态 ${wtLabel}`, barRight - 10, statY + statH * 0.5 + 0.5);
+  const statMidY = statY + statH * 0.5 + 0.4;
+  ctx.fillText(`称号 ${pLabel}`, (barLeft + 3 + W * 0.36) * 0.5, statMidY);
+  ctx.fillText(`爱好 ${hLabel}`, (W * 0.36 + W * 0.70) * 0.5, statMidY);
+  ctx.fillText(`体态 ${wtLabel}`, (W * 0.70 + barRight - 3) * 0.5, statMidY);
 
   // 立体双线斜刻痕分割（暗槽 + 亮高光）
   [W * 0.36, W * 0.70].forEach((vx) => {
@@ -2573,7 +2572,7 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
   ctx.font = `900 italic 7.1px ${FONT_STACK}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(tabLabel, tabX + tabW * 0.5, tabY + tabH * 0.5 + 0.4);
+  ctx.fillText(tabLabel, tabX + tabW * 0.5 - 0.6, tabY + tabH * 0.5 + 0.2);
 
   ctx.fillStyle = useMetallicCap ? '#12161e' : panelTheme.ink;
   ctx.font = `800 7.1px ${FONT_STACK}`;
@@ -2581,10 +2580,10 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
   ctx.textBaseline = 'middle';
   const flavLines = wrapTextLines(ctx, card.flavorText || '珍藏级全息萌宠闪卡 · 专属日常印记。', capW - 12, 2);
   if (flavLines.length === 1) {
-    ctx.fillText(flavLines[0], capX + capW * 0.5, capY + capH * 0.5 + 2.2);
+    ctx.fillText(flavLines[0], capX + capW * 0.5, capY + 16.8);
   } else {
     flavLines.forEach((line, i) => {
-      ctx.fillText(line, capX + capW * 0.5, capY + 11.5 + i * 9.0);
+      ctx.fillText(line, capX + capW * 0.5, capY + 12.2 + i * 9.0);
     });
   }
   ctx.restore();
