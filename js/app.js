@@ -2116,6 +2116,12 @@ function renderInspectModalNow() {
 
   const isSealed = Boolean(card.isSealed);
   const framingBar = dom.modalInspect.querySelector('.inspect-framing-bar');
+  const inspectSub = dom.modalInspect.querySelector('.inspect-title-box span');
+  if (inspectSub) {
+    inspectSub.textContent = isSealed
+      ? '拖拽/滑过倾斜 · 双击翻面 · 已铸造定型不可修改'
+      : '拖拽/滑过倾斜 · 双击翻面 · 支持编辑正背面信息';
+  }
   if (dom.btnInspectEdit) dom.btnInspectEdit.hidden = isSealed;
   if (dom.btnInspectArchive) dom.btnInspectArchive.hidden = isSealed;
   if (framingBar) framingBar.hidden = isSealed;
