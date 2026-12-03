@@ -22,7 +22,7 @@
     }
   }
   </script>
-  <link rel="stylesheet" href="styles.css?v=20261201d">
+  <link rel="stylesheet" href="styles.css?v=20261203a">
 </head>
 
 <body>
@@ -248,11 +248,11 @@
                 <button type="button" class="btn-jade" id="btn-save-card">
                   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"
                     aria-hidden="true">
-                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z" />
-                    <path d="M17 21v-8H7v8M7 3v5h8" />
+                    <path d="M12 2l2.4 2.4 3.4-.5.5 3.4L21 9.7l-1.5 3.1 1.5 3.1-2.7 2.4-.5 3.4-3.4-.5L12 22l-2.4-2.4-3.4.5-.5-3.4L3 15.9l1.5-3.1L3 9.7l2.7-2.4.5-3.4 3.4.5L12 2Z" />
+                    <path d="m9 12 2 2 4-4" />
                   </svg>
-                  <span class="desk-only">存卡册</span>
-                  <span class="mob-only">存入图鉴</span>
+                  <span class="desk-only">铸造定型</span>
+                  <span class="mob-only">铸造定型</span>
                 </button>
                 <button type="button" class="btn-outline" id="btn-export-4k">
                   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1"
@@ -447,34 +447,19 @@
                   <div class="icon-grid" id="personality-type-grid"></div>
                 </div>
 
-                <div class="sub-block">
-                  <h3>右上角专属性格圆章（默认随性格联动）</h3>
-                  <div class="icon-grid" id="badge-grid"></div>
-                </div>
-
                 <div class="sub-block form-block">
                   <div class="field-row">
                     <label for="input-card-name">主子名称</label>
                     <input type="text" id="input-card-name" maxlength="16" placeholder="输入卡牌主子昵称">
                   </div>
 
-                  <div class="field-row two-col">
-                    <div>
-                      <label for="input-card-breed">品种标签</label>
-                      <input type="text" id="input-card-breed" maxlength="12" placeholder="如：中华橘猫 / 柯基">
-                    </div>
-                    <div>
-                      <label for="input-card-coat">相猫经花色</label>
-                      <input type="text" id="input-card-coat" maxlength="10" placeholder="如：金被银床">
-                    </div>
-                  </div>
+                  <div class="field-row">
+                    <label for="input-card-breed">宠物品种（识别有误可手动修改）</label>
+                    <input type="text" id="input-card-breed" maxlength="16" placeholder="如：马尔济斯犬 / 西施犬 / 中华橘猫">                  </div>
 
                   <div class="field-row">
-                    <div class="slider-card__row">
-                      <label for="input-card-hp">体力 HP</label>
-                      <strong class="mono-val" id="hp-val">280</strong>
-                    </div>
-                    <input type="range" id="input-card-hp" min="60" max="320" step="10" value="280">
+                    <label for="input-card-coat">相猫经花色</label>
+                    <input type="text" id="input-card-coat" maxlength="10" placeholder="如：金被银床 / 一身雪白">
                   </div>
 
                   <div class="field-row">
@@ -484,11 +469,6 @@
                       <button type="button" data-suffix="ex" class="is-active">ex</button>
                       <button type="button" data-suffix="VSTAR">VSTAR</button>
                     </div>
-                  </div>
-
-                  <div class="field-row">
-                    <span class="field-label">能量属性系别</span>
-                    <div class="energy-pills" id="energy-pills"></div>
                   </div>
 
                   <div class="field-row">
@@ -1190,15 +1170,9 @@
           </div>
         </div>
 
-        <div class="field-row two-col">
-          <div>
-            <label for="edit-card-atk">招牌萌态</label>
-            <input type="text" id="edit-card-atk" maxlength="14">
-          </div>
-          <div>
-            <label for="edit-card-hp">体力 HP</label>
-            <input type="number" id="edit-card-hp" min="60" max="320" step="10">
-          </div>
+        <div class="field-row">
+          <label for="edit-card-atk">招牌萌态</label>
+          <input type="text" id="edit-card-atk" maxlength="14">
         </div>
 
         <div class="field-row">
@@ -1403,7 +1377,7 @@
   <!-- 全局轻提示 -->
   <div class="toast" id="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="js/app.js?v=20261202b"></script>
+  <script type="module" src="js/app.js?v=20261203b"></script>
 </body>
 
 </html>

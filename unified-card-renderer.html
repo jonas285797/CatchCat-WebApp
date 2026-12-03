@@ -1378,7 +1378,14 @@ function getEnhancedCutoutSource(img) {
     const ih = img.naturalHeight || img.height;
     const maxSide = Math.max(iw, ih);
     if (maxSide <= 0) return img;
-    const targetMax = maxSide < 1150 ? Math.min(1320, Math.round(maxSide * 1.65)) : Math.min(1680, maxSide);
+    // 高清原图 (>= 2400px) 直接无损保留，避免在 4K 导出时被强行降采样；低清素材适度升采样并轻度 USM 锐化
+    if (maxSide >= 2400) {
+      enhancedCutoutCache.set(img, img);
+      return img;
+    }
+    const targetMax = maxSide < 1200
+      ? Math.min(1600, Math.round(maxSide * 1.75))
+      : Math.min(2400, maxSide);
     const scale = targetMax / maxSide;
     const tw = Math.max(16, Math.round(iw * scale));
     const th = Math.max(16, Math.round(ih * scale));
@@ -4096,6 +4103,8 @@ function renderCardBackToCanvas(canvas, card, cutoutImg = null, scale = 2, emble
   if (!ctx) return;
 
   ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
   ctx.clearRect(0, 0, W, H);
 
   const energy = getEnergyConfig(card.energyType);
@@ -4728,6 +4737,9 @@ async function renderStandardCardBundle(card, cutoutImg, { scale = 2 } = {}) {
   };
 }
 async function exportCard4KBlob(card, cutoutImg, { side = 'front' } = {}) {
+  if (typeof document !== 'undefined' && document.fonts?.ready) {
+    await document.fonts.ready.catch(() => {});
+  }
   const offscreen = document.createElement('canvas');
   const resolvedImg = cutoutImg || (card.cutoutSrc ? await loadImageCached(card.cutoutSrc) : null);
   const printScale = CARD_EXPORT_PX_W / CARD_LOGICAL_W; // exact 3024 x 4224 (63mm x 88mm)

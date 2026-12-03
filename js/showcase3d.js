@@ -1,5 +1,5 @@
-import { BORDER_PRESETS } from './presets.js?v=20261130h';
-import { getCardDisplayTitle, resolveEffectiveBorderId } from './cardRenderer.js?v=20261201d';
+import { BORDER_PRESETS } from './presets.js?v=20261202b';
+import { getCardDisplayTitle, resolveEffectiveBorderId } from './cardRenderer.js?v=20261203a';
 
 const CARD_W = 2.6;
 const CARD_H = CARD_W * (88 / 63);
@@ -116,7 +116,7 @@ export class Card3DShowcase {
       this.renderer.setSize(width, height, false);
       this.renderer.outputColorSpace = THREE.SRGBColorSpace;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1.12;
+      this.renderer.toneMappingExposure = 0.86;
 
       this.scene = new THREE.Scene();
 
@@ -125,6 +125,9 @@ export class Card3DShowcase {
         this.pmremGenerator.compileEquirectangularShader();
         const envRT = this.pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
         this.scene.environment = envRT.texture;
+        if ('environmentIntensity' in this.scene) {
+          this.scene.environmentIntensity = 0.35;
+        }
       } catch (iblErr) {
         console.warn('Skipping optional PMREM IBL:', iblErr);
       }
@@ -226,30 +229,30 @@ export class Card3DShowcase {
   }
 
   _buildLights() {
-    // 对齐 iOS SceneKit 双面对称棚拍布光：正反两面均配有独立主光 + 柔光补光，避免翻看背面时发暗
-    this.ambientLight = new THREE.AmbientLight(0xffffff, 0.48);
+    // 柔和自然双面对称棚拍布光：还原原图色彩与高饱和质感，杜绝过曝刺眼
+    this.ambientLight = new THREE.AmbientLight(0xffffff, 0.28);
     this.scene.add(this.ambientLight);
 
     // 正面 (+Z) 主光与补光
-    this.keyLight = new THREE.DirectionalLight(0xfffdf8, 1.52);
+    this.keyLight = new THREE.DirectionalLight(0xfffdf8, 0.78);
     this.keyLight.position.set(4.5, 5.6, 6.4);
     this.scene.add(this.keyLight);
 
-    this.fillLight = new THREE.DirectionalLight(0xc8e0ff, 0.76);
+    this.fillLight = new THREE.DirectionalLight(0xc8e0ff, 0.36);
     this.fillLight.position.set(-5.2, 2.4, 4.6);
     this.scene.add(this.fillLight);
 
-    // 背面 (-Z) 对称主光与补光（与 iOS backKeyLight 一致，确保背面同样通透明亮）
-    this.backKeyLight = new THREE.DirectionalLight(0xfffdf8, 1.48);
+    // 背面 (-Z) 对称主光与补光
+    this.backKeyLight = new THREE.DirectionalLight(0xfffdf8, 0.76);
     this.backKeyLight.position.set(-4.5, 5.4, -6.4);
     this.scene.add(this.backKeyLight);
 
-    this.backFillLight = new THREE.DirectionalLight(0xd2e6ff, 0.74);
+    this.backFillLight = new THREE.DirectionalLight(0xd2e6ff, 0.36);
     this.backFillLight.position.set(5.0, 2.2, -4.8);
     this.scene.add(this.backFillLight);
 
     // 侧棱轮廓光（勾勒金属倒角与亚克力边缘）
-    this.rimLight = new THREE.DirectionalLight(0x9be8d2, 0.65);
+    this.rimLight = new THREE.DirectionalLight(0x9be8d2, 0.38);
     this.rimLight.position.set(6.2, -1.8, 0.4);
     this.scene.add(this.rimLight);
   }
@@ -323,14 +326,15 @@ export class Card3DShowcase {
 
     const frontMat = new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
-      metalness: 0.12,
-      roughness: 0.24,
-      clearcoat: 0.72,
-      clearcoatRoughness: 0.1,
-      iridescence: 0.45,
-      iridescenceIOR: 1.32,
+      metalness: 0.08,
+      roughness: 0.38,
+      clearcoat: 0.32,
+      clearcoatRoughness: 0.24,
+      iridescence: 0.26,
+      iridescenceIOR: 1.30,
+      envMapIntensity: 0.35,
       bumpMap: this.foilBumpTex,
-      bumpScale: 0.003
+      bumpScale: 0.0025
     });
 
     this.frontMesh = new THREE.Mesh(faceGeo, frontMat);
@@ -339,12 +343,13 @@ export class Card3DShowcase {
 
     const backMat = new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
-      metalness: 0.10,
-      roughness: 0.28,
-      clearcoat: 0.52,
-      clearcoatRoughness: 0.14,
-      iridescence: 0.30,
-      iridescenceIOR: 1.32
+      metalness: 0.06,
+      roughness: 0.42,
+      clearcoat: 0.24,
+      clearcoatRoughness: 0.28,
+      iridescence: 0.18,
+      iridescenceIOR: 1.30,
+      envMapIntensity: 0.32
     });
     this.backMesh = new THREE.Mesh(faceGeo, backMat);
     this.backMesh.rotation.y = Math.PI;
@@ -473,10 +478,10 @@ export class Card3DShowcase {
     this.frontMesh.material.clearcoatMap = this.foilMaskTex;
 
     const foil = card.foilIntensity ?? 0.72;
-    this.frontMesh.material.metalness = this.foilMaskTex ? (0.14 + 0.26 * foil) : (0.08 + 0.16 * foil);
-    this.frontMesh.material.roughness = Math.max(0.14, 0.34 - 0.16 * foil);
-    this.frontMesh.material.iridescence = this.foilMaskTex ? (0.24 + 0.72 * foil) : (0.15 + 0.65 * foil);
-    this.frontMesh.material.bumpScale = 0.004 * foil;
+    this.frontMesh.material.metalness = this.foilMaskTex ? (0.08 + 0.16 * foil) : (0.05 + 0.10 * foil);
+    this.frontMesh.material.roughness = Math.max(0.28, 0.44 - 0.14 * foil);
+    this.frontMesh.material.iridescence = this.foilMaskTex ? (0.16 + 0.36 * foil) : (0.10 + 0.30 * foil);
+    this.frontMesh.material.bumpScale = 0.0028 * foil;
     this.frontMesh.material.needsUpdate = true;
 
     if (this.backTex) this.backTex.dispose();
@@ -537,39 +542,39 @@ export class Card3DShowcase {
     if (mode === 'warm') {
       this.ambientLight?.color.set(0xfff1dc);
       this.keyLight.color.set(0xffe8c2);
-      this.keyLight.intensity = 1.65;
+      this.keyLight.intensity = 0.84;
       this.fillLight.color.set(0xffc996);
-      this.fillLight.intensity = 0.76;
+      this.fillLight.intensity = 0.36;
       this.backKeyLight?.color.set(0xffe8c2);
-      if (this.backKeyLight) this.backKeyLight.intensity = 1.60;
+      if (this.backKeyLight) this.backKeyLight.intensity = 0.82;
       this.backFillLight?.color.set(0xffcfa0);
-      if (this.backFillLight) this.backFillLight.intensity = 0.76;
+      if (this.backFillLight) this.backFillLight.intensity = 0.36;
       this.rimLight.color.set(0xf5b82e);
-      this.rimLight.intensity = 0.85;
+      this.rimLight.intensity = 0.48;
     } else if (mode === 'aurora') {
       this.ambientLight?.color.set(0xecf7ff);
       this.keyLight.color.set(0xf0fffb);
-      this.keyLight.intensity = 1.52;
+      this.keyLight.intensity = 0.78;
       this.fillLight.color.set(0x88dcff);
-      this.fillLight.intensity = 0.88;
+      this.fillLight.intensity = 0.42;
       this.backKeyLight?.color.set(0xf0fffb);
-      if (this.backKeyLight) this.backKeyLight.intensity = 1.48;
+      if (this.backKeyLight) this.backKeyLight.intensity = 0.76;
       this.backFillLight?.color.set(0x88dcff);
-      if (this.backFillLight) this.backFillLight.intensity = 0.86;
+      if (this.backFillLight) this.backFillLight.intensity = 0.40;
       this.rimLight.color.set(0x23d19a);
-      this.rimLight.intensity = 0.95;
+      this.rimLight.intensity = 0.52;
     } else {
       this.ambientLight?.color.set(0xffffff);
       this.keyLight.color.set(0xfffdf8);
-      this.keyLight.intensity = 1.52;
+      this.keyLight.intensity = 0.78;
       this.fillLight.color.set(0xcce2ff);
-      this.fillLight.intensity = 0.78;
+      this.fillLight.intensity = 0.36;
       this.backKeyLight?.color.set(0xfffdf8);
-      if (this.backKeyLight) this.backKeyLight.intensity = 1.48;
+      if (this.backKeyLight) this.backKeyLight.intensity = 0.76;
       this.backFillLight?.color.set(0xd2e6ff);
-      if (this.backFillLight) this.backFillLight.intensity = 0.76;
+      if (this.backFillLight) this.backFillLight.intensity = 0.36;
       this.rimLight.color.set(0x9be8d2);
-      this.rimLight.intensity = 0.65;
+      this.rimLight.intensity = 0.38;
     }
   }
 

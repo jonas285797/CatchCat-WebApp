@@ -280,6 +280,8 @@ export function drawQRToCanvas(ctx, text, x, y, boxSize, darkColor = '#0b1221', 
   const { size, modules } = encodeQRMatrix(text);
   const quiet = 2;
   const cell = boxSize / (size + quiet * 2);
+  // 严禁在逻辑坐标下使用 Math.ceil(cell)，否则 1.03px 模块会被放大成 2px 导致二维码糊成黑块
+  const drawSize = cell + 0.04;
 
   ctx.save();
   ctx.fillStyle = lightColor;
@@ -291,7 +293,7 @@ export function drawQRToCanvas(ctx, text, x, y, boxSize, darkColor = '#0b1221', 
       if (modules[r][c]) {
         const px = x + (c + quiet) * cell;
         const py = y + (r + quiet) * cell;
-        ctx.fillRect(px, py, Math.ceil(cell + 0.15), Math.ceil(cell + 0.15));
+        ctx.fillRect(px, py, drawSize, drawSize);
       }
     }
   }

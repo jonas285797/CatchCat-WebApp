@@ -514,8 +514,8 @@ body.tab-dex .topbar {
   opacity: 0;
   transition: opacity 0.22s ease;
   background:
-    radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, 0.42), rgba(255, 240, 190, 0.14) 28%, transparent 58%),
-    linear-gradient(125deg, rgba(255, 92, 180, 0.16) 0%, rgba(255, 224, 92, 0.16) 28%, rgba(72, 238, 188, 0.18) 54%, rgba(92, 192, 255, 0.18) 78%, rgba(198, 122, 255, 0.16) 100%);
+    radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, 0.20), rgba(255, 240, 190, 0.08) 28%, transparent 56%),
+    linear-gradient(125deg, rgba(255, 92, 180, 0.09) 0%, rgba(255, 224, 92, 0.09) 28%, rgba(72, 238, 188, 0.10) 54%, rgba(92, 192, 255, 0.10) 78%, rgba(198, 122, 255, 0.09) 100%);
   mix-blend-mode: screen;
   -webkit-mask-image: var(--foil-mask, none);
   mask-image: var(--foil-mask, none);
@@ -525,11 +525,9 @@ body.tab-dex .topbar {
   mask-repeat: no-repeat;
 }
 
-.card-3d-wrap:hover .card-sheen,
-.inspect-card-wrap:hover .card-sheen,
 .card-3d-wrap.is-tilting .card-sheen,
 .inspect-card-wrap.is-tilting .card-sheen {
-  opacity: 1;
+  opacity: 0.72;
 }
 
 .framing-guide {

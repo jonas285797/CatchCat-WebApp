@@ -1302,8 +1302,8 @@ export class WebCutoutEngine {
     const sw = Math.min(w - sx, bw + margin * 2);
     const sh = Math.min(h - sy, bh + margin * 2);
 
-    // 高清原图合成：若原图分辨率高于工作区，将平滑 Alpha 遮罩升采样套回高清原图（最高 1800px，零降质压缩）
-    const maxExportDim = 1800;
+    // 高清原图合成：若原图分辨率高于工作区，将平滑 Alpha 遮罩升采样套回高清原图（最高 2400px，匹配 4K 3024×4224 导出锐度）
+    const maxExportDim = 2400;
     const hiScale = (this.origImg && Math.max(this.origW, this.origH) > Math.max(w, h))
       ? Math.min(maxExportDim / Math.max(sw, sh), this.origW / w)
       : 1;
@@ -1337,11 +1337,11 @@ export class WebCutoutEngine {
   }
 
   /**
-   * 整张不抠图直接做干净原图回退（保留高清分辨率最高 1800px）
+   * 整张不抠图直接做干净原图回退（保留高清分辨率最高 2400px）
    */
   exportUncroppedOriginal() {
     if (this.origImg && this.origW > 0 && this.origH > 0) {
-      const s = Math.min(1, 1800 / Math.max(this.origW, this.origH));
+      const s = Math.min(1, 2400 / Math.max(this.origW, this.origH));
       const c = document.createElement('canvas');
       c.width = Math.max(64, Math.round(this.origW * s));
       c.height = Math.max(64, Math.round(this.origH * s));

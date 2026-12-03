@@ -44,14 +44,15 @@ import {
   renderCardFrontToCanvas,
   renderCardBackToCanvas,
   renderCardFoilMaskToCanvas,
+  renderStandardCardBundle,
   exportCard4KBlob
-} from './cardRenderer.js?v=20261202b';
-import { PRINT_CRAFT_PRESETS, exportPrintPackageZip } from './printPackage.js?v=20261130h';
-import { WebCutoutEngine, preloadNeuralMatting } from './cutout.js?v=20261201f';
+} from './cardRenderer.js?v=20261203a';
+import { PRINT_CRAFT_PRESETS, exportPrintPackageZip } from './printPackage.js?v=20261202c';
+import { WebCutoutEngine, preloadNeuralMatting } from './cutout.js?v=20261202c';
 import { getAISettings, saveAISettings, analyzePetSmart, analyzeCutoutMoodMetrics } from './ai.js?v=20261130h';
 import { LEGAL_TABS, LEGAL_DOCUMENTS } from './legal.js?v=20261128c';
 import { loadAllCards, upsertCard, removeCard, getTrainerLevelInfo, grantTrainerXP } from './storage.js?v=20261128b';
-import { Card3DShowcase } from './showcase3d.js?v=20261201d';
+import { Card3DShowcase } from './showcase3d.js?v=20261203b';
 import {
   getCloudSession,
   registerCloudAccount,
@@ -129,7 +130,8 @@ const state = {
   printTargetCard: null,
   printTargetCutout: null,
   printCraft: 'holoFlash',
-  isExportingPrint: false
+  isExportingPrint: false,
+  isExporting4k: false
 };
 
 const dom = {
@@ -243,15 +245,11 @@ const dom = {
   fxGrid: $('#fx-grid'),
   fxLabel: $('#fx-current-label'),
   personalityTypeGrid: $('#personality-type-grid'),
-  badgeGrid: $('#badge-grid'),
 
   inputName: $('#input-card-name'),
   inputBreed: $('#input-card-breed'),
   inputCoat: $('#input-card-coat'),
-  inputHp: $('#input-card-hp'),
-  hpVal: $('#hp-val'),
   suffixBtns: $$('#suffix-segment button[data-suffix]'),
-  energyPills: $('#energy-pills'),
   btnRandomTraits: $('#btn-random-traits'),
   inputPersonality: $('#input-personality'),
   inputHobby: $('#input-hobby'),
@@ -396,7 +394,6 @@ const dom = {
   editCardPersonality: $('#edit-card-personality'),
   editCardHobby: $('#edit-card-hobby'),
   editCardAtk: $('#edit-card-atk'),
-  editCardHp: $('#edit-card-hp'),
   editCardFlavor: $('#edit-card-flavor'),
   editLocationEnabled: $('#edit-location-enabled'),
   editCardLocation: $('#edit-card-location'),
@@ -669,10 +666,15 @@ function resetCardParallax(wrapEl) {
   wrapEl.style.setProperty('--py-ui', '0px');
 }
 
+function getPreviewRenderScale() {
+  return Math.min(3, Math.max(2, Math.ceil(window.devicePixelRatio || 2)));
+}
+
 function renderStudioNow() {
   const card = state.currentCard;
-  renderParallaxFront(dom.canvasFront, dom.canvasSubject, dom.canvasUi, card, state.activeCutoutImg, 2);
-  renderCardBackToCanvas(dom.canvasBack, card, state.activeCutoutImg, 2, state.inspectEmblemImg || null, { presentUpright: true });
+  const previewScale = getPreviewRenderScale();
+  renderParallaxFront(dom.canvasFront, dom.canvasSubject, dom.canvasUi, card, state.activeCutoutImg, previewScale);
+  renderCardBackToCanvas(dom.canvasBack, card, state.activeCutoutImg, previewScale, state.inspectEmblemImg || null, { presentUpright: true });
   applyFoilMaskToSheen(dom.cardSheen, card, state.activeCutoutImg);
   syncStudioLandscapeUI();
 
@@ -828,23 +830,12 @@ function syncControlsFromCurrentCard() {
       el.classList.toggle('is-active', el.dataset.id === activePType);
     });
   }
-  const badgeId = isBack ? (card.backBadgeIcon || 'auto') : (card.badgeIcon || 'auto');
-  $$('.icon-tile', dom.badgeGrid).forEach((el) => {
-    el.classList.toggle('is-active', el.dataset.id === badgeId);
-  });
-
   dom.inputName.value = card.customNickname || card.name || '';
   dom.inputBreed.value = card.breedName || '';
   dom.inputCoat.value = card.coatPattern || '';
-  dom.inputHp.value = String(card.hp ?? 180);
-  dom.hpVal.textContent = String(card.hp ?? 180);
 
   dom.suffixBtns.forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.suffix === (card.suffix || ''));
-  });
-
-  $$('.energy-pill', dom.energyPills).forEach((btn) => {
-    btn.classList.toggle('is-active', btn.dataset.id === (card.energyType || 'food'));
   });
 
   const resolvedTitle = resolvePetTitle(card);
@@ -1080,42 +1071,6 @@ function buildStaticPalettes() {
       dom.personalityTypeGrid.appendChild(btn);
     });
   }
-
-  // 5. Badge Icon Grid
-  dom.badgeGrid.innerHTML = '';
-  BADGE_PRESETS.forEach((item) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'icon-tile';
-    btn.dataset.id = item.id;
-    btn.innerHTML = `
-      <span class="glyph">${item.symbol}</span>
-      <span>${item.name}</span>
-    `;
-    btn.addEventListener('click', () => {
-      if (state.isFlipped) state.currentCard.backBadgeIcon = item.id;
-      else state.currentCard.badgeIcon = item.id;
-      syncControlsFromCurrentCard();
-      scheduleStudioRender();
-    });
-    dom.badgeGrid.appendChild(btn);
-  });
-
-  // 6. Energy Pills (Studio) + Filter Pills (CardDex)
-  dom.energyPills.innerHTML = '';
-  ENERGY_TYPES.forEach((en) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'energy-pill';
-    btn.dataset.id = en.id;
-    btn.textContent = `${en.emoji} ${en.label}`;
-    btn.addEventListener('click', () => {
-      state.currentCard.energyType = en.id;
-      syncControlsFromCurrentCard();
-      scheduleStudioRender();
-    });
-    dom.energyPills.appendChild(btn);
-  });
 
   renderDexSubfilters();
   renderCatalogFilters();
@@ -1405,8 +1360,8 @@ function captureFromVideoOrFallback() {
     const sx = Math.round((vw - size) * 0.5);
     const sy = Math.round((vh - size) * 0.5);
     const snap = document.createElement('canvas');
-    snap.width = Math.min(960, size);
-    snap.height = Math.min(960, size);
+    snap.width = Math.min(1920, size);
+    snap.height = Math.min(1920, size);
     snap.getContext('2d').drawImage(video, sx, sy, size, size, 0, 0, snap.width, snap.height);
 
     const img = new Image();
@@ -1490,10 +1445,33 @@ async function syncShowcaseCard() {
   const frontHiRes = document.createElement('canvas');
   const backHiRes = document.createElement('canvas');
   const foilMaskHiRes = document.createElement('canvas');
-  // 4.5x scale => ~1467 × 2049 crispy PBR card textures (63:88) for WebGL close-up zoom
-  renderCardFrontToCanvas(frontHiRes, card, cutout, 4.5);
-  renderCardBackToCanvas(backHiRes, card, cutout, 4.5, backEmblem);
-  renderCardFoilMaskToCanvas(foilMaskHiRes, card, cutout, 2.0);
+
+  if (card.isSealed && card.sealedFrontDataUrl) {
+    const [sealedFrontImg, sealedMaskImg] = await Promise.all([
+      loadImageCached(card.sealedFrontDataUrl),
+      card.sealedFoilMaskDataUrl ? loadImageCached(card.sealedFoilMaskDataUrl) : Promise.resolve(null)
+    ]);
+    if (sealedFrontImg) {
+      frontHiRes.width = sealedFrontImg.naturalWidth || 978;
+      frontHiRes.height = sealedFrontImg.naturalHeight || 1366;
+      frontHiRes.getContext('2d').drawImage(sealedFrontImg, 0, 0);
+    } else {
+      renderCardFrontToCanvas(frontHiRes, card, cutout, 4.5);
+    }
+    if (sealedMaskImg) {
+      foilMaskHiRes.width = sealedMaskImg.naturalWidth || 489;
+      foilMaskHiRes.height = sealedMaskImg.naturalHeight || 683;
+      foilMaskHiRes.getContext('2d').drawImage(sealedMaskImg, 0, 0);
+    } else {
+      renderCardFoilMaskToCanvas(foilMaskHiRes, card, cutout, 2.0);
+    }
+    renderCardBackToCanvas(backHiRes, card, cutout, 4.5, backEmblem);
+  } else {
+    // 4.5x scale => ~1467 × 2049 crispy PBR card textures (63:88) for WebGL close-up zoom
+    renderCardFrontToCanvas(frontHiRes, card, cutout, 4.5);
+    renderCardBackToCanvas(backHiRes, card, cutout, 4.5, backEmblem);
+    renderCardFoilMaskToCanvas(foilMaskHiRes, card, cutout, 2.0);
+  }
 
   state.showcase.updateCardTextures(frontHiRes, backHiRes, card, foilMaskHiRes);
   await state.showcase.ensureInitialized();
@@ -1927,6 +1905,9 @@ async function getCardThumbDataUrl(card) {
   const cutoutSig = card.cutoutSrc
     ? `${card.cutoutSrc.slice(0, 32)}:${card.cutoutSrc.length}:${card.cutoutSrc.slice(-36)}`
     : 'none';
+  if (card.isSealed && card.sealedFrontDataUrl) {
+    return card.sealedFrontDataUrl;
+  }
   const fp = [
     card.id,
     cutoutSig,
@@ -2045,11 +2026,19 @@ async function renderDexGrid() {
     const btnEdit = document.createElement('button');
     btnEdit.type = 'button';
     btnEdit.className = 'dex-btn';
-    btnEdit.textContent = '编辑';
-    btnEdit.addEventListener('click', (e) => {
-      e.stopPropagation();
-      openCardEditModal(card.id);
-    });
+    if (card.isSealed) {
+      btnEdit.textContent = '已定型';
+      btnEdit.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openCardInspectModal(card.id);
+      });
+    } else {
+      btnEdit.textContent = '编辑';
+      btnEdit.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openCardEditModal(card.id);
+      });
+    }
 
     const btnDel = document.createElement('button');
     btnDel.type = 'button';
@@ -2126,8 +2115,20 @@ function renderInspectModalNow() {
   const isLand = state.isInspectFlipped && isLandscapeBackCard(card, state.inspectCutoutImg);
   dom.inspectCardTilt?.classList.toggle('is-landscape-back', isLand);
 
+  const isSealed = Boolean(card.isSealed);
+  const framingBar = dom.modalInspect.querySelector('.inspect-framing-bar');
+  if (dom.btnInspectEdit) dom.btnInspectEdit.hidden = isSealed;
+  if (dom.btnInspectArchive) dom.btnInspectArchive.hidden = isSealed;
+  if (framingBar) framingBar.hidden = isSealed;
+  if (isSealed) {
+    state.isInspectFraming = false;
+    dom.inspectFramingGuide.hidden = true;
+    dom.inspectFramingSliders.hidden = true;
+    dom.inspectCardTilt.classList.remove('is-framing');
+  }
+
   const adaptive = resolveAdaptiveFX(card);
-  dom.inspectAdaptiveBadge.textContent = `✨ ${adaptive.title}`;
+  dom.inspectAdaptiveBadge.textContent = isSealed ? '🔒 已铸造定型' : `✨ ${adaptive.title}`;
 
   const isBack = state.isInspectFlipped;
   const ox = Number(isBack ? (card.backSubjectOffsetX || 0) : (card.subjectOffsetX || 0));
@@ -2140,8 +2141,35 @@ function renderInspectModalNow() {
   dom.inspectSliderScale.value = String(sc);
   dom.inspectScaleVal.textContent = `${sc.toFixed(2)}×`;
 
-  renderParallaxFront(dom.inspectCanvasFront, dom.inspectCanvasSubject, dom.inspectCanvasUi, card, state.inspectCutoutImg, 2.2);
-  renderCardBackToCanvas(dom.inspectCanvasBack, card, state.inspectCutoutImg, 2.2, state.inspectEmblemImg || null, { presentUpright: true });
+  const inspectScale = Math.max(2.2, getPreviewRenderScale());
+  if (isSealed && card.sealedFrontDataUrl) {
+    loadImageCached(card.sealedFrontDataUrl).then((img) => {
+      if (!img || !dom.inspectCanvasFront) return;
+      dom.inspectCanvasFront.width = img.naturalWidth || 978;
+      dom.inspectCanvasFront.height = img.naturalHeight || 1366;
+      const fctx = dom.inspectCanvasFront.getContext('2d');
+      fctx.clearRect(0, 0, dom.inspectCanvasFront.width, dom.inspectCanvasFront.height);
+      fctx.drawImage(img, 0, 0);
+      [dom.inspectCanvasSubject, dom.inspectCanvasUi].forEach((c) => {
+        if (c) c.getContext('2d')?.clearRect(0, 0, c.width, c.height);
+      });
+    });
+    if (card.sealedBackDataUrl) {
+      loadImageCached(card.sealedBackDataUrl).then((img) => {
+        if (!img || !dom.inspectCanvasBack) return;
+        dom.inspectCanvasBack.width = img.naturalWidth || 978;
+        dom.inspectCanvasBack.height = img.naturalHeight || 1366;
+        const bctx = dom.inspectCanvasBack.getContext('2d');
+        bctx.clearRect(0, 0, dom.inspectCanvasBack.width, dom.inspectCanvasBack.height);
+        bctx.drawImage(img, 0, 0);
+      });
+    } else {
+      renderCardBackToCanvas(dom.inspectCanvasBack, card, state.inspectCutoutImg, inspectScale, state.inspectEmblemImg || null, { presentUpright: true });
+    }
+  } else {
+    renderParallaxFront(dom.inspectCanvasFront, dom.inspectCanvasSubject, dom.inspectCanvasUi, card, state.inspectCutoutImg, inspectScale);
+    renderCardBackToCanvas(dom.inspectCanvasBack, card, state.inspectCutoutImg, inspectScale, state.inspectEmblemImg || null, { presentUpright: true });
+  }
   applyFoilMaskToSheen(dom.inspectCardSheen, card, state.inspectCutoutImg);
 }
 
@@ -2174,6 +2202,10 @@ function openCardEditModal(cardId) {
     showToast('未找到可编辑的卡牌档案，请刷新后重试');
     return;
   }
+  if (card.isSealed) {
+    showToast('该卡片已铸造定型，定型后不可修改');
+    return;
+  }
 
   state.editCardId = card.id;
   dom.editCardNickname.value = card.customNickname || card.name || '';
@@ -2187,7 +2219,6 @@ function openCardEditModal(cardId) {
   dom.editCardPersonality.value = card.personalityTag || card.abilityName || '';
   dom.editCardHobby.value = card.hobbyTag || card.attackName || '';
   dom.editCardAtk.value = card.attackName || '';
-  dom.editCardHp.value = String(card.hp ?? 180);
   dom.editCardFlavor.value = card.flavorText || '';
   const locOn = card.locationEnabled === true;
   if (dom.editLocationEnabled) dom.editLocationEnabled.checked = locOn;
@@ -2207,6 +2238,11 @@ async function saveCardEditModal() {
   if (idx < 0) return;
 
   const target = state.cards[idx];
+  if (target.isSealed) {
+    dom.modalCardEdit.hidden = true;
+    showToast('该卡片已铸造定型，不可修改');
+    return;
+  }
   const nick = dom.editCardNickname.value.trim();
   target.customNickname = nick;
   if (nick) target.name = nick;
@@ -2217,7 +2253,6 @@ async function saveCardEditModal() {
   if (target.personalityTag) target.abilityName = target.personalityTag;
   target.hobbyTag = dom.editCardHobby.value.trim();
   target.attackName = dom.editCardAtk.value.trim() || target.attackName;
-  target.hp = Math.max(60, Math.min(320, Number(dom.editCardHp.value || target.hp || 180)));
   target.flavorText = dom.editCardFlavor.value.trim();
   const locOn = Boolean(dom.editLocationEnabled?.checked);
   target.locationEnabled = locOn;
@@ -2460,7 +2495,6 @@ function bindEvents() {
       state.currentCard.borderStyle = pick(realBorders).id;
       state.currentCard.backgroundStyle = pick(realBgs).id;
       state.currentCard.fxPreset = pick(realFx).id;
-      state.currentCard.badgeIcon = pick(realBadges).id;
       state.currentCard.foilIntensity = Number((0.65 + Math.random() * 0.75).toFixed(2));
       showToast('已为正面独立随机混搭一组高罕皮肤');
     }
@@ -2475,37 +2509,62 @@ function bindEvents() {
     dom.btnToggleSources.classList.toggle('is-active', open);
   });
 
-  // Save to CardDex + Cloud
+  // 铸造定型：烘焙并固化正反面成图，存入图鉴后永久锁定不可修改
   dom.btnSaveCard.addEventListener('click', async () => {
-    const isSample = !state.currentCard.id || String(state.currentCard.id).startsWith('sample-');
-    if (isSample) {
-      const idx = state.cards.length + 1;
-      state.currentCard.id = crypto.randomUUID ? crypto.randomUUID() : `card-${Date.now()}`;
-      state.currentCard.serialNumber = `${String(idx).padStart(3, '0')}/165 ★`;
+    const ok = window.confirm('确认铸造定型？定型后将固化正反面高饱和成图并存入图鉴，后续不可修改。');
+    if (!ok) return;
+    dom.btnSaveCard.disabled = true;
+    showToast('正在铸造定型并固化高饱和成图…', 3000);
+    await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 16)));
+    try {
+      const cardToSeal = deepClone(state.currentCard);
+      const isSample = !cardToSeal.id || String(cardToSeal.id).startsWith('sample-') || cardToSeal.isSealed;
+      if (isSample) {
+        const idx = state.cards.length + 1;
+        cardToSeal.id = crypto.randomUUID ? crypto.randomUUID() : `card-${Date.now()}`;
+        cardToSeal.serialNumber = `${String(idx).padStart(3, '0')}/165 ★`;
+      }
+      cardToSeal.createdAt = cardToSeal.createdAt || Date.now();
+      cardToSeal.updatedAt = Date.now();
+      cardToSeal.isSealed = true;
+      cardToSeal.sealedAt = Date.now();
+
+      const bundle = await renderStandardCardBundle(cardToSeal, state.activeCutoutImg, { scale: 3 });
+      cardToSeal.sealedFrontDataUrl = bundle.frontDataUrl;
+      cardToSeal.sealedBackDataUrl = bundle.backDataUrl;
+      cardToSeal.sealedFoilMaskDataUrl = bundle.foilMaskDataUrl;
+
+      const saved = await upsertCard(cardToSeal);
+      const existingIdx = state.cards.findIndex((c) => c.id === saved.id);
+      if (existingIdx >= 0) {
+        state.cards[existingIdx] = saved;
+      } else {
+        state.cards.unshift(saved);
+      }
+      updateDexBadgeCount();
+      showToast(`「${getCardDisplayTitle(saved)}」已铸造定型并锁定存入图鉴`);
+      pushCardToCloud(saved, { includeCutout: true }).catch(() => { });
+    } catch (err) {
+      console.error('铸造定型失败:', err);
+      showToast('铸造定型失败，请重试');
+    } finally {
+      dom.btnSaveCard.disabled = false;
     }
-    state.currentCard.createdAt = state.currentCard.createdAt || Date.now();
-    state.currentCard.updatedAt = Date.now();
-    const saved = await upsertCard(state.currentCard);
-    const existingIdx = state.cards.findIndex((c) => c.id === saved.id);
-    if (existingIdx >= 0) {
-      state.cards[existingIdx] = saved;
-    } else {
-      state.cards.unshift(saved);
-    }
-    updateDexBadgeCount();
-    showToast(`「${getCardDisplayTitle(saved)}」已存入萌宠图鉴`);
-    pushCardToCloud(saved, { includeCutout: true }).catch(() => { });
   });
 
-  // 4K Export (Studio & Showcase) -> 配套导出正反双面 63x88mm (3024x4224px)
+  // 4K Export (Studio & Showcase) -> 严格防重入单次导出 1 张正面 + 1 张背面（杜绝重复保存两张背面）
   const trigger4KDownload = async () => {
+    if (state.isExporting4k) return;
+    state.isExporting4k = true;
+    if (dom.btnExport4k) dom.btnExport4k.disabled = true;
+    if (dom.btn3dExport4k) dom.btn3dExport4k.disabled = true;
     try {
-      showToast('正在配套渲染正面 + 背面 4K 实体闪卡（3024×4224）…', 4500);
+      showToast('正在配套渲染 1 张正面 + 1 张背面 4K 实体闪卡…', 4000);
+      await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 16)));
       const safeTitle = getCardDisplayTitle(state.currentCard).replace(/[\\/:*?"<>|\s]+/g, '_');
-      const [frontBlob, backBlob] = await Promise.all([
-        exportCard4KBlob(state.currentCard, state.activeCutoutImg, { side: 'front' }),
-        exportCard4KBlob(state.currentCard, state.activeCutoutImg, { side: 'back' })
-      ]);
+      const frontBlob = await exportCard4KBlob(state.currentCard, state.activeCutoutImg, { side: 'front' });
+      await new Promise((r) => setTimeout(r, 0));
+      const backBlob = await exportCard4KBlob(state.currentCard, state.activeCutoutImg, { side: 'back' });
       if (!frontBlob || !backBlob) {
         showToast('导出失败，请重试');
         return;
@@ -2523,7 +2582,7 @@ function bindEvents() {
             files,
             title: `${getCardDisplayTitle(state.currentCard)} · 正反双面 4K 闪卡`
           });
-          showToast('已调起系统分享，可直接点「存储 2 张图像」保存正反双面');
+          showToast('已调起系统分享，可直接保存正面 + 背面 2 张图像');
           return;
         }
       } catch (err) {
@@ -2544,10 +2603,15 @@ function bindEvents() {
         setTimeout(() => URL.revokeObjectURL(url), 5000);
       };
       saveOne(frontBlob, frontName);
-      setTimeout(() => saveOne(backBlob, backName), 1100);
-      showToast('已配套下载正面 + 背面 4K 无损 PNG（3024×4224）');
+      await new Promise((r) => setTimeout(r, 450));
+      saveOne(backBlob, backName);
+      showToast('已下载 1 张正面 + 1 张背面 4K 无损 PNG（3024×4224）');
     } catch {
       showToast('4K 渲染过程中出现错误');
+    } finally {
+      state.isExporting4k = false;
+      if (dom.btnExport4k) dom.btnExport4k.disabled = false;
+      if (dom.btn3dExport4k) dom.btn3dExport4k.disabled = false;
     }
   };
   dom.btnExport4k.addEventListener('click', trigger4KDownload);
@@ -2646,12 +2710,6 @@ function bindEvents() {
   });
   dom.inputCoat.addEventListener('input', () => {
     state.currentCard.coatPattern = dom.inputCoat.value;
-    scheduleStudioRender();
-  });
-  dom.inputHp.addEventListener('input', () => {
-    const val = Number(dom.inputHp.value || 180);
-    state.currentCard.hp = val;
-    dom.hpVal.textContent = String(val);
     scheduleStudioRender();
   });
   dom.suffixBtns.forEach((btn) => {
@@ -3348,47 +3406,55 @@ function bindEvents() {
 
   btnInspectExportDual?.addEventListener('click', (e) => {
     e.stopPropagation();
+    if (state.isExporting4k) return;
     closeInspectExportMenu(async () => {
+      if (state.isExporting4k) return;
       const card = getInspectedCard();
       if (!card) return;
-      showToast('正在配套渲染正面 + 背面 4K 实体闪卡…', 4500);
-      const safeTitle = getCardDisplayTitle(card).replace(/[\\/:*?"<>|\s]+/g, '_');
-      const [frontBlob, backBlob] = await Promise.all([
-        exportCard4KBlob(card, state.inspectCutoutImg, { side: 'front' }),
-        exportCard4KBlob(card, state.inspectCutoutImg, { side: 'back' })
-      ]);
-      if (!frontBlob || !backBlob) {
-        showToast('导出失败，请重试');
-        return;
-      }
-      const frontName = `${safeTitle}_正面_63x88mm_4K.png`;
-      const backName = `${safeTitle}_背面_63x88mm_4K.png`;
-
+      state.isExporting4k = true;
+      if (btnInspectExportDual) btnInspectExportDual.disabled = true;
       try {
-        const files = [
-          new File([frontBlob], frontName, { type: 'image/png' }),
-          new File([backBlob], backName, { type: 'image/png' })
-        ];
-        if (typeof navigator.canShare === 'function' && navigator.canShare({ files })) {
-          await navigator.share({
-            files,
-            title: `${getCardDisplayTitle(card)} · 正反双面 4K 闪卡`
-          });
-          showToast('已调起系统分享，可直接点「存储 2 张图像」保存正反双面');
+        showToast('正在配套渲染 1 张正面 + 1 张背面 4K 实体闪卡…', 4000);
+        await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 16)));
+        const safeTitle = getCardDisplayTitle(card).replace(/[\\/:*?"<>|\s]+/g, '_');
+        const frontBlob = await exportCard4KBlob(card, state.inspectCutoutImg, { side: 'front' });
+        await new Promise((r) => setTimeout(r, 0));
+        const backBlob = await exportCard4KBlob(card, state.inspectCutoutImg, { side: 'back' });
+        if (!frontBlob || !backBlob) {
+          showToast('导出失败，请重试');
           return;
         }
-      } catch (err) {
-        if (err && err.name === 'AbortError') {
-          showToast('已取消导出');
-          return;
-        }
-      }
+        const frontName = `${safeTitle}_正面_63x88mm_4K.png`;
+        const backName = `${safeTitle}_背面_63x88mm_4K.png`;
 
-      downloadBlobFile(frontBlob, frontName);
-      setTimeout(() => {
+        try {
+          const files = [
+            new File([frontBlob], frontName, { type: 'image/png' }),
+            new File([backBlob], backName, { type: 'image/png' })
+          ];
+          if (typeof navigator.canShare === 'function' && navigator.canShare({ files })) {
+            await navigator.share({
+              files,
+              title: `${getCardDisplayTitle(card)} · 正反双面 4K 闪卡`
+            });
+            showToast('已调起系统分享，可直接保存正面 + 背面 2 张图像');
+            return;
+          }
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            showToast('已取消导出');
+            return;
+          }
+        }
+
+        downloadBlobFile(frontBlob, frontName);
+        await new Promise((r) => setTimeout(r, 450));
         downloadBlobFile(backBlob, backName);
-      }, 1100);
-      showToast('已配套导出正面 + 背面 4K 实体闪卡');
+        showToast('已导出 1 张正面 + 1 张背面 4K 实体闪卡');
+      } finally {
+        state.isExporting4k = false;
+        if (btnInspectExportDual) btnInspectExportDual.disabled = false;
+      }
     });
   });
 
