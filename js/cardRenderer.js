@@ -2093,18 +2093,18 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
     let baseW, baseH, dx, dy;
 
     if (isFullArt) {
-      // 对齐 iOS 全幅满画黄金构图：萌宠自然站立于 No.xxx 上方展示区，预留宽松下半区呼吸空间
-      const targetW = plate.w * 0.94;
-      const targetH = 192;
+      // 对齐 iOS 全幅满画黄金构图：萌宠自然站立于 No.xxx 胶囊条正上方，默认绝不穿出压到特性区
+      const targetW = plate.w * 0.92;
+      const targetH = 186;
       const fit = Math.min(targetW / iw, targetH / ih);
-      baseW = iw * fit * 1.04;
-      baseH = ih * fit * 1.04;
+      baseW = iw * fit;
+      baseH = ih * fit;
       const drawW = baseW * userScale;
       const drawH = baseH * userScale;
       const ox = Number(card.subjectOffsetX || 0) * plate.w;
       const oy = Number(card.subjectOffsetY || 0) * plate.h;
       dx = plate.x + (plate.w - drawW) * 0.5 + ox;
-      dy = plate.y + 38 + (targetH - drawH) * 0.88 + oy;
+      dy = 232 - drawH + oy;
       subjectBox = { x: dx, y: dy, w: drawW, h: drawH };
     } else if (isClassic) {
       // 经典有框版：舒适收纳于画框内部
@@ -2222,8 +2222,8 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
       };
       if (hasFrontCutout) {
         drawRimLitSubject(ctx, sharpCutout, subjectBox.x, subjectBox.y, subjectBox.w, subjectBox.h, rimTint, {
-          softBottomFade: true,
-          rimStrength: 0.82,
+          softBottomFade: false,
+          rimStrength: 0.76,
           clipRect: halfClipRect
         });
         ctx.save();
@@ -2283,22 +2283,37 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
   ctx.lineWidth = 0.7;
   ctx.stroke();
 
-  const shortNo = String(card.serialNumber || '001').split('/')[0].replace(/[^0-9A-Za-z]/g, '') || '001';
+  const rawShortNo = String(card.serialNumber || '001').split('/')[0].trim().replace(/^no\.?\s*/i, '');
+  const shortNo = rawShortNo.replace(/[^0-9A-Za-z-]/g, '') || '001';
   const bodyLen = card.bodyLength || (card.species === 'dog' ? '48cm' : '36cm');
   const bodyWt = card.bodyWeight || (card.species === 'dog' ? '12.5kg' : '4.8kg');
   const leftSpec = `No.${shortNo}  ${card.breedName || '中华田园猫'}  ${bodyLen} · ${bodyWt}${card.tnrClipped ? ' · TNR' : ''}`;
   const coatTag = `【${(card.coatPattern || '全息珍藏').slice(0, 6)}】`;
 
   ctx.textBaseline = 'middle';
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#141820';
-  ctx.font = `800 7.3px ${FONT_STACK}`;
-  ctx.fillText(leftSpec.slice(0, 28), ribX + 9, ribY + ribH * 0.5 + 0.5);
-
   ctx.textAlign = 'right';
   ctx.fillStyle = '#9e4708';
   ctx.font = `900 7.4px ${FONT_STACK}`;
+  const coatW = ctx.measureText(coatTag).width;
   ctx.fillText(coatTag, ribX + ribW - 8, ribY + ribH * 0.5 + 0.5);
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#141820';
+  const maxLeftW = Math.max(80, ribW - 18 - coatW - 6);
+  let specFont = 7.3;
+  ctx.font = `800 ${specFont}px ${FONT_STACK}`;
+  while (ctx.measureText(leftSpec).width > maxLeftW && specFont > 5.6) {
+    specFont = Number((specFont - 0.25).toFixed(2));
+    ctx.font = `800 ${specFont}px ${FONT_STACK}`;
+  }
+  let drawnSpec = leftSpec;
+  if (ctx.measureText(drawnSpec).width > maxLeftW) {
+    while (drawnSpec.length > 4 && ctx.measureText(`${drawnSpec}…`).width > maxLeftW) {
+      drawnSpec = drawnSpec.slice(0, -1);
+    }
+    drawnSpec = `${drawnSpec}…`;
+  }
+  ctx.fillText(drawnSpec, ribX + 9, ribY + ribH * 0.5 + 0.5);
   ctx.restore();
 
   // 5b. 下半区面板底衬（若用户主动选了玻璃/赛博/黑金，严格满宽贴合内卡边 plate.x..plate.x+plate.w，彻底零左右宽缝隙！）
@@ -3326,13 +3341,13 @@ export function renderCardFoilMaskToCanvas(canvas, card, cutoutImg, scale = 1.5)
     const userScale = Math.max(0.55, Math.min(2.1, Number(card.subjectScale || 1)));
     let dx, dy, drawW, drawH;
     if (isFullArt) {
-      const targetW = plate.w * 0.94;
-      const targetH = 192;
+      const targetW = plate.w * 0.92;
+      const targetH = 186;
       const fit = Math.min(targetW / iw, targetH / ih);
-      drawW = iw * fit * 1.04 * userScale;
-      drawH = ih * fit * 1.04 * userScale;
+      drawW = iw * fit * userScale;
+      drawH = ih * fit * userScale;
       dx = plate.x + (plate.w - drawW) * 0.5 + Number(card.subjectOffsetX || 0) * plate.w;
-      dy = plate.y + 38 + (targetH - drawH) * 0.88 + Number(card.subjectOffsetY || 0) * plate.h;
+      dy = 232 - drawH + Number(card.subjectOffsetY || 0) * plate.h;
     } else if (isClassic) {
       const fit = Math.min((artRect.w * 0.88) / iw, (artRect.h * 0.90) / ih);
       drawW = iw * fit * userScale;

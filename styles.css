@@ -4025,6 +4025,12 @@ body.tab-showcase .topbar {
     overflow: hidden;
     display: flex;
     flex-direction: column;
+    padding-top: 10px;
+    padding-bottom: 0;
+  }
+
+  #view-studio .studio-ios-bar {
+    margin-bottom: 6px;
   }
 
   #view-studio .studio-grid {
@@ -4032,11 +4038,17 @@ body.tab-showcase .topbar {
     min-height: 0;
     display: flex;
     flex-direction: column;
+    gap: 6px;
     overflow: hidden;
   }
 
   #view-studio .stage-column {
     flex-shrink: 0;
+    gap: 4px;
+  }
+
+  #view-studio .ai-explicit-badge {
+    margin-top: 2px;
   }
 
   #view-studio .controls-column {
@@ -4044,6 +4056,7 @@ body.tab-showcase .topbar {
     min-height: 0;
     display: flex;
     flex-direction: column;
+    gap: 8px;
     overflow: hidden;
   }
 
@@ -4057,5 +4070,9 @@ body.tab-showcase .topbar {
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
     padding-bottom: 24px;
+  }
+
+  #view-studio #pane-border .sub-block {
+    margin-bottom: 6px !important;
   }
 }
