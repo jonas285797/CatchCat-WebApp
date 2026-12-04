@@ -729,28 +729,26 @@ function syncControlsFromCurrentCard() {
     el.classList.toggle('is-active', el.dataset.src === card.cutoutSrc);
   });
 
-  // Front layout mode (auto / halfBreakout / fullArt / classicFrame) — 仅正面显示，背面隐藏
-  const layoutPref = card.cardLayout || 'auto';
+  // Front layout mode (classicFrame / halfBreakout / fullArt) — 仅正面显示，背面隐藏，旧 auto 卡自动高亮实际生效项
   const resolvedLayoutId = resolveEffectiveLayout(card, state.activeCutoutImg);
   const resolvedLayout = CARD_LAYOUT_PRESETS.find((l) => l.id === resolvedLayoutId) || CARD_LAYOUT_PRESETS[1];
   if (dom.layoutStyleBlock) dom.layoutStyleBlock.hidden = isBack;
   dom.layoutBtns?.forEach((btn) => {
-    btn.classList.toggle('is-active', btn.dataset.layout === layoutPref);
+    btn.classList.toggle('is-active', btn.dataset.layout === resolvedLayoutId);
   });
   if (dom.layoutLabel) {
-    dom.layoutLabel.textContent = layoutPref === 'auto' ? `智能 → ${resolvedLayout.name}` : resolvedLayout.name;
+    dom.layoutLabel.textContent = resolvedLayout.name;
   }
 
-  // Frame shape (roundedRect / arch / ellipse / diagonal / wave) — 背面或全幅满画时隐藏
-  const shapePref = card.cardFrameShape || 'auto';
+  // Frame shape (roundedRect / arch / ellipse / diagonal / wave) — 背面或全幅满画时隐藏，旧 auto 卡自动高亮实际生效项
   const resolvedShapeId = resolveEffectiveFrameShape(card, state.activeCutoutImg);
   const resolvedShape = CARD_FRAME_SHAPES.find((s) => s.id === resolvedShapeId) || CARD_FRAME_SHAPES[1];
   if (dom.frameShapeBlock) dom.frameShapeBlock.hidden = isBack || resolvedLayoutId === 'fullArt';
   dom.frameShapeBtns?.forEach((btn) => {
-    btn.classList.toggle('is-active', btn.dataset.shape === shapePref);
+    btn.classList.toggle('is-active', btn.dataset.shape === resolvedShapeId);
   });
   if (dom.frameShapeLabel) {
-    dom.frameShapeLabel.textContent = shapePref === 'auto' ? `智能 → ${resolvedShape.name}` : resolvedShape.name;
+    dom.frameShapeLabel.textContent = resolvedShape.name;
   }
 
   // Half-breakout amplitude (subtle / normal / mega)
