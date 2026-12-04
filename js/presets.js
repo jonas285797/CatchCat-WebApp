@@ -24,9 +24,9 @@ export const CARD_FRAME_SHAPES = [
 ];
 
 export const CARD_BREAKOUT_LEVELS = [
-  { id: 'subtle', name: '小破窗', winX: 11, winY: 44, winW: 304, winH: 184, petScale: 1.12, popY: 8 },
-  { id: 'normal', name: '标准大窗', winX: 11, winY: 44, winW: 304, winH: 188, petScale: 1.16, popY: 10 },
-  { id: 'mega', name: '巨幅破窗', winX: 11, winY: 44, winW: 304, winH: 190, petScale: 1.18, popY: 11 }
+  { id: 'subtle', name: '小破窗', winX: 11, winY: 42, winW: 304, winH: 185, petScale: 1.12, popY: 8 },
+  { id: 'normal', name: '标准大窗', winX: 11, winY: 42, winW: 304, winH: 185, petScale: 1.16, popY: 10 },
+  { id: 'mega', name: '巨幅破窗', winX: 11, winY: 42, winW: 304, winH: 185, petScale: 1.18, popY: 11 }
 ];
 
 export const CARD_PANEL_STYLES = [

@@ -40,9 +40,9 @@ const CARD_FRAME_SHAPES = [
   { id: 'wave', name: '波浪柔弧', desc: '底边波浪灵动曲线', icon: '〰' }
 ];
 const CARD_BREAKOUT_LEVELS = [
-  { id: 'subtle', name: '小破窗', winX: 11, winY: 44, winW: 304, winH: 184, petScale: 1.12, popY: 8 },
-  { id: 'normal', name: '标准大窗', winX: 11, winY: 44, winW: 304, winH: 188, petScale: 1.16, popY: 10 },
-  { id: 'mega', name: '巨幅破窗', winX: 11, winY: 44, winW: 304, winH: 190, petScale: 1.18, popY: 11 }
+  { id: 'subtle', name: '小破窗', winX: 11, winY: 42, winW: 304, winH: 185, petScale: 1.12, popY: 8 },
+  { id: 'normal', name: '标准大窗', winX: 11, winY: 42, winW: 304, winH: 185, petScale: 1.16, popY: 10 },
+  { id: 'mega', name: '巨幅破窗', winX: 11, winY: 42, winW: 304, winH: 185, petScale: 1.18, popY: 11 }
 ];
 const CARD_PANEL_STYLES = [
   { id: 'auto', name: '智能适配', desc: '随版式与明暗自动选', icon: '✨' },
@@ -3310,8 +3310,8 @@ function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, options = {
   const artRect = isFullArt
     ? { x: plate.x, y: plate.y, w: plate.w, h: plate.h }
     : (isClassic
-      ? { x: 15, y: 44, w: 296, h: 164 }
-      : { x: breakoutCfg.winX || 13, y: breakoutCfg.winY || 41, w: breakoutCfg.winW || 300, h: breakoutCfg.winH || 204 });
+      ? { x: 15, y: 42, w: 296, h: 151 }
+      : { x: breakoutCfg.winX || 11, y: breakoutCfg.winY || 42, w: breakoutCfg.winW || 304, h: breakoutCfg.winH || 185 });
 
   if (drawBg) {
   // 1. 四边 100% 均匀一致的高饱和金属外框（非彩虹框用纯色底 + 四边一致内外线，彻底消除上下左右明暗差异）
@@ -3407,9 +3407,9 @@ function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, options = {
     let baseW, baseH, dx, dy;
 
     if (isFullArt) {
-      // 对齐 iOS 全幅满画黄金构图：萌宠自然站立于 No.xxx 胶囊条正上方，留出大画幅展示并收紧下半区空隙
+      // 1:1 对齐 iOS 全幅满画：图一至图二净距 100pt (ribY=257.5)，宠物稳站于 No.xxx 胶囊条正上方
       const targetW = plate.w * 0.94;
-      const targetH = 198;
+      const targetH = 208;
       const fit = Math.min(targetW / iw, targetH / ih);
       baseW = iw * fit;
       baseH = ih * fit;
@@ -3418,7 +3418,7 @@ function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, options = {
       const ox = Number(card.subjectOffsetX || 0) * plate.w;
       const oy = Number(card.subjectOffsetY || 0) * plate.h;
       dx = plate.x + (plate.w - drawW) * 0.5 + ox;
-      dy = 246 - drawH + oy;
+      dy = 255 - drawH + oy;
       subjectBox = { x: dx, y: dy, w: drawW, h: drawH };
     } else if (isClassic) {
       // 经典有框版：舒适收纳于画框内部
@@ -3576,9 +3576,10 @@ function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, options = {
   // 4. 下半区 UI（No.xxx 银色胶囊、特性、招式、三栏档案条、ex 档案胶囊、底栏版权）
   if (drawLowerUi) {
   // 5. 固定常驻「No.001 品种 体态·体重 【花色】」拟物金属银圆柱胶囊条（所有版式都固定保留！）
+  // 1:1 对齐 iOS 图一底边到图二顶边 (statY=374) 精确净距：有框 160pt / 半面 126pt / 全幅 100pt
   const ribY = isFullArt
-    ? 248
-    : Math.min(262, artRect.y + artRect.h + 5);
+    ? 257.5
+    : (isClassic ? 197.5 : 231.5);
   const ribX = 16;
   const ribW = W - 32;
   const ribH = 16.5;
@@ -3661,19 +3662,16 @@ function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, options = {
   const totalAtkH = atkMetrics.reduce((acc, m) => acc + m.blockH, 0);
   const freeH = Math.max(14, (zoneBottom - zoneTop) - (abBlockH + totalAtkH));
 
-  let topPad;
-  let gapAfterAbility;
-  let gapBetweenAttacks = 0;
-  if (atkMetrics.length >= 2) {
-    topPad = Math.max(6.5, Math.min(14.5, freeH * 0.22));
-    const bottomPad = Math.max(7.0, Math.min(15.5, freeH * 0.24));
-    const midFree = Math.max(12, freeH - topPad - bottomPad);
-    gapAfterAbility = midFree * 0.56;
-    gapBetweenAttacks = midFree * 0.44;
-  } else {
-    topPad = Math.max(9.0, Math.min(18.0, freeH * 0.26));
-    const bottomPad = Math.max(10.0, Math.min(24.0, freeH * 0.34));
-    gapAfterAbility = Math.max(12, freeH - topPad - bottomPad);
+  // 1:1 对齐 iOS 内部行距与上下 Spacer 垂直居中：有框 14.5/8.5 · 半面 11.0/6.5 · 全幅 14.0
+  let gapAfterAbility = atkMetrics.length <= 1 ? 14.0 : (isClassic ? 14.5 : 11.0);
+  let gapBetweenAttacks = atkMetrics.length >= 2 ? (isClassic ? 8.5 : 6.5) : 0;
+  const contentGroupH = abBlockH + gapAfterAbility + totalAtkH + gapBetweenAttacks;
+  let topPad = Math.max(4.0, ((zoneBottom - zoneTop) - contentGroupH) * 0.5);
+  if (contentGroupH > (zoneBottom - zoneTop) - 8) {
+    const scaleDown = Math.max(0.55, ((zoneBottom - zoneTop) - 8 - (abBlockH + totalAtkH)) / Math.max(1, gapAfterAbility + gapBetweenAttacks));
+    gapAfterAbility *= scaleDown;
+    gapBetweenAttacks *= scaleDown;
+    topPad = Math.max(3.5, ((zoneBottom - zoneTop) - (abBlockH + gapAfterAbility + totalAtkH + gapBetweenAttacks)) * 0.5);
   }
 
   // 5b. 下半区面板底衬（若用户主动选了玻璃/赛博/黑金，严格满宽贴合内卡边 plate.x..plate.x+plate.w，彻底零左右宽缝隙！）
@@ -4616,8 +4614,8 @@ function renderCardFoilMaskToCanvas(canvas, card, cutoutImg, scale = 1.5) {
   const artRect = isFullArt
     ? { x: plate.x, y: plate.y, w: plate.w, h: plate.h }
     : (isClassic
-      ? { x: 15, y: 44, w: 296, h: 164 }
-      : { x: breakoutCfg.winX || 13, y: breakoutCfg.winY || 41, w: breakoutCfg.winW || 300, h: breakoutCfg.winH || 204 });
+      ? { x: 15, y: 42, w: 296, h: 151 }
+      : { x: breakoutCfg.winX || 11, y: breakoutCfg.winY || 42, w: breakoutCfg.winW || 304, h: breakoutCfg.winH || 185 });
 
   ctx.save();
   roundPath(ctx, 0, 0, W, H, CARD_OUTER_RADIUS);
@@ -4644,7 +4642,7 @@ function renderCardFoilMaskToCanvas(canvas, card, cutoutImg, scale = 1.5) {
 
   // 4. 下半区关键 UI 文字与胶囊阅读区 = 深灰/纯黑
   ctx.fillStyle = '#181818';
-  const ribY = isFullArt ? 248 : Math.min(262, artRect.y + artRect.h + 5);
+  const ribY = isFullArt ? 257.5 : (isClassic ? 197.5 : 231.5);
   roundPath(ctx, 15, ribY, W - 30, 17, 8);
   ctx.fill();
   roundPath(ctx, 13, 373, W - 26, 20, 6);
@@ -4669,12 +4667,12 @@ function renderCardFoilMaskToCanvas(canvas, card, cutoutImg, scale = 1.5) {
     let dx, dy, drawW, drawH;
     if (isFullArt) {
       const targetW = plate.w * 0.94;
-      const targetH = 198;
+      const targetH = 208;
       const fit = Math.min(targetW / iw, targetH / ih);
       drawW = iw * fit * userScale;
       drawH = ih * fit * userScale;
       dx = plate.x + (plate.w - drawW) * 0.5 + Number(card.subjectOffsetX || 0) * plate.w;
-      dy = 246 - drawH + Number(card.subjectOffsetY || 0) * plate.h;
+      dy = 255 - drawH + Number(card.subjectOffsetY || 0) * plate.h;
     } else if (isClassic) {
       const fit = Math.min((artRect.w * 0.88) / iw, (artRect.h * 0.90) / ih);
       drawW = iw * fit * userScale;
