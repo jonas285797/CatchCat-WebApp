@@ -178,17 +178,6 @@
               </svg>
               <span>素材</span>
             </button>
-            <button type="button" class="studio-mini-dice" id="btn-randomize-ios" title="随机灵感" aria-label="随机搭配">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"
-                aria-hidden="true">
-                <rect x="3" y="3" width="18" height="18" rx="4" />
-                <circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" />
-                <circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" />
-                <circle cx="12" cy="12" r="1.2" fill="currentColor" />
-                <circle cx="8.5" cy="15.5" r="1.2" fill="currentColor" />
-                <circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" />
-              </svg>
-            </button>
           </div>
         </div>
 
@@ -200,18 +189,6 @@
                 <span class="status-badge" id="studio-card-badge">大橘 ex</span>
                 <span class="stage-hint" id="studio-interaction-hint">滑过/按住卡面可 3D 摆动 · 双击翻背</span>
               </div>
-              <button type="button" class="btn-icon-round" id="btn-randomize" title="随机搭配一套稀有卡面">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
-                  aria-hidden="true">
-                  <rect x="3" y="3" width="18" height="18" rx="4" />
-                  <circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" />
-                  <circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" />
-                  <circle cx="12" cy="12" r="1.2" fill="currentColor" />
-                  <circle cx="8.5" cy="15.5" r="1.2" fill="currentColor" />
-                  <circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" />
-                </svg>
-                <span>灵感</span>
-              </button>
             </div>
 
             <div class="stage-hero-row">
@@ -263,6 +240,19 @@
                   <span class="desk-only">4K PNG</span>
                   <span class="mob-only">4K 存相册</span>
                 </button>
+                <button type="button" class="btn-outline btn-randomize-dock" id="btn-randomize" title="一键随机全套搭配">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
+                    aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="18" rx="4" />
+                    <circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" />
+                    <circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" />
+                    <circle cx="12" cy="12" r="1.2" fill="currentColor" />
+                    <circle cx="8.5" cy="15.5" r="1.2" fill="currentColor" />
+                    <circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" />
+                  </svg>
+                  <span class="desk-only">一键搭配</span>
+                  <span class="mob-only">一键搭配</span>
+                </button>
                 <div class="combo-summary-box" id="studio-combo-summary">
                   <span>黑金曜石</span>
                   <span>星云深空</span>
@@ -272,12 +262,11 @@
             </div>
             <p class="ai-explicit-badge">✨ 部分品种识别、技能文案与抠图由 AI 辅助生成，仅供娱乐参考</p>
 
-            <!-- 正反面独立切换条 + 印厂工程包 + 横版卡背一键横置 -->
+            <!-- 正反面独立切换条 + 横版卡背一键横置 -->
             <div class="studio-face-bar" id="studio-face-bar">
               <div class="studio-face-group">
                 <button type="button" class="face-pill is-active" id="btn-face-front">正面设计</button>
                 <button type="button" class="face-pill" id="btn-face-back">背面设计</button>
-                <button type="button" class="face-pill face-pill--amber" id="btn-studio-print" title="导出双面 600DPI 含 3mm 出血分层 PSD 工程包">🖨 印厂工程包</button>
               </div>
               <button type="button" class="face-pill face-pill--jade" id="btn-toggle-landscape" hidden>卡片横置</button>
               <span class="face-hint-label" id="studio-face-hint">当前仅调正面</span>
@@ -357,17 +346,6 @@
                     <button type="button" data-shape="ellipse">◯ 椭圆</button>
                     <button type="button" data-shape="diagonal">▱ 斜切</button>
                     <button type="button" data-shape="wave">〰 波浪</button>
-                  </div>
-                </div>
-                <div class="sub-block" id="breakout-level-block" style="margin-bottom:10px;">
-                  <div class="pane-head" style="margin-bottom:6px;">
-                    <h2>半面破窗大小（放大画窗本身）</h2>
-                    <span id="breakout-current-label">标准大窗</span>
-                  </div>
-                  <div class="segmented" id="card-breakout-segment">
-                    <button type="button" data-breakout="subtle">小破窗</button>
-                    <button type="button" data-breakout="normal" class="is-active">标准大窗</button>
-                    <button type="button" data-breakout="mega">巨幅破窗</button>
                   </div>
                 </div>
                 <div class="sub-block" style="margin-bottom:10px;">

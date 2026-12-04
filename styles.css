@@ -420,15 +420,16 @@ body.tab-dex .topbar {
 
 .stage-hero-row {
   display: grid;
-  grid-template-columns: minmax(175px, 57%) 1fr;
-  gap: 10px;
+  grid-template-columns: minmax(210px, 268px) 86px;
+  justify-content: center;
+  gap: 12px;
   align-items: stretch;
 }
 
 .card-stage-box {
   display: flex;
   align-items: flex-start;
-  justify-content: flex-start;
+  justify-content: center;
   padding: 0;
   perspective: 1100px;
 }
@@ -436,7 +437,7 @@ body.tab-dex .topbar {
 .card-3d-wrap {
   position: relative;
   width: 100%;
-  max-width: 214px;
+  max-width: 268px;
   aspect-ratio: 63 / 88;
   transform-style: preserve-3d;
   transition: transform 0.38s var(--ease);
@@ -2836,7 +2837,7 @@ body.tab-showcase .topbar {
 
   .stage-actions {
     display: grid;
-    grid-template-columns: 1.15fr 1fr 1fr;
+    grid-template-columns: 1.15fr 1fr 1fr 1fr;
     gap: 8px;
   }
 
