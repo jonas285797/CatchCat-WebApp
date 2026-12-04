@@ -3,7 +3,7 @@
  * Connects Web IndexedDB seamlessly to /.netlify/functions/auth-* & cards-sync
  */
 
-import { renderStandardCardBundle } from './cardRenderer.js?v=20261202b';
+import { renderStandardCardBundle } from './cardRenderer.js?v=20261204b';
 import { migrateCardToV3 } from './presets.js?v=20261202b';
 
 const LS_TOKEN = 'CatchPet_CloudToken_v1';
@@ -178,13 +178,17 @@ function normalizeOverlapKey(card) {
   return `${title}|${breed}|${coat}|${hp}|${tsBucket}`;
 }
 
-export async function fetchCloudCardCutoutDataUrl(cardId) {
-  const resp = await apiFetch(`card-image?cardId=${encodeURIComponent(cardId)}&kind=cutout`);
+export async function fetchCloudCardImageDataUrl(cardId, kind = 'cutout') {
+  const resp = await apiFetch(`card-image?cardId=${encodeURIComponent(cardId)}&kind=${encodeURIComponent(kind)}`);
   if (!resp.ok) return null;
   const blob = await resp.blob();
   const dataUrl = await blobToDataUrl(blob);
   const valid = await canDecodeDataUrl(dataUrl);
   return valid ? dataUrl : null;
+}
+
+export async function fetchCloudCardCutoutDataUrl(cardId) {
+  return fetchCloudCardImageDataUrl(cardId, 'cutout');
 }
 
 export async function pushCardToCloud(card, { includeCutout = true, includeRenders = true, overrideId = null } = {}) {
@@ -200,20 +204,30 @@ export async function pushCardToCloud(card, { includeCutout = true, includeRende
   let backBase64 = null;
   let foilMaskBase64 = null;
   if (includeRenders && typeof document !== 'undefined') {
-    try {
-      const bundle = await renderStandardCardBundle(card, null, { scale: 2 });
-      frontBase64 = bundle?.frontDataUrl || null;
-      backBase64 = bundle?.backDataUrl || null;
-      foilMaskBase64 = bundle?.foilMaskDataUrl || null;
-    } catch { /* fallback to metadata + cutout sync */ }
+    if (card.isSealed && card.sealedFrontDataUrl && card.sealedBackDataUrl) {
+      frontBase64 = card.sealedFrontDataUrl;
+      backBase64 = card.sealedBackDataUrl;
+      foilMaskBase64 = card.sealedFoilMaskDataUrl || null;
+    } else {
+      try {
+        const bundle = await renderStandardCardBundle(card, null, { scale: 2 });
+        frontBase64 = bundle?.frontDataUrl || null;
+        backBase64 = bundle?.backDataUrl || null;
+        foilMaskBase64 = bundle?.foilMaskDataUrl || null;
+      } catch { /* fallback to metadata + cutout sync */ }
+    }
   }
 
   const cleanCard = migrateCardToV3({ ...card });
   if (overrideId) cleanCard.id = overrideId;
+  if (frontBase64 && backBase64) cleanCard.isSealed = true;
   delete cleanCard.cutoutSrc;
   delete cleanCard.frontRenderSrc;
   delete cleanCard.backRenderSrc;
   delete cleanCard.foilMaskSrc;
+  delete cleanCard.sealedFrontDataUrl;
+  delete cleanCard.sealedBackDataUrl;
+  delete cleanCard.sealedFoilMaskDataUrl;
   // 仅保留官方示例资源路径引用；用户卡牌必须上传真实 PNG 抠图，绝不用橘猫照片代替其它宠物
   if (typeof card.cutoutSrc === 'string' && card.cutoutSrc.startsWith('assets/') && String(card.id).startsWith('sample-')) {
     cleanCard.assetPath = card.cutoutSrc;
@@ -314,7 +328,9 @@ export async function syncCardsBidirectional(localCards, upsertLocalCard) {
       Array.isArray(rc.attacks) && rc.attacks.length && (!Array.isArray(lc?.attacks) || !lc.attacks.length)
     );
     const needsV3LocalUpgrade = Boolean(!lc || Number(lc.schemaVersion || 0) < 3 || !lc.personalityType);
-    if (!lc || cloudTime > localTime + 500 || isPoisonedOrange || (rc.hasCutout && !lc?.cutoutSrc) || localMissingAttacks || needsV3LocalUpgrade) {
+    const remoteHasSealedRenders = Boolean(rc.hasFrontRender && rc.hasBackRender);
+    const localMissingSealedRenders = Boolean(remoteHasSealedRenders && (!lc?.isSealed || !lc?.sealedFrontDataUrl || !lc?.sealedBackDataUrl));
+    if (!lc || cloudTime > localTime + 500 || isPoisonedOrange || (rc.hasCutout && !lc?.cutoutSrc) || localMissingAttacks || needsV3LocalUpgrade || localMissingSealedRenders) {
       let cutoutSrc = isPoisonedOrange ? '' : (lc?.cutoutSrc || '');
       if (!cutoutSrc && rc.assetPath && String(rc.id).startsWith('sample-')) {
         cutoutSrc = rc.assetPath;
@@ -324,11 +340,30 @@ export async function syncCardsBidirectional(localCards, upsertLocalCard) {
         if (fetchedUrl) cutoutSrc = fetchedUrl;
       }
 
+      let sealedFrontDataUrl = lc?.sealedFrontDataUrl || '';
+      let sealedBackDataUrl = lc?.sealedBackDataUrl || '';
+      let sealedFoilMaskDataUrl = lc?.sealedFoilMaskDataUrl || '';
+      if (remoteHasSealedRenders && (!sealedFrontDataUrl || !sealedBackDataUrl || cloudTime > localTime + 500)) {
+        const [fUrl, bUrl, mUrl] = await Promise.all([
+          fetchCloudCardImageDataUrl(rc.id, 'front').catch(() => null),
+          fetchCloudCardImageDataUrl(rc.id, 'back').catch(() => null),
+          rc.hasFoilMask ? fetchCloudCardImageDataUrl(rc.id, 'foil_mask').catch(() => null) : Promise.resolve(null)
+        ]);
+        if (fUrl) sealedFrontDataUrl = fUrl;
+        if (bUrl) sealedBackDataUrl = bUrl;
+        if (mUrl) sealedFoilMaskDataUrl = mUrl;
+      }
+      const isSealedFinal = Boolean((sealedFrontDataUrl && sealedBackDataUrl) || rc.isSealed || lc?.isSealed);
+
       const mergedCard = migrateCardToV3({
         ...rc,
         ...(lc && localTime >= cloudTime ? lc : {}),
         id: lc?.id && lc.id === rc.id ? rc.id : (lc?.id || rc.id),
         cutoutSrc,
+        isSealed: isSealedFinal,
+        sealedFrontDataUrl: sealedFrontDataUrl || undefined,
+        sealedBackDataUrl: sealedBackDataUrl || undefined,
+        sealedFoilMaskDataUrl: sealedFoilMaskDataUrl || undefined,
         cardBackStyle: rc.cardBackStyle || lc?.cardBackStyle || 'fullArtPet',
         cardBackOrientation: rc.cardBackOrientation || lc?.cardBackOrientation || 'auto',
         showBackQRCode: rc.showBackQRCode !== false,

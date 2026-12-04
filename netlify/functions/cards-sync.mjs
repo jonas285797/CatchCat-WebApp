@@ -139,11 +139,15 @@ export default async (req) => {
       delete cleanCard.frontRenderSrc;
       delete cleanCard.backRenderSrc;
       delete cleanCard.foilMaskSrc;
+      delete cleanCard.sealedFrontDataUrl;
+      delete cleanCard.sealedBackDataUrl;
+      delete cleanCard.sealedFoilMaskDataUrl;
       delete cleanCard.localImageData;
       delete cleanCard.cutoutImageData;
 
       const record = {
         ...cleanCard,
+        isSealed: Boolean(cleanCard.isSealed || existing?.isSealed || (frontMeta && backMeta)),
         ownerId: user.userId,
         hasCutout: cutoutMeta,
         hasFrontRender: frontMeta,

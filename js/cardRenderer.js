@@ -2336,11 +2336,19 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
         damage: card.attackDamage ?? 120,
         description: card.attackDesc || ''
       }];
-  const lockedAtkStep = 36.0;
-  const canFitTwoAttacks = (cursorY + lockedAtkStep + 24) <= 368;
-  const maxVisibleAttacks = ((layout === 'halfBreakout' && (card.breakoutLevel || 'normal') === 'mega') || !canFitTwoAttacks) ? 1 : 2;
+  const lockedAtkStep = 33.5;
+  const canFitTwoAttacks = (cursorY + lockedAtkStep + 22) <= 366;
+  const maxVisibleAttacks = (isFullArt || (layout === 'halfBreakout' && (card.breakoutLevel || 'normal') === 'mega') || !canFitTwoAttacks) ? 1 : 2;
   const visibleAttacks = rawAttacks.slice(0, maxVisibleAttacks);
   const isMultiAttack = visibleAttacks.length >= 2;
+  // 满图仅显示 1 条爱好时，在特性与底条之间的可用空间里垂直居中放置
+  if (!isMultiAttack && visibleAttacks.length === 1) {
+    const availH = Math.max(0, 366 - cursorY);
+    const singleAtkH = String(visibleAttacks[0].description || '').trim() ? 24 : 14;
+    if (availH > singleAtkH + 6) {
+      cursorY += Math.min(18, (availH - singleAtkH) * 0.42);
+    }
+  }
 
   // 互动/技能行（严格锁定舒展间距不压缩；若空间不够自动只留 1 条）
   visibleAttacks.forEach((atk) => {
