@@ -3493,18 +3493,18 @@ function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, options = {
       ctx.restore();
     }
 
-    // 有框 (classicFrame)：宠物主体在画窗内边框线之前绘制，并严格裁切在画窗四边之内（仅允许在框内移动缩放）
+    // 有框 (classicFrame)：全部特效严格位于宠物主体之下，宠物主体严格裁切在画窗四边之内
     if (isClassic && drawSubject) {
       ctx.save();
       traceFrameShapePath(ctx, artRect, frameShape, 0);
       ctx.clip();
       if (hasFrontCutout) {
+        drawForegroundSubjectFX(ctx, fxId, artRect, subjectBox, metrics, energy, foilIntensity * 0.85, layout);
         drawRimLitSubject(ctx, sharpCutout, subjectBox.x, subjectBox.y, subjectBox.w, subjectBox.h, rimTint, {
           softBottomFade: false,
           rimStrength: 0.68,
           clipRect: null
         });
-        drawForegroundSubjectFX(ctx, fxId, artRect, subjectBox, metrics, energy, foilIntensity * 0.85, layout);
       } else {
         drawBadgeVector(ctx, 'paw', artRect.x + artRect.w * 0.5, artRect.y + artRect.h * 0.45, 36, 'rgba(255,255,255,0.62)');
       }
@@ -3525,7 +3525,7 @@ function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, options = {
       ctx.restore();
     }
 
-    // 半面 (halfBreakout)：宠物主体作为第二层级（位于画窗边框之上、顶栏与下半区 UI 之下），底部严格裁切在画窗底边，上方可破出画窗上边框
+    // 半面 (halfBreakout)：全部特效位于宠物主体之下；宠物主体作为第二层级（画窗边框之上、顶栏与下半区 UI 之下），底部严格裁切在画窗底边
     if (!isClassic && drawSubject) {
       const halfClipRect = {
         x: plate.x,
@@ -3535,17 +3535,17 @@ function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, options = {
         r: 0
       };
       if (hasFrontCutout) {
-        drawRimLitSubject(ctx, sharpCutout, subjectBox.x, subjectBox.y, subjectBox.w, subjectBox.h, rimTint, {
-          softBottomFade: false,
-          rimStrength: 0.76,
-          clipRect: halfClipRect
-        });
         ctx.save();
         ctx.beginPath();
         ctx.rect(halfClipRect.x, halfClipRect.y, halfClipRect.w, halfClipRect.h);
         ctx.clip();
         drawForegroundSubjectFX(ctx, fxId, plate, subjectBox, metrics, energy, foilIntensity, layout);
         ctx.restore();
+        drawRimLitSubject(ctx, sharpCutout, subjectBox.x, subjectBox.y, subjectBox.w, subjectBox.h, rimTint, {
+          softBottomFade: false,
+          rimStrength: 0.76,
+          clipRect: halfClipRect
+        });
       } else {
         ctx.save();
         drawBadgeVector(ctx, 'paw', artRect.x + artRect.w * 0.5, artRect.y + artRect.h * 0.45, 36, 'rgba(255,255,255,0.62)');
@@ -3556,15 +3556,15 @@ function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, options = {
     if (drawBg) {
       drawBackActionAura(ctx, fxId, plate, subjectBox, energy, foilIntensity);
     }
-    // 全幅满画：先绘制宠物主体与前景特效，再在其上叠加压底与全部文字/胶囊，防止放大宠物遮挡按钮与文案
+    // 全幅满画：全部特效严格位于宠物主体之下，宠物主体位于全部文字/胶囊与顶栏之下
     if (drawSubject) {
       if (hasFrontCutout) {
+        drawForegroundSubjectFX(ctx, fxId, plate, subjectBox, metrics, energy, foilIntensity, layout);
         drawRimLitSubject(ctx, sharpCutout, subjectBox.x, subjectBox.y, subjectBox.w, subjectBox.h, rimTint, {
           softBottomFade: true,
           rimStrength: 0.85,
           clipRect: plate
         });
-        drawForegroundSubjectFX(ctx, fxId, plate, subjectBox, metrics, energy, foilIntensity, layout);
       } else {
         ctx.save();
         drawBadgeVector(ctx, 'paw', plate.x + plate.w * 0.5, plate.y + 135, 40, 'rgba(255,255,255,0.62)');
