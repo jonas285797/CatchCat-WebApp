@@ -9,9 +9,9 @@ export const ENERGY_TYPES = [
 
 export const CARD_LAYOUT_PRESETS = [
   { id: 'auto', name: '智能排版', desc: '按主体形态自动选版', icon: '🪄' },
+  { id: 'classicFrame', name: '经典有框', desc: '元祖方框画窗+复古星箔', icon: '🖼' },
   { id: 'halfBreakout', name: '半面破框 ex', desc: '主体跃出画框+流光跨界', icon: '💥' },
-  { id: 'fullArt', name: '全幅满画', desc: '整卡满版背景+全息浮雕', icon: '🌌' },
-  { id: 'classicFrame', name: '经典有框', desc: '元祖方框画窗+复古星箔', icon: '🖼' }
+  { id: 'fullArt', name: '全幅满画', desc: '整卡满版背景+全息浮雕', icon: '🌌' }
 ];
 
 export const CARD_FRAME_SHAPES = [
