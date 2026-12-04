@@ -2028,31 +2028,26 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
       : { x: breakoutCfg.winX || 13, y: breakoutCfg.winY || 41, w: breakoutCfg.winW || 300, h: breakoutCfg.winH || 204 });
 
   if (drawBg) {
-  // 1. 精致纤细高质感金属外框（7px 等宽 + 100% 数学同心圆角，彻底告别粗黑缝与切边感）
-  ctx.fillStyle = makeLinearGrad(ctx, 0, 0, W, H, border.grad);
-  ctx.fillRect(0, 0, W, H);
-
-  // 统一四周边框饱和度与明暗，仅保留极轻高光边缘，杜绝左上发白右下发暗色差
-  const rimGloss = ctx.createLinearGradient(0, 0, W, H);
-  rimGloss.addColorStop(0, 'rgba(255,255,255,0.09)');
-  rimGloss.addColorStop(0.5, 'rgba(255,255,255,0.02)');
-  rimGloss.addColorStop(1, 'rgba(0,0,0,0.06)');
-  ctx.fillStyle = rimGloss;
+  // 1. 四边 100% 均匀一致的高饱和金属外框（非彩虹框用纯色底 + 四边一致内外线，彻底消除上下左右明暗差异）
+  const isRainbowBorder = border.id === 'prismaticRainbow' || border.auraRibbon;
+  ctx.fillStyle = isRainbowBorder
+    ? makeLinearGrad(ctx, 0, 0, W, H, border.grad)
+    : (border.grad?.[1] || border.grad?.[0] || '#e5c158');
   ctx.fillRect(0, 0, W, H);
 
   drawBorderMaterialOverlay(ctx, border, W, H, foilIntensity);
 
-  // 外沿高光倒角细线（精确同心）
+  // 外沿四边完全一致的精致细线（无斜向明暗衰减）
   roundPath(ctx, 0.8, 0.8, W - 1.6, H - 1.6, CARD_OUTER_RADIUS - 0.8);
-  ctx.strokeStyle = makeLinearGrad(ctx, 0, 0, W, H, ['rgba(255,255,255,0.88)', 'rgba(255,255,255,0.28)', 'rgba(0,0,0,0.34)']);
-  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = border.innerGold ? 'rgba(115, 120, 138, 0.52)' : 'rgba(255, 255, 255, 0.45)';
+  ctx.lineWidth = 1.3;
   ctx.stroke();
 
-  // 黑金/古铜专属精细内金线（精确同心 r = 19.5 - 2.6 = 16.9）
+  // 黑金/古铜专属四边一致高亮内金线（精确同心 r = 19.5 - 2.6 = 16.9）
   if (border.innerGold) {
     roundPath(ctx, 2.6, 2.6, W - 5.2, H - 5.2, CARD_OUTER_RADIUS - 2.6);
-    ctx.strokeStyle = makeLinearGrad(ctx, 0, 0, W, H, ['rgba(255, 224, 118, 0.86)', 'rgba(196, 146, 48, 0.56)']);
-    ctx.lineWidth = 1.0;
+    ctx.strokeStyle = 'rgba(245, 204, 92, 0.88)';
+    ctx.lineWidth = 1.15;
     ctx.stroke();
   }
 
@@ -2704,11 +2699,6 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
     ctx.lineWidth = 0.95;
     ctx.stroke();
     ctx.restore();
-
-    ctx.beginPath();
-    ctx.ellipse(orbX - 3.2, orbY - 4.8, 5.4, 2.8, -0.45, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,255,255,0.34)';
-    ctx.fill();
 
     drawBadgeVector(ctx, badgeId, orbX, orbY + 0.2, 8.4, '#ffffff');
 
