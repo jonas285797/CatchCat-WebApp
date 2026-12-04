@@ -2326,7 +2326,7 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
   });
   ctx.restore();
   const abBlockH = Math.max(12, abLines.length * abLineH);
-  const gapAfterAbility = abLines.length >= 2 ? 15.0 : 18.5;
+  const gapAfterAbility = isFullArt ? 16.0 : (isClassic ? 15.0 : 12.0);
   cursorY += abBlockH + gapAfterAbility;
 
   const rawAttacks = Array.isArray(card.attacks) && card.attacks.length
@@ -2336,11 +2336,11 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
         damage: card.attackDamage ?? 120,
         description: card.attackDesc || ''
       }];
-  const lockedAtkStep = 33.5;
-  const canFitTwoAttacks = (cursorY + lockedAtkStep + 22) <= 366;
-  const maxVisibleAttacks = (isFullArt || (layout === 'halfBreakout' && (card.breakoutLevel || 'normal') === 'mega') || !canFitTwoAttacks) ? 1 : 2;
+  // 写死规则：只有满图 (fullArt) 显示 1 条爱好并居中；有框与半面一律稳定显示 2 条爱好
+  const maxVisibleAttacks = isFullArt ? 1 : 2;
   const visibleAttacks = rawAttacks.slice(0, maxVisibleAttacks);
   const isMultiAttack = visibleAttacks.length >= 2;
+  const lockedAtkStep = isClassic ? 33.5 : 29.5;
   // 满图仅显示 1 条爱好时，在特性与底条之间的可用空间里垂直居中放置
   if (!isMultiAttack && visibleAttacks.length === 1) {
     const availH = Math.max(0, 366 - cursorY);
@@ -2350,9 +2350,9 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
     }
   }
 
-  // 互动/技能行（严格锁定舒展间距不压缩；若空间不够自动只留 1 条）
+  // 互动/技能行（有框与半面稳定渲染 2 条爱好；满图仅 1 条并居中）
   visibleAttacks.forEach((atk) => {
-    if (cursorY + 22 > 368) return;
+    if (cursorY + 18 > 372) return;
     const rating = damageToIconRating(atk.damage);
     const iconR = 6.0;
     const iconStep = 13.8;
