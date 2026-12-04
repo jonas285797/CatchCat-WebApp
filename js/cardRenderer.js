@@ -1357,34 +1357,6 @@ function drawFXOverlay(ctx, fxId, zone, intensity, rect, energy) {
   ctx.restore();
 }
 
-function drawFoilMicroTexture(ctx, rect, foilIntensity) {
-  if (foilIntensity <= 0.05) return;
-  const { x, y, w, h } = rect;
-  ctx.save();
-  roundPath(ctx, x, y, w, h, 8);
-  ctx.clip();
-
-  // 轻盈通透斜向全息光泽，杜绝灰白发闷蒙版感
-  const g = ctx.createLinearGradient(x, y, x + w, y + h);
-  g.addColorStop(0, 'rgba(255,255,255,0)');
-  g.addColorStop(0.35, `rgba(120, 240, 255, ${(0.06 * foilIntensity).toFixed(3)})`);
-  g.addColorStop(0.5, `rgba(255, 255, 255, ${(0.09 * foilIntensity).toFixed(3)})`);
-  g.addColorStop(0.65, `rgba(255, 168, 238, ${(0.06 * foilIntensity).toFixed(3)})`);
-  g.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(x, y, w, h);
-
-  // Subtle etched diagonal foil grain
-  ctx.strokeStyle = `rgba(255,255,255,${(0.028 * foilIntensity).toFixed(3)})`;
-  ctx.lineWidth = 0.8;
-  for (let d = -h; d < w + h; d += 9) {
-    ctx.beginPath();
-    ctx.moveTo(x + d, y);
-    ctx.lineTo(x + d - h * 0.55, y + h);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
 
 function drawBorderMaterialOverlay(ctx, border, W, H, foilIntensity = 1) {
   if (!border) return;
@@ -2056,15 +2028,13 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
   ctx.clip();
 
   if (isFullArt) {
-    // ── 全幅满画版：整卡满铺背景 + 全息箔纹 ──
+    // ── 全幅满画版：整卡满铺纯净背景与卡面特效（静态卡面零写死反光，反光仅由 3D 展厅与查看倾斜层动态渲染）──
     drawBackgroundStage(ctx, bgId, plate, energy, { radius: plate.r, isBack: true });
     const adaptive = resolveAdaptiveFX(card);
     drawFXOverlay(ctx, fxId, adaptive.zone, foilIntensity * 0.88, plate, energy);
-    drawFoilMicroTexture(ctx, plate, foilIntensity * 1.05);
   } else if (bodyBgPreset) {
     // ── 独立卡底背景（仅由 cardBodyBgStyle 控制，绝不和框内背景联动）──
     drawBackgroundStage(ctx, bodyBgPreset.id, plate, energy, { radius: plate.r, isBack: true });
-    drawFoilMicroTexture(ctx, plate, foilIntensity * 0.65);
     if (border.innerGold) {
       roundPath(ctx, plate.x + 2.5, plate.y + 2.5, plate.w - 5, plate.h - 5, plate.r - 2);
       ctx.strokeStyle = 'rgba(232, 190, 74, 0.72)';
@@ -2092,16 +2062,9 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
     }
     ctx.restore();
 
-    const cardLight = ctx.createRadialGradient(W * 0.5, H * 0.34, 16, W * 0.5, H * 0.5, W * 0.85);
-    cardLight.addColorStop(0, energy.bright ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.06)');
-    cardLight.addColorStop(1, 'rgba(0,0,0,0.05)');
-    ctx.fillStyle = cardLight;
-    ctx.fillRect(plate.x, plate.y, plate.w, plate.h);
-
     if (isClassic || fxId === 'retroStarburst' || border.glitter) {
       drawCardBodyRetroFoil(ctx, plate, energy, foilIntensity);
     }
-
   }
   ctx.restore();
 
@@ -2208,7 +2171,6 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
       drawBackgroundStage(ctx, bgId, artRect, energy, { radius: frameShape === 'roundedRect' ? 8 : 0 });
       const adaptive = resolveAdaptiveFX(card);
       drawFXOverlay(ctx, fxId, adaptive.zone, foilIntensity, artRect, energy);
-      drawFoilMicroTexture(ctx, artRect, foilIntensity);
       drawBackActionAura(ctx, fxId, artRect, subjectBox, energy, foilIntensity);
       ctx.restore();
 
@@ -2797,26 +2759,27 @@ export function renderCardBackToCanvas(canvas, card, cutoutImg = null, scale = 2
   roundPath(ctx, 0, 0, W, H, CARD_OUTER_RADIUS);
   ctx.clip();
 
-  // Outer metallic rim (背面独立边框)
+  // Outer metallic rim (背面独立边框，四边 100% 均匀一致)
   const hasCustomBackBorder = card.backBorderStyle && card.backBorderStyle !== 'auto';
-  ctx.fillStyle = makeLinearGrad(ctx, 0, 0, W, H, backStyle === 'fullArtPet'
-    ? (hasCustomBackBorder ? border.grad : ['#fff3bd', '#e2bc5c', '#c39134', '#f7df94'])
-    : border.grad);
+  const isRainbowBackBorder = border.id === 'prismaticRainbow' || border.auraRibbon;
+  ctx.fillStyle = isRainbowBackBorder
+    ? makeLinearGrad(ctx, 0, 0, W, H, border.grad)
+    : (hasCustomBackBorder ? (border.grad?.[1] || border.grad?.[0] || '#e2bc5c') : '#e2bc5c');
   ctx.fillRect(0, 0, W, H);
   if (hasCustomBackBorder) {
     drawBorderMaterialOverlay(ctx, border, W, H, backFoil);
   }
 
-  // 背面同样采用 7px 纤细金属框 + 100% 精确同心圆角（r = 19.5 - 7 = 12.5）
+  // 背面同样采用 7px 纤细金属框 + 四边一致细线（无斜向明暗衰减）
   roundPath(ctx, 0.8, 0.8, W - 1.6, H - 1.6, CARD_OUTER_RADIUS - 0.8);
-  ctx.strokeStyle = makeLinearGrad(ctx, 0, 0, W, H, ['rgba(255,255,255,0.84)', 'rgba(255,255,255,0.24)', 'rgba(0,0,0,0.32)']);
+  ctx.strokeStyle = (hasCustomBackBorder && border.innerGold) ? 'rgba(115, 120, 138, 0.52)' : 'rgba(255, 255, 255, 0.45)';
   ctx.lineWidth = 1.3;
   ctx.stroke();
 
   if (hasCustomBackBorder && border.innerGold) {
     roundPath(ctx, 2.6, 2.6, W - 5.2, H - 5.2, CARD_OUTER_RADIUS - 2.6);
-    ctx.strokeStyle = 'rgba(255, 224, 118, 0.82)';
-    ctx.lineWidth = 1.0;
+    ctx.strokeStyle = 'rgba(245, 204, 92, 0.88)';
+    ctx.lineWidth = 1.15;
     ctx.stroke();
   }
 
@@ -2844,22 +2807,8 @@ export function renderCardBackToCanvas(canvas, card, cutoutImg = null, scale = 2
     // 1. 背面独立炫彩背景
     drawBackgroundStage(ctx, bgId, { x: 0, y: 0, w: BW, h: BH }, energy, { radius: 0, isBack: true });
 
-    // 2. 背面独立光效与箔纹
+    // 2. 背面独立卡面特效（静态卡面零写死反光，反光仅在 3D 展厅与动态查看时实时渲染）
     drawFXOverlay(ctx, backFXId, 'centerApex', Math.min(0.85, backFoil * 0.72), { x: 0, y: 0, w: BW, h: BH }, energy);
-    drawFoilMicroTexture(ctx, { x: 0, y: 0, w: BW, h: BH }, backFoil * 0.78);
-
-    ctx.save();
-    ctx.globalCompositeOperation = 'screen';
-    const sheenScale = (isBrightBg ? 0.95 : 0.42) * Math.min(1.3, Math.max(0.25, backFoil));
-    const prism = ctx.createLinearGradient(0, 0, BW, BH);
-    prism.addColorStop(0.00, `rgba(255, 224, 150, ${(0.18 * sheenScale).toFixed(3)})`);
-    prism.addColorStop(0.28, `rgba(255, 130, 224, ${(0.24 * sheenScale).toFixed(3)})`);
-    prism.addColorStop(0.54, `rgba(98, 232, 255, ${(0.28 * sheenScale).toFixed(3)})`);
-    prism.addColorStop(0.80, `rgba(255, 236, 158, ${(0.22 * sheenScale).toFixed(3)})`);
-    prism.addColorStop(1.00, `rgba(255, 178, 165, ${(0.18 * sheenScale).toFixed(3)})`);
-    ctx.fillStyle = prism;
-    ctx.fillRect(0, 0, BW, BH);
-    ctx.restore();
 
     // 3. Edge vignette & filigree frame
     const vig = ctx.createRadialGradient(BW * 0.5, BH * 0.48, Math.min(BW, BH) * 0.24, BW * 0.5, BH * 0.5, Math.max(BW, BH) * 0.72);
