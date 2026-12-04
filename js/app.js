@@ -234,6 +234,7 @@ const dom = {
     badge: $('#pane-badge'),
     framing: $('#pane-framing')
   },
+  layoutStyleBlock: $('#layout-style-block'),
   layoutBtns: $$('#card-layout-segment button[data-layout]'),
   layoutLabel: $('#layout-current-label'),
   frameShapeBlock: $('#frame-shape-block'),
@@ -728,10 +729,11 @@ function syncControlsFromCurrentCard() {
     el.classList.toggle('is-active', el.dataset.src === card.cutoutSrc);
   });
 
-  // Front layout mode (auto / halfBreakout / fullArt / classicFrame)
+  // Front layout mode (auto / halfBreakout / fullArt / classicFrame) — 仅正面显示，背面隐藏
   const layoutPref = card.cardLayout || 'auto';
   const resolvedLayoutId = resolveEffectiveLayout(card, state.activeCutoutImg);
   const resolvedLayout = CARD_LAYOUT_PRESETS.find((l) => l.id === resolvedLayoutId) || CARD_LAYOUT_PRESETS[1];
+  if (dom.layoutStyleBlock) dom.layoutStyleBlock.hidden = isBack;
   dom.layoutBtns?.forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.layout === layoutPref);
   });
@@ -739,11 +741,11 @@ function syncControlsFromCurrentCard() {
     dom.layoutLabel.textContent = layoutPref === 'auto' ? `智能 → ${resolvedLayout.name}` : resolvedLayout.name;
   }
 
-  // Frame shape (roundedRect / arch / ellipse / diagonal / wave)
+  // Frame shape (roundedRect / arch / ellipse / diagonal / wave) — 背面或全幅满画时隐藏
   const shapePref = card.cardFrameShape || 'auto';
   const resolvedShapeId = resolveEffectiveFrameShape(card, state.activeCutoutImg);
   const resolvedShape = CARD_FRAME_SHAPES.find((s) => s.id === resolvedShapeId) || CARD_FRAME_SHAPES[1];
-  if (dom.frameShapeBlock) dom.frameShapeBlock.hidden = resolvedLayoutId === 'fullArt';
+  if (dom.frameShapeBlock) dom.frameShapeBlock.hidden = isBack || resolvedLayoutId === 'fullArt';
   dom.frameShapeBtns?.forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.shape === shapePref);
   });
@@ -2606,23 +2608,27 @@ function bindEvents() {
   });
 
   dom.btnRandomize.addEventListener('click', () => {
-    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    const pickOther = (arr, curId) => {
+      const pool = arr.length > 1 ? arr.filter((x) => x.id !== curId) : arr;
+      return pool[Math.floor(Math.random() * pool.length)];
+    };
     const realBorders = BORDER_PRESETS.filter((b) => b.id !== 'auto');
     const realBgs = BACKGROUND_PRESETS.filter((b) => b.id !== 'auto');
     const realFx = FX_PRESETS.filter((f) => f.id !== 'auto' && f.id !== 'none');
     const realBadges = BADGE_PRESETS.filter((b) => b.id !== 'auto');
 
     if (state.isFlipped) {
-      state.currentCard.backBorderStyle = pick(realBorders).id;
-      state.currentCard.backBackgroundStyle = pick(realBgs).id;
-      state.currentCard.backFXPreset = pick(realFx).id;
-      state.currentCard.backBadgeIcon = pick(realBadges).id;
+      state.currentCard.backBorderStyle = pickOther(realBorders, state.currentCard.backBorderStyle).id;
+      state.currentCard.backBackgroundStyle = pickOther(realBgs, state.currentCard.backBackgroundStyle).id;
+      state.currentCard.backFXPreset = pickOther(realFx, state.currentCard.backFXPreset).id;
+      state.currentCard.backBadgeIcon = pickOther(realBadges, state.currentCard.backBadgeIcon).id;
       state.currentCard.backFoilIntensity = Number((0.65 + Math.random() * 0.75).toFixed(2));
       showToast('已为背面独立随机混搭一组高罕皮肤');
     } else {
-      state.currentCard.borderStyle = pick(realBorders).id;
-      state.currentCard.backgroundStyle = pick(realBgs).id;
-      state.currentCard.fxPreset = pick(realFx).id;
+      state.currentCard.borderStyle = pickOther(realBorders, state.currentCard.borderStyle).id;
+      state.currentCard.backgroundStyle = pickOther(realBgs, state.currentCard.backgroundStyle).id;
+      state.currentCard.cardBodyBgStyle = pickOther(realBgs, state.currentCard.cardBodyBgStyle).id;
+      state.currentCard.fxPreset = pickOther(realFx, state.currentCard.fxPreset).id;
       state.currentCard.foilIntensity = Number((0.65 + Math.random() * 0.75).toFixed(2));
       showToast('已为正面独立随机混搭一组高罕皮肤');
     }
