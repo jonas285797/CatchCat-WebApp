@@ -2250,7 +2250,7 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
   ctx.restore();
 
   // 5b. 下半区面板底衬（若用户主动选了玻璃/赛博/黑金，严格满宽贴合内卡边 plate.x..plate.x+plate.w，彻底零左右宽缝隙！）
-  const skillTopY = ribY + ribH + 9;
+  const skillTopY = ribY + ribH + (isClassic ? 8.5 : 6.0);
   if (panelTheme.panelBg) {
     const pTop = skillTopY - 5;
     const pH = plate.y + plate.h - pTop;
@@ -2319,14 +2319,14 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
   ctx.font = `600 9.0px ${FONT_STACK}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  const abLineH = 11.8;
+  const abLineH = isClassic ? 11.8 : 11.0;
   const abLines = wrapTextLines(ctx, pCfg.desc, contentW - 2, 2);
   abLines.forEach((line, i) => {
     ctx.fillText(line, contentLeft + 1, cursorY + i * abLineH);
   });
   ctx.restore();
   const abBlockH = Math.max(12, abLines.length * abLineH);
-  const gapAfterAbility = isFullArt ? 16.0 : (isClassic ? 15.0 : 12.0);
+  const gapAfterAbility = isFullArt ? 16.0 : (isClassic ? 15.0 : 11.0);
   cursorY += abBlockH + gapAfterAbility;
 
   const rawAttacks = Array.isArray(card.attacks) && card.attacks.length
@@ -2340,7 +2340,7 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
   const maxVisibleAttacks = isFullArt ? 1 : 2;
   const visibleAttacks = rawAttacks.slice(0, maxVisibleAttacks);
   const isMultiAttack = visibleAttacks.length >= 2;
-  const lockedAtkStep = isClassic ? 33.5 : 29.5;
+  const lockedAtkStep = isClassic ? 33.5 : 28.0;
   // 满图仅显示 1 条爱好时，在特性与底条之间的可用空间里垂直居中放置
   if (!isMultiAttack && visibleAttacks.length === 1) {
     const availH = Math.max(0, 366 - cursorY);
