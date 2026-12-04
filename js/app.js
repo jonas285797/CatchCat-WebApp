@@ -2522,12 +2522,22 @@ function bindEvents() {
     showToast('正在铸造定型并固化高饱和成图…', 3000);
     await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 16)));
     try {
+      const genUniqueSerial = () => {
+        const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+        const bytes = new Uint8Array(6);
+        if (window.crypto?.getRandomValues) window.crypto.getRandomValues(bytes);
+        else for (let i = 0; i < 6; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+        let code = '';
+        for (let i = 0; i < 6; i += 1) code += alphabet[bytes[i] % alphabet.length];
+        return `CP-${code}`;
+      };
       const cardToSeal = deepClone(state.currentCard);
       const isSample = !cardToSeal.id || String(cardToSeal.id).startsWith('sample-') || cardToSeal.isSealed;
       if (isSample) {
-        const idx = state.cards.length + 1;
         cardToSeal.id = crypto.randomUUID ? crypto.randomUUID() : `card-${Date.now()}`;
-        cardToSeal.serialNumber = `${String(idx).padStart(3, '0')}/165 ★`;
+        cardToSeal.serialNumber = genUniqueSerial();
+      } else if (!cardToSeal.serialNumber || String(cardToSeal.serialNumber).includes('/165') || state.cards.some((c) => c.id !== cardToSeal.id && c.serialNumber === cardToSeal.serialNumber)) {
+        cardToSeal.serialNumber = genUniqueSerial();
       }
       cardToSeal.createdAt = cardToSeal.createdAt || Date.now();
       cardToSeal.updatedAt = Date.now();
@@ -3131,10 +3141,17 @@ function bindEvents() {
   const finalizePhotoIntoStudio = async (dataUrl, runAi) => {
     dom.modalCutout.hidden = true;
     state.uploadedCustomSrc = dataUrl;
+    const uniqueSerial = (() => {
+      const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+      const bytes = new Uint8Array(6);
+      if (window.crypto?.getRandomValues) window.crypto.getRandomValues(bytes);
+      else for (let i = 0; i < 6; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+      return 'CP-' + Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
+    })();
     state.currentCard = {
       ...deepClone(state.currentCard),
       id: crypto.randomUUID ? crypto.randomUUID() : `card-${Date.now()}`,
-      serialNumber: `${String(state.cards.length + 1).padStart(3, '0')}/165 ★`,
+      serialNumber: uniqueSerial,
       cutoutSrc: dataUrl,
       backgroundStyle: runAi ? 'auto' : (state.currentCard.backgroundStyle || 'auto'),
       petMood: runAi ? 'auto' : (state.currentCard.petMood || 'auto'),
