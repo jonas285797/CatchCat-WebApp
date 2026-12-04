@@ -2117,9 +2117,8 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
       dy = artRect.y + artRect.h - drawH - 2 + oy;
       subjectBox = { x: dx, y: dy, w: drawW, h: drawH };
     } else {
-      // 半面破窗版：画窗本身大幅放大，宠物保持自然舒展比例（仅轻度跃出画窗边缘）
+      // 半面破窗版：底部严格贴齐画窗底边（不允许向下溢出），上方允许突破画窗上边线（但位于顶栏名字与 ex 之下）
       const pScale = breakoutCfg.petScale || 1.12;
-      const bPopY = breakoutCfg.popY || 10;
       const fit = Math.min((artRect.w * 0.90) / iw, (artRect.h * 0.92) / ih);
       baseW = iw * fit * pScale;
       baseH = ih * fit * pScale;
@@ -2134,12 +2133,14 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
       const ox = Number(card.subjectOffsetX || 0) * artRect.w;
       const oy = Number(card.subjectOffsetY || 0) * artRect.h;
       dx = artRect.x + (artRect.w - drawW) * 0.5 + ox;
-      dy = artRect.y + artRect.h - drawH + bPopY + oy;
+      dy = artRect.y + artRect.h - drawH + oy;
       subjectBox = { x: dx, y: dy, w: drawW, h: drawH };
     }
   }
 
-  // 3. Artwork Window Frame & Stage Background (Z2 — 宠物主体移至下半区 UI 之后绘制，确保宠物层级高于其余元素)
+  // 3. Artwork Window Frame, Stage Background & Subject Z-Axis Layering（写死层级铁律）
+  // - 有框 (classicFrame)：画窗四边边框 + 顶栏 + 下半区均为第一层级；宠物主体严格裁切在画窗四边之内
+  // - 半面 (halfBreakout)：画窗底板与画窗边框为第三层级；宠物主体为第二层级（底部严格不超画窗底边，上方可破出画窗上边框）；顶栏 + 下半区全部内容为第一层级
   if (!isFullArt) {
     if (drawBg) {
       // 三层立体金属画窗框（外暗槽 + 金属拉丝框体 + 内高光沿；禁止在渐变填充上叠 shadowBlur 以杜绝 iOS Safari 矩形灰底 Bug）
@@ -2173,8 +2174,28 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
       drawFXOverlay(ctx, fxId, adaptive.zone, foilIntensity, artRect, energy);
       drawBackActionAura(ctx, fxId, artRect, subjectBox, energy, foilIntensity);
       ctx.restore();
+    }
 
-      // 内沿暗槽 + 亮金属反光线，让画窗内外色彩分隔得一清二楚
+    // 有框 (classicFrame)：宠物主体在画窗内边框线之前绘制，并严格裁切在画窗四边之内（仅允许在框内移动缩放）
+    if (isClassic && drawSubject) {
+      ctx.save();
+      traceFrameShapePath(ctx, artRect, frameShape, 0);
+      ctx.clip();
+      if (hasFrontCutout) {
+        drawRimLitSubject(ctx, sharpCutout, subjectBox.x, subjectBox.y, subjectBox.w, subjectBox.h, rimTint, {
+          softBottomFade: false,
+          rimStrength: 0.68,
+          clipRect: null
+        });
+        drawForegroundSubjectFX(ctx, fxId, artRect, subjectBox, metrics, energy, foilIntensity * 0.85, layout);
+      } else {
+        drawBadgeVector(ctx, 'paw', artRect.x + artRect.w * 0.5, artRect.y + artRect.h * 0.45, 36, 'rgba(255,255,255,0.62)');
+      }
+      ctx.restore();
+    }
+
+    if (drawBg) {
+      // 内沿暗槽 + 亮金属反光线（有框时压在宠物之上作为第一层级；半面时作为第三层级位于宠物之下）
       ctx.save();
       traceFrameShapePath(ctx, artRect, frameShape, 0.3);
       ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
@@ -2185,6 +2206,34 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
       ctx.lineWidth = 1.05;
       ctx.stroke();
       ctx.restore();
+    }
+
+    // 半面 (halfBreakout)：宠物主体作为第二层级（位于画窗边框之上、顶栏与下半区 UI 之下），底部严格裁切在画窗底边，上方可破出画窗上边框
+    if (!isClassic && drawSubject) {
+      const halfClipRect = {
+        x: plate.x,
+        y: plate.y,
+        w: plate.w,
+        h: Math.max(1, (artRect.y + artRect.h) - plate.y),
+        r: 0
+      };
+      if (hasFrontCutout) {
+        drawRimLitSubject(ctx, sharpCutout, subjectBox.x, subjectBox.y, subjectBox.w, subjectBox.h, rimTint, {
+          softBottomFade: true,
+          rimStrength: 0.82,
+          clipRect: halfClipRect
+        });
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(halfClipRect.x, halfClipRect.y, halfClipRect.w, halfClipRect.h);
+        ctx.clip();
+        drawForegroundSubjectFX(ctx, fxId, plate, subjectBox, metrics, energy, foilIntensity, layout);
+        ctx.restore();
+      } else {
+        ctx.save();
+        drawBadgeVector(ctx, 'paw', artRect.x + artRect.w * 0.5, artRect.y + artRect.h * 0.45, 36, 'rgba(255,255,255,0.62)');
+        ctx.restore();
+      }
     }
   } else {
     if (drawBg) {
@@ -2591,21 +2640,6 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
 
   } // end drawLowerUi
 
-  // 10. Z3-Z4 宠物主体与前景特效（经典有框 / 半面破窗在此绘制，压在画窗框与 No.xxx 之上；全幅满画已在下半区 UI 之前绘制）
-  if (!isFullArt && drawSubject) {
-    if (hasFrontCutout) {
-      drawRimLitSubject(ctx, sharpCutout, subjectBox.x, subjectBox.y, subjectBox.w, subjectBox.h, rimTint, {
-        softBottomFade: !isClassic,
-        rimStrength: isClassic ? 0.68 : 0.82,
-        clipRect: plate
-      });
-      drawForegroundSubjectFX(ctx, fxId, plate, subjectBox, metrics, energy, isClassic ? foilIntensity * 0.85 : foilIntensity, layout);
-    } else {
-      ctx.save();
-      drawBadgeVector(ctx, 'paw', artRect.x + artRect.w * 0.5, artRect.y + artRect.h * 0.45, 36, 'rgba(255,255,255,0.62)');
-      ctx.restore();
-    }
-  }
 
   // 11. 顶栏 Header（唯一位于宠物之上的层级：金属银梯形阶级标 + 宠物名称 + 立体青绿 ex + 性格专属圆章，永久移除 HP 与文字阴影）
   if (drawHeader) {
@@ -3304,7 +3338,6 @@ export function renderCardFoilMaskToCanvas(canvas, card, cutoutImg, scale = 1.5)
       dy = artRect.y + artRect.h - drawH - 2 + Number(card.subjectOffsetY || 0) * artRect.h;
     } else {
       const pScale = breakoutCfg.petScale || 1.12;
-      const bPopY = breakoutCfg.popY || 10;
       const fit = Math.min((artRect.w * 0.90) / iw, (artRect.h * 0.92) / ih);
       let baseW = iw * fit * pScale;
       let baseH = ih * fit * pScale;
@@ -3317,7 +3350,7 @@ export function renderCardFoilMaskToCanvas(canvas, card, cutoutImg, scale = 1.5)
       drawW = baseW * userScale;
       drawH = baseH * userScale;
       dx = artRect.x + (artRect.w - drawW) * 0.5 + Number(card.subjectOffsetX || 0) * artRect.w;
-      dy = artRect.y + artRect.h - drawH + bPopY + Number(card.subjectOffsetY || 0) * artRect.h;
+      dy = artRect.y + artRect.h - drawH + Number(card.subjectOffsetY || 0) * artRect.h;
     }
     try {
       const sil = document.createElement('canvas');
@@ -3330,7 +3363,14 @@ export function renderCardFoilMaskToCanvas(canvas, card, cutoutImg, scale = 1.5)
       sctx.fillRect(0, 0, sil.width, sil.height);
 
       ctx.save();
-      roundPath(ctx, plate.x, plate.y, plate.w, plate.h, plate.r);
+      if (isClassic) {
+        traceFrameShapePath(ctx, artRect, frameShape, 0);
+      } else if (!isFullArt) {
+        ctx.beginPath();
+        ctx.rect(plate.x, plate.y, plate.w, Math.max(1, (artRect.y + artRect.h) - plate.y));
+      } else {
+        roundPath(ctx, plate.x, plate.y, plate.w, plate.h, plate.r);
+      }
       ctx.clip();
       ctx.drawImage(sil, dx, dy, drawW, drawH);
       ctx.restore();
