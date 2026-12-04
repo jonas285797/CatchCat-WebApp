@@ -29,7 +29,7 @@ import {
   sanitizeStreetLocation,
   formatCardGeneratedTime,
   pickRandomPetTraits
-} from './presets.js?v=20261204g';
+} from './presets.js?v=20261204h';
 import {
   loadImageCached,
   getEnergyConfig,
@@ -46,13 +46,13 @@ import {
   renderCardFoilMaskToCanvas,
   renderStandardCardBundle,
   exportCard4KBlob
-} from './cardRenderer.js?v=20261204g';
-import { PRINT_CRAFT_PRESETS, exportPrintPackageZip } from './printPackage.js?v=20261202c';
+} from './cardRenderer.js?v=20261204h';
+import { PRINT_CRAFT_PRESETS, exportPrintPackageZip } from './printPackage.js?v=20261204h';
 import { WebCutoutEngine, preloadNeuralMatting } from './cutout.js?v=20261203c';
-import { getAISettings, saveAISettings, analyzePetSmart, analyzeCutoutMoodMetrics } from './ai.js?v=20261130h';
+import { getAISettings, saveAISettings, analyzePetSmart, analyzeCutoutMoodMetrics } from './ai.js?v=20261204h';
 import { LEGAL_TABS, LEGAL_DOCUMENTS } from './legal.js?v=20261128c';
-import { loadAllCards, upsertCard, removeCard, getTrainerLevelInfo, grantTrainerXP } from './storage.js?v=20261128b';
-import { Card3DShowcase } from './showcase3d.js?v=20261203c';
+import { loadAllCards, upsertCard, removeCard, getTrainerLevelInfo, grantTrainerXP } from './storage.js?v=20261204h';
+import { Card3DShowcase } from './showcase3d.js?v=20261204h';
 import {
   getCloudSession,
   registerCloudAccount,
@@ -62,7 +62,7 @@ import {
   deleteCardFromCloud,
   syncCardsBidirectional,
   fetchNextGlobalSerial
-} from './cloudSync.js?v=20261204c';
+} from './cloudSync.js?v=20261204h';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -71,9 +71,21 @@ function deepClone(obj) {
   return JSON.parse(JSON.stringify(obj));
 }
 
+function stripSealedDraftState(card) {
+  if (!card || typeof card !== 'object') return card;
+  card.isSealed = false;
+  delete card.sealedAt;
+  delete card.sealedFrontDataUrl;
+  delete card.sealedBackDataUrl;
+  delete card.sealedFoilMaskDataUrl;
+  return card;
+}
+
 const state = {
   cards: [],
   currentCard: deepClone(SAMPLE_CARDS[0]),
+  showcaseCard: null,
+  showcaseFromStudio: true,
   uploadedCustomSrc: null,
   activeCutoutImg: null,
   activeTab: 'capture',
@@ -1555,7 +1567,7 @@ function switchAxis(axis) {
 
 // ═══════════════════════ 3D SHOWCASE INTEGRATION ═══════════════════════
 async function syncShowcaseCard() {
-  const card = state.currentCard;
+  const card = state.showcaseFromStudio ? state.currentCard : (state.showcaseCard || state.currentCard);
   dom.showcaseTitle.textContent = getCardDisplayTitle(card);
 
   if (!state.showcase) {
@@ -1568,15 +1580,19 @@ async function syncShowcaseCard() {
     });
   }
 
-  const cutout = state.activeCutoutImg || (await ensureCutoutLoaded(card));
+  const cutout = state.showcaseFromStudio
+    ? (state.activeCutoutImg || (await ensureCutoutLoaded(card)))
+    : (card.cutoutSrc ? await loadImageCached(card.cutoutSrc) : null);
   const backEmblem = await loadImageCached('assets/app-icon.png');
   const frontHiRes = document.createElement('canvas');
   const backHiRes = document.createElement('canvas');
   const foilMaskHiRes = document.createElement('canvas');
 
-  if (card.isSealed && card.sealedFrontDataUrl) {
-    const [sealedFrontImg, sealedMaskImg] = await Promise.all([
+  // 仅从「萌宠图鉴 / 详览」打开已定型卡时复用云端定型正反面成图；从「工坊」进入 3D 展厅一律 100% 实时渲染当前草稿
+  if (!state.showcaseFromStudio && card.isSealed && card.sealedFrontDataUrl) {
+    const [sealedFrontImg, sealedBackImg, sealedMaskImg] = await Promise.all([
       loadImageCached(card.sealedFrontDataUrl),
+      card.sealedBackDataUrl ? loadImageCached(card.sealedBackDataUrl) : Promise.resolve(null),
       card.sealedFoilMaskDataUrl ? loadImageCached(card.sealedFoilMaskDataUrl) : Promise.resolve(null)
     ]);
     if (sealedFrontImg) {
@@ -1586,6 +1602,13 @@ async function syncShowcaseCard() {
     } else {
       renderCardFrontToCanvas(frontHiRes, card, cutout, 4.5);
     }
+    if (sealedBackImg) {
+      backHiRes.width = sealedBackImg.naturalWidth || 978;
+      backHiRes.height = sealedBackImg.naturalHeight || 1366;
+      backHiRes.getContext('2d').drawImage(sealedBackImg, 0, 0);
+    } else {
+      renderCardBackToCanvas(backHiRes, card, cutout, 4.5, backEmblem);
+    }
     if (sealedMaskImg) {
       foilMaskHiRes.width = sealedMaskImg.naturalWidth || 489;
       foilMaskHiRes.height = sealedMaskImg.naturalHeight || 683;
@@ -1593,7 +1616,6 @@ async function syncShowcaseCard() {
     } else {
       renderCardFoilMaskToCanvas(foilMaskHiRes, card, cutout, 2.0);
     }
-    renderCardBackToCanvas(backHiRes, card, cutout, 4.5, backEmblem);
   } else {
     // 4.5x scale => ~1467 × 2049 crispy PBR card textures (63:88) for WebGL close-up zoom
     renderCardFrontToCanvas(frontHiRes, card, cutout, 4.5);
@@ -2182,10 +2204,8 @@ async function renderDexGrid() {
     btn3d.addEventListener('click', async (e) => {
       e.stopPropagation();
       state.lastNonShowcaseTab = 'dex';
-      state.currentCard = deepClone(card);
-      await ensureCutoutLoaded(state.currentCard);
-      syncControlsFromCurrentCard();
-      renderStudioNow();
+      state.showcaseFromStudio = false;
+      state.showcaseCard = deepClone(card);
       await switchTab('showcase');
     });
 
@@ -2570,7 +2590,11 @@ function bindEvents() {
   dom.axisTabs.forEach((btn) => btn.addEventListener('click', () => switchAxis(btn.dataset.axis)));
 
   // Stage quick actions & Front/Back + Landscape controls
-  dom.btnEnter3d.addEventListener('click', () => switchTab('showcase'));
+  dom.btnEnter3d.addEventListener('click', () => {
+    state.showcaseFromStudio = true;
+    stripSealedDraftState(state.currentCard);
+    switchTab('showcase');
+  });
   dom.btnFaceFront?.addEventListener('click', () => setStudioFlipped(false));
   dom.btnFaceBack?.addEventListener('click', () => setStudioFlipped(true));
   dom.btnToggleLandscape?.addEventListener('click', () => {
@@ -2777,7 +2801,13 @@ function bindEvents() {
     try {
       showToast('正在渲染正面 + 背面 4K 实体闪卡…', 4000);
       await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 16)));
-      await exportDualCard4K(state.currentCard, state.activeCutoutImg);
+      const targetCard = state.activeTab === 'showcase' && !state.showcaseFromStudio
+        ? (state.showcaseCard || state.currentCard)
+        : state.currentCard;
+      const targetCutout = targetCard === state.currentCard
+        ? state.activeCutoutImg
+        : (targetCard.cutoutSrc ? await loadImageCached(targetCard.cutoutSrc) : null);
+      await exportDualCard4K(targetCard, targetCutout);
     } catch {
       showToast('4K 渲染过程中出现错误');
     } finally {
@@ -3380,10 +3410,9 @@ function bindEvents() {
     const card = getInspectedCard();
     if (!card) return;
     dom.modalInspect.hidden = true;
-    state.currentCard = deepClone(card);
-    await ensureCutoutLoaded(state.currentCard);
-    syncControlsFromCurrentCard();
-    renderStudioNow();
+    state.lastNonShowcaseTab = 'dex';
+    state.showcaseFromStudio = false;
+    state.showcaseCard = deepClone(card);
     await switchTab('showcase');
   });
   dom.btnInspectEdit?.addEventListener('click', (e) => {
@@ -3651,7 +3680,13 @@ function bindEvents() {
   };
 
   $('#btn-studio-print')?.addEventListener('click', () => openPrintPackageModal(state.currentCard, state.activeCutoutImg));
-  $('#btn-3d-print')?.addEventListener('click', () => openPrintPackageModal(state.currentCard, state.activeCutoutImg));
+  $('#btn-3d-print')?.addEventListener('click', async () => {
+    const targetCard = !state.showcaseFromStudio ? (state.showcaseCard || state.currentCard) : state.currentCard;
+    const targetCutout = targetCard === state.currentCard
+      ? state.activeCutoutImg
+      : (targetCard.cutoutSrc ? await loadImageCached(targetCard.cutoutSrc) : null);
+    openPrintPackageModal(targetCard, targetCutout);
+  });
   $('#btn-inspect-print')?.addEventListener('click', () => {
     const card = getInspectedCard();
     if (card) openPrintPackageModal(card, state.inspectCutoutImg);
@@ -3852,7 +3887,7 @@ function bindEvents() {
 async function init() {
   const rawLoaded = await loadAllCards();
   state.cards = rawLoaded.map((c) => migrateCardToV3(c));
-  state.currentCard = migrateCardToV3(deepClone(state.cards[0] || SAMPLE_CARDS[0]));
+  state.currentCard = stripSealedDraftState(migrateCardToV3(deepClone(state.cards[0] || SAMPLE_CARDS[0])));
 
   buildStaticPalettes();
   renderSnackGrid();

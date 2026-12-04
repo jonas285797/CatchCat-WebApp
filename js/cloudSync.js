@@ -3,8 +3,8 @@
  * Connects Web IndexedDB seamlessly to /.netlify/functions/auth-* & cards-sync
  */
 
-import { renderStandardCardBundle } from './cardRenderer.js?v=20261204g';
-import { migrateCardToV3 } from './presets.js?v=20261202b';
+import { renderStandardCardBundle } from './cardRenderer.js?v=20261204h';
+import { migrateCardToV3 } from './presets.js?v=20261204h';
 
 const LS_TOKEN = 'CatchPet_CloudToken_v1';
 const LS_USER = 'CatchPet_CloudUser_v1';

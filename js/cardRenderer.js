@@ -19,7 +19,7 @@ import {
   damageToIconRating,
   sanitizeStreetLocation,
   formatCardGeneratedTime
-} from './presets.js?v=20261204g';
+} from './presets.js?v=20261204h';
 import { drawQRToCanvas } from './qr.js?v=20261203a';
 import { analyzeCutoutMoodMetrics } from './ai.js?v=20261130h';
 
