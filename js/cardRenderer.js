@@ -19,7 +19,7 @@ import {
   damageToIconRating,
   sanitizeStreetLocation,
   formatCardGeneratedTime
-} from './presets.js?v=20261202b';
+} from './presets.js?v=20261204e';
 import { drawQRToCanvas } from './qr.js?v=20261203a';
 import { analyzeCutoutMoodMetrics } from './ai.js?v=20261130h';
 
@@ -2093,9 +2093,9 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
     let baseW, baseH, dx, dy;
 
     if (isFullArt) {
-      // 对齐 iOS 全幅满画黄金构图：萌宠自然站立于 No.xxx 胶囊条正上方，默认绝不穿出压到特性区
-      const targetW = plate.w * 0.92;
-      const targetH = 186;
+      // 对齐 iOS 全幅满画黄金构图：萌宠自然站立于 No.xxx 胶囊条正上方，留出大画幅展示并收紧下半区空隙
+      const targetW = plate.w * 0.94;
+      const targetH = 198;
       const fit = Math.min(targetW / iw, targetH / ih);
       baseW = iw * fit;
       baseH = ih * fit;
@@ -2104,7 +2104,7 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
       const ox = Number(card.subjectOffsetX || 0) * plate.w;
       const oy = Number(card.subjectOffsetY || 0) * plate.h;
       dx = plate.x + (plate.w - drawW) * 0.5 + ox;
-      dy = 232 - drawH + oy;
+      dy = 246 - drawH + oy;
       subjectBox = { x: dx, y: dy, w: drawW, h: drawH };
     } else if (isClassic) {
       // 经典有框版：舒适收纳于画框内部
@@ -2263,7 +2263,7 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
   if (drawLowerUi) {
   // 5. 固定常驻「No.001 品种 体态·体重 【花色】」拟物金属银圆柱胶囊条（所有版式都固定保留！）
   const ribY = isFullArt
-    ? 234
+    ? 248
     : Math.min(262, artRect.y + artRect.h + 5);
   const ribX = 16;
   const ribW = W - 32;
@@ -2316,10 +2316,56 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
   ctx.fillText(drawnSpec, ribX + 9, ribY + ribH * 0.5 + 0.5);
   ctx.restore();
 
+  // 6. 下半区动态均匀竖向排布（严格保证：上下留白均衡 + 特性↔爱好1 > 爱好1↔爱好2 + 零底部大空洞 + 零文字粘连）
+  const contentLeft = 15;
+  const contentRight = W - 15;
+  const contentW = contentRight - contentLeft;
+  const zoneTop = ribY + ribH;
+  const zoneBottom = 374;
+
+  ctx.save();
+  ctx.font = `600 9.0px ${FONT_STACK}`;
+  const abLineH = isClassic ? 11.8 : 11.2;
+  const abLines = wrapTextLines(ctx, pCfg.desc, contentW - 2, 2);
+  ctx.restore();
+  const abBlockH = 18.5 + Math.max(11.2, abLines.length * abLineH);
+
+  const rawAttacks = Array.isArray(card.attacks) && card.attacks.length
+    ? card.attacks.filter((a) => a && a.name)
+    : [{
+        name: card.attackName || '呼噜震击',
+        damage: card.attackDamage ?? 120,
+        description: card.attackDesc || ''
+      }];
+  // 写死规则：只有满图 (fullArt) 显示 1 条爱好并居中；有框与半面一律稳定显示 2 条爱好
+  const maxVisibleAttacks = isFullArt ? 1 : 2;
+  const visibleAttacks = rawAttacks.slice(0, maxVisibleAttacks);
+  const atkMetrics = visibleAttacks.map((atk) => {
+    const hasDesc = Boolean(String(atk.description || '').trim());
+    return { atk, hasDesc, blockH: hasDesc ? 26.5 : 14.0 };
+  });
+  const totalAtkH = atkMetrics.reduce((acc, m) => acc + m.blockH, 0);
+  const freeH = Math.max(14, (zoneBottom - zoneTop) - (abBlockH + totalAtkH));
+
+  let topPad;
+  let gapAfterAbility;
+  let gapBetweenAttacks = 0;
+  if (atkMetrics.length >= 2) {
+    topPad = Math.max(6.5, Math.min(14.5, freeH * 0.22));
+    const bottomPad = Math.max(7.0, Math.min(15.5, freeH * 0.24));
+    const midFree = Math.max(12, freeH - topPad - bottomPad);
+    gapAfterAbility = midFree * 0.56;
+    gapBetweenAttacks = midFree * 0.44;
+  } else {
+    topPad = Math.max(9.0, Math.min(18.0, freeH * 0.26));
+    const bottomPad = Math.max(10.0, Math.min(24.0, freeH * 0.34));
+    gapAfterAbility = Math.max(12, freeH - topPad - bottomPad);
+  }
+
   // 5b. 下半区面板底衬（若用户主动选了玻璃/赛博/黑金，严格满宽贴合内卡边 plate.x..plate.x+plate.w，彻底零左右宽缝隙！）
-  const skillTopY = ribY + ribH + (isClassic ? 8.5 : 6.0);
+  const skillTopY = zoneTop + topPad;
   if (panelTheme.panelBg) {
-    const pTop = skillTopY - 5;
+    const pTop = zoneTop + Math.max(2, topPad - 4);
     const pH = plate.y + plate.h - pTop;
     ctx.save();
     roundPath(ctx, plate.x, plate.y, plate.w, plate.h, plate.r);
@@ -2337,12 +2383,7 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
     ctx.restore();
   }
 
-  // 6. 特性（统一展示 9 大标准性格 + 完整表现说明）& 互动栏（严格锁定舒展间距不压缩；高度不足时舍弃第 2 条仅保留 1 条）
   let cursorY = skillTopY;
-  const contentLeft = 15;
-  const contentRight = W - 15;
-  const contentW = contentRight - contentLeft;
-
   ctx.save();
   // 1:1 官方立体红药丸胶囊「特  性」
   ctx.save();
@@ -2380,46 +2421,21 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
   ctx.fillText(pCfg.name, contentLeft + 51, cursorY + 8.0);
   ctx.restore();
 
-  cursorY += 18.5;
   ctx.save();
   ctx.fillStyle = panelTheme.subInk;
   ctx.font = `600 9.0px ${FONT_STACK}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  const abLineH = isClassic ? 11.8 : 11.0;
-  const abLines = wrapTextLines(ctx, pCfg.desc, contentW - 2, 2);
   abLines.forEach((line, i) => {
-    ctx.fillText(line, contentLeft + 1, cursorY + i * abLineH);
+    ctx.fillText(line, contentLeft + 1, cursorY + 18.5 + i * abLineH);
   });
   ctx.restore();
-  const abBlockH = Math.max(12, abLines.length * abLineH);
-  const gapAfterAbility = isFullArt ? 16.0 : (isClassic ? 15.0 : 11.0);
   cursorY += abBlockH + gapAfterAbility;
 
-  const rawAttacks = Array.isArray(card.attacks) && card.attacks.length
-    ? card.attacks.filter((a) => a && a.name)
-    : [{
-        name: card.attackName || '呼噜震击',
-        damage: card.attackDamage ?? 120,
-        description: card.attackDesc || ''
-      }];
-  // 写死规则：只有满图 (fullArt) 显示 1 条爱好并居中；有框与半面一律稳定显示 2 条爱好
-  const maxVisibleAttacks = isFullArt ? 1 : 2;
-  const visibleAttacks = rawAttacks.slice(0, maxVisibleAttacks);
-  const isMultiAttack = visibleAttacks.length >= 2;
-  const lockedAtkStep = isClassic ? 33.5 : 28.0;
-  // 满图仅显示 1 条爱好时，在特性与底条之间的可用空间里垂直居中放置
-  if (!isMultiAttack && visibleAttacks.length === 1) {
-    const availH = Math.max(0, 366 - cursorY);
-    const singleAtkH = String(visibleAttacks[0].description || '').trim() ? 24 : 14;
-    if (availH > singleAtkH + 6) {
-      cursorY += Math.min(18, (availH - singleAtkH) * 0.42);
-    }
-  }
-
-  // 互动/技能行（有框与半面稳定渲染 2 条爱好；满图仅 1 条并居中）
-  visibleAttacks.forEach((atk) => {
-    if (cursorY + 18 > 372) return;
+  // 互动/技能行（有框与半面稳定渲染 2 条爱好；满图仅 1 条并均衡居中）
+  atkMetrics.forEach(({ atk, hasDesc, blockH }, idx) => {
+    if (cursorY + 14 > zoneBottom - 2) return;
+    const titleCenterY = cursorY + 6.8;
     const rating = damageToIconRating(atk.damage);
     const iconR = 6.0;
     const iconStep = 13.8;
@@ -2429,7 +2445,7 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
     for (let i = 0; i < 5; i += 1) {
       const filled = i < rating;
       const ix = iconsStartX + i * iconStep;
-      const iy = cursorY + 0.5;
+      const iy = titleCenterY;
       ctx.save();
       if (filled) {
         ctx.beginPath();
@@ -2472,23 +2488,21 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
     ctx.fillStyle = panelTheme.ink;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText(atkName, contentLeft, cursorY + 0.5);
+    ctx.fillText(atkName, contentLeft, titleCenterY);
     ctx.restore();
 
     const atkDesc = String(atk.description || '').trim();
-    if (atkDesc && cursorY + 18 <= 368) {
+    if (hasDesc && cursorY + 24 <= zoneBottom - 2) {
       ctx.save();
       ctx.fillStyle = panelTheme.subInk;
       ctx.font = `600 8.8px ${FONT_STACK}`;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
       const dLines = wrapTextLines(ctx, atkDesc, contentW - 4, 1);
-      if (dLines[0]) ctx.fillText(dLines[0], contentLeft + 1, cursorY + 12.0);
+      if (dLines[0]) ctx.fillText(dLines[0], contentLeft + 1, cursorY + 16.5);
       ctx.restore();
-      cursorY += lockedAtkStep;
-    } else {
-      cursorY += 23;
     }
+    cursorY += blockH + (idx === 0 ? gapBetweenAttacks : 0);
   });
   ctx.restore();
 
@@ -3317,7 +3331,7 @@ export function renderCardFoilMaskToCanvas(canvas, card, cutoutImg, scale = 1.5)
 
   // 4. 下半区关键 UI 文字与胶囊阅读区 = 深灰/纯黑
   ctx.fillStyle = '#181818';
-  const ribY = isFullArt ? 234 : Math.min(262, artRect.y + artRect.h + 5);
+  const ribY = isFullArt ? 248 : Math.min(262, artRect.y + artRect.h + 5);
   roundPath(ctx, 15, ribY, W - 30, 17, 8);
   ctx.fill();
   roundPath(ctx, 13, 373, W - 26, 20, 6);
@@ -3341,13 +3355,13 @@ export function renderCardFoilMaskToCanvas(canvas, card, cutoutImg, scale = 1.5)
     const userScale = Math.max(0.55, Math.min(2.1, Number(card.subjectScale || 1)));
     let dx, dy, drawW, drawH;
     if (isFullArt) {
-      const targetW = plate.w * 0.92;
-      const targetH = 186;
+      const targetW = plate.w * 0.94;
+      const targetH = 198;
       const fit = Math.min(targetW / iw, targetH / ih);
       drawW = iw * fit * userScale;
       drawH = ih * fit * userScale;
       dx = plate.x + (plate.w - drawW) * 0.5 + Number(card.subjectOffsetX || 0) * plate.w;
-      dy = 232 - drawH + Number(card.subjectOffsetY || 0) * plate.h;
+      dy = 246 - drawH + Number(card.subjectOffsetY || 0) * plate.h;
     } else if (isClassic) {
       const fit = Math.min((artRect.w * 0.88) / iw, (artRect.h * 0.90) / ih);
       drawW = iw * fit * userScale;
