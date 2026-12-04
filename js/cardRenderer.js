@@ -2153,7 +2153,10 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
 
       ctx.save();
       traceFrameShapePath(ctx, artRect, frameShape, 2.6);
-      ctx.fillStyle = makeLinearGrad(ctx, artRect.x, artRect.y, artRect.x + artRect.w, artRect.y + artRect.h, border.grad);
+      const isRainbowWinBorder = border.id === 'prismaticRainbow' || border.auraRibbon;
+      ctx.fillStyle = isRainbowWinBorder
+        ? makeLinearGrad(ctx, artRect.x, artRect.y, artRect.x + artRect.w, artRect.y + artRect.h, border.grad)
+        : (border.grad?.[1] || border.grad?.[0] || '#e5c158');
       ctx.fill();
       ctx.restore();
 

@@ -60,8 +60,9 @@ import {
   logoutCloudAccount,
   pushCardToCloud,
   deleteCardFromCloud,
-  syncCardsBidirectional
-} from './cloudSync.js?v=20261202b';
+  syncCardsBidirectional,
+  fetchNextGlobalSerial
+} from './cloudSync.js?v=20261204c';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -693,13 +694,21 @@ function syncControlsFromCurrentCard() {
   const isBack = state.isFlipped;
   dom.studioBadge.textContent = getCardDisplayTitle(card);
 
+  // 正反面动态文案/性格块切换（1:1 对齐 iOS）
+  const frontFields = $('#studio-front-text-fields');
+  const backFields = $('#studio-back-text-fields');
+  const personalityBlock = $('#studio-personality-block');
+  if (frontFields) frontFields.hidden = isBack;
+  if (backFields) backFields.hidden = !isBack;
+  if (personalityBlock) personalityBlock.hidden = isBack;
+
   // Face bar active state
   dom.btnFaceFront?.classList.toggle('is-active', !isBack);
   dom.btnFaceBack?.classList.toggle('is-active', isBack);
   if (dom.studioFaceHint) {
     dom.studioFaceHint.textContent = isBack
-      ? '当前编辑：背面（边框/背景/特效/宠位独立）'
-      : '当前编辑：正面（正反面风格完全独立）';
+      ? '当前仅调背面'
+      : '当前仅调正面';
   }
 
   // Sample pills active state
@@ -1292,7 +1301,100 @@ function feedSnack(snack, btnEl) {
   }, 260);
 }
 
+let captureGuidanceTimer = null;
+let isBurstCapturing = false;
+
+function analyzeVideoFrameQuality(video) {
+  const probe = document.createElement('canvas');
+  probe.width = 96;
+  probe.height = 96;
+  const ctx = probe.getContext('2d', { willReadFrequently: true });
+  const vw = video.videoWidth || 1;
+  const vh = video.videoHeight || 1;
+  const size = Math.min(vw, vh);
+  const sx = Math.round((vw - size) * 0.5);
+  const sy = Math.round((vh - size) * 0.5);
+  ctx.drawImage(video, sx, sy, size, size, 0, 0, 96, 96);
+  const data = ctx.getImageData(0, 0, 96, 96).data;
+
+  let lumaSum = 0;
+  let centerLumaSum = 0;
+  let centerLumaSq = 0;
+  let centerCount = 0;
+  let lapSum = 0;
+  let lapCount = 0;
+  const lumas = new Float32Array(96 * 96);
+  for (let y = 0; y < 96; y += 1) {
+    for (let x = 0; x < 96; x += 1) {
+      const idx = (y * 96 + x) * 4;
+      const yVal = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+      lumas[y * 96 + x] = yVal;
+      lumaSum += yVal;
+      if (x >= 20 && x < 76 && y >= 20 && y < 76) {
+        centerLumaSum += yVal;
+        centerLumaSq += yVal * yVal;
+        centerCount += 1;
+      }
+    }
+  }
+  for (let y = 12; y < 84; y += 2) {
+    for (let x = 12; x < 84; x += 2) {
+      const c = lumas[y * 96 + x];
+      const lap = Math.abs(4 * c - lumas[(y - 1) * 96 + x] - lumas[(y + 1) * 96 + x] - lumas[y * 96 + x - 1] - lumas[y * 96 + x + 1]);
+      lapSum += lap;
+      lapCount += 1;
+    }
+  }
+  const meanLuma = lumaSum / (96 * 96);
+  const centerMean = centerLumaSum / Math.max(1, centerCount);
+  const centerStd = Math.sqrt(Math.max(0, centerLumaSq / Math.max(1, centerCount) - centerMean * centerMean));
+  const sharpness = lapSum / Math.max(1, lapCount);
+  const exposureScore = Math.max(0, 100 - Math.abs(meanLuma - 128) * 1.15);
+  const totalScore = sharpness * 2.4 + exposureScore * 0.45 + Math.min(45, centerStd) * 0.85;
+  return { meanLuma, centerStd, sharpness, totalScore };
+}
+
+function stopCaptureGuidanceLoop() {
+  if (captureGuidanceTimer) {
+    clearInterval(captureGuidanceTimer);
+    captureGuidanceTimer = null;
+  }
+}
+
+function startCaptureGuidanceLoop() {
+  stopCaptureGuidanceLoop();
+  captureGuidanceTimer = setInterval(() => {
+    if (state.activeTab !== 'capture' || !state.captureStream || isBurstCapturing) return;
+    const video = dom.captureVideo;
+    if (!video || video.videoWidth < 32) return;
+    const tipWrap = $('#capture-reticle-tip');
+    const tipText = $('#reticle-tip-text');
+    if (!tipWrap || !tipText) return;
+    try {
+      const q = analyzeVideoFrameQuality(video);
+      tipWrap.classList.remove('is-warn', 'is-ready');
+      if (q.meanLuma < 38) {
+        tipWrap.classList.add('is-warn');
+        tipText.textContent = '光线偏暗，建议移至亮处或开启补光灯';
+      } else if (q.meanLuma > 236) {
+        tipWrap.classList.add('is-warn');
+        tipText.textContent = '画面过曝，请稍微避开强光直射';
+      } else if (q.centerStd < 12 && q.sharpness < 6) {
+        tipWrap.classList.add('is-warn');
+        tipText.textContent = '未检测到清晰主体，请将萌宠移入取景框内';
+      } else if (q.sharpness < 7.5) {
+        tipWrap.classList.add('is-warn');
+        tipText.textContent = '画面轻微抖动，稳住手机点快门自动连拍选优';
+      } else {
+        tipWrap.classList.add('is-ready');
+        tipText.textContent = '画面清晰 ✓ 点击快门 5 连拍自动挑最佳帧';
+      }
+    } catch { /* ignore */ }
+  }, 500);
+}
+
 function stopCameraStream() {
+  stopCaptureGuidanceLoop();
   if (state.captureStream) {
     state.captureStream.getTracks().forEach((t) => t.stop());
     state.captureStream = null;
@@ -1338,6 +1440,7 @@ async function startCameraStream(forcePrompt = false) {
     dom.captureVideo.srcObject = stream;
     await dom.captureVideo.play().catch(() => { });
     dom.captureStandby.hidden = true;
+    startCaptureGuidanceLoop();
 
     const track = stream.getVideoTracks()[0];
     const caps = track?.getCapabilities?.();
@@ -1351,22 +1454,47 @@ async function startCameraStream(forcePrompt = false) {
   }
 }
 
-function captureFromVideoOrFallback() {
+async function captureFromVideoOrFallback() {
   const video = dom.captureVideo;
   if (state.captureStream && video && video.videoWidth > 0 && video.videoHeight > 0) {
-    const vw = video.videoWidth;
-    const vh = video.videoHeight;
-    const size = Math.min(vw, vh);
-    const sx = Math.round((vw - size) * 0.5);
-    const sy = Math.round((vh - size) * 0.5);
-    const snap = document.createElement('canvas');
-    snap.width = Math.min(1920, size);
-    snap.height = Math.min(1920, size);
-    snap.getContext('2d').drawImage(video, sx, sy, size, size, 0, 0, snap.width, snap.height);
-
-    const img = new Image();
-    img.onload = () => openCutoutModalWithImage(img);
-    img.src = snap.toDataURL('image/png');
+    if (isBurstCapturing) return;
+    isBurstCapturing = true;
+    const tipText = $('#reticle-tip-text');
+    if (tipText) tipText.textContent = '正在 5 连拍抓拍并筛选最佳帧…';
+    try {
+      const vw = video.videoWidth;
+      const vh = video.videoHeight;
+      const size = Math.min(vw, vh);
+      const sx = Math.round((vw - size) * 0.5);
+      const sy = Math.round((vh - size) * 0.5);
+      const targetSize = Math.min(1920, size);
+      const candidates = [];
+      for (let i = 0; i < 5; i += 1) {
+        const q = analyzeVideoFrameQuality(video);
+        const snap = document.createElement('canvas');
+        snap.width = targetSize;
+        snap.height = targetSize;
+        snap.getContext('2d').drawImage(video, sx, sy, size, size, 0, 0, targetSize, targetSize);
+        candidates.push({ snap, q });
+        if (i < 4) await new Promise((r) => setTimeout(r, 95));
+      }
+      candidates.sort((a, b) => b.q.totalScore - a.q.totalScore);
+      const best = candidates[0];
+      if (best.q.meanLuma < 26) {
+        showToast('光线实在太暗，拍不清主子毛发，请补光后重试', 3200);
+        return;
+      }
+      if (best.q.centerStd < 10 && best.q.sharpness < 4.5) {
+        showToast('未识别到清晰宠物主体或遮挡严重，请对准萌宠重新抓拍', 3200);
+        return;
+      }
+      showToast('已从 5 帧连拍中自动挑出光线与清晰度最佳的一张 ✓', 2400);
+      const img = new Image();
+      img.onload = () => openCutoutModalWithImage(img);
+      img.src = best.snap.toDataURL('image/png');
+    } finally {
+      isBurstCapturing = false;
+    }
     return;
   }
 
@@ -2022,23 +2150,6 @@ async function renderDexGrid() {
     const actions = document.createElement('div');
     actions.className = 'dex-card__actions';
 
-    const btnEdit = document.createElement('button');
-    btnEdit.type = 'button';
-    btnEdit.className = 'dex-btn';
-    if (card.isSealed) {
-      btnEdit.textContent = '已定型';
-      btnEdit.addEventListener('click', (e) => {
-        e.stopPropagation();
-        openCardInspectModal(card.id);
-      });
-    } else {
-      btnEdit.textContent = '编辑';
-      btnEdit.addEventListener('click', (e) => {
-        e.stopPropagation();
-        openCardEditModal(card.id);
-      });
-    }
-
     const btnDel = document.createElement('button');
     btnDel.type = 'button';
     btnDel.className = 'dex-btn dex-btn--danger';
@@ -2067,7 +2178,7 @@ async function renderDexGrid() {
     const btn3d = document.createElement('button');
     btn3d.type = 'button';
     btn3d.className = 'dex-btn';
-    btn3d.textContent = '3D';
+    btn3d.textContent = '3D 鉴赏';
     btn3d.addEventListener('click', async (e) => {
       e.stopPropagation();
       state.lastNonShowcaseTab = 'dex';
@@ -2078,7 +2189,6 @@ async function renderDexGrid() {
       await switchTab('showcase');
     });
 
-    actions.appendChild(btnEdit);
     actions.appendChild(btn3d);
     actions.appendChild(btnDel);
     actions.addEventListener('click', (e) => e.stopPropagation());
@@ -2102,6 +2212,29 @@ function getInspectedCard() {
   return state.cards.find((c) => c.id === state.inspectCardId) || null;
 }
 
+function openReadOnlyArchiveModal(card) {
+  const modal = $('#modal-card-archive');
+  const list = $('#card-archive-kv-list');
+  if (!modal || !list || !card) return;
+  const spId = resolveCardSpecies(card);
+  const spObj = PET_SPECIES_PRESETS.find((s) => s.id === spId);
+  const rows = [
+    ['文化类型', spObj ? `${spObj.emoji} ${spObj.label}` : '🐱 猫猫', 'is-gold'],
+    ['品种谱系', card.breedName || '中华田园猫', ''],
+    ['相猫经花色', `【${card.coatPattern || '特色花色'}】`, 'is-gold'],
+    ['性格特性', resolvePersonalityConfig(card).name, 'is-rose'],
+    ['✂ TNR 绝育', card.tnrClipped ? '已记录 TNR' : '未记录', card.tnrClipped ? 'is-jade' : ''],
+    ['⚖ BCS 体况', `BCS ${card.bcsLevel || 5} / 9`, 'is-gold'],
+    ['卡面状态', '已铸造定型 · 不可修改', 'is-jade'],
+    ['收藏编号', card.serialNumber || 'NO.000001', 'is-gold'],
+    ['初见地点', card.locationEnabled ? sanitizeStreetLocation(card.locationName) : '保密街区', '']
+  ];
+  list.innerHTML = rows
+    .map(([k, v, cls]) => `<div class="archive-kv-row"><span>${k}</span><strong class="${cls}">${v}</strong></div>`)
+    .join('');
+  modal.hidden = false;
+}
+
 function renderInspectModalNow() {
   const card = getInspectedCard();
   if (!card || !dom.modalInspect || dom.modalInspect.hidden) return;
@@ -2113,41 +2246,10 @@ function renderInspectModalNow() {
   dom.inspectCardFlipper.classList.toggle('is-flipped', state.isInspectFlipped);
   const isLand = state.isInspectFlipped && isLandscapeBackCard(card, state.inspectCutoutImg);
   dom.inspectCardTilt?.classList.toggle('is-landscape-back', isLand);
-
-  const isSealed = Boolean(card.isSealed);
-  const framingBar = dom.modalInspect.querySelector('.inspect-framing-bar');
-  const inspectSub = dom.modalInspect.querySelector('.inspect-title-box span');
-  if (inspectSub) {
-    inspectSub.textContent = isSealed
-      ? '拖拽/滑过倾斜 · 双击翻面 · 已铸造定型不可修改'
-      : '拖拽/滑过倾斜 · 双击翻面 · 支持编辑正背面信息';
-  }
-  if (dom.btnInspectEdit) dom.btnInspectEdit.hidden = isSealed;
-  if (dom.btnInspectArchive) dom.btnInspectArchive.hidden = isSealed;
-  if (framingBar) framingBar.hidden = isSealed;
-  if (isSealed) {
-    state.isInspectFraming = false;
-    dom.inspectFramingGuide.hidden = true;
-    dom.inspectFramingSliders.hidden = true;
-    dom.inspectCardTilt.classList.remove('is-framing');
-  }
-
-  const adaptive = resolveAdaptiveFX(card);
-  dom.inspectAdaptiveBadge.textContent = isSealed ? '🔒 已铸造定型' : `✨ ${adaptive.title}`;
-
-  const isBack = state.isInspectFlipped;
-  const ox = Number(isBack ? (card.backSubjectOffsetX || 0) : (card.subjectOffsetX || 0));
-  const oy = Number(isBack ? (card.backSubjectOffsetY || 0) : (card.subjectOffsetY || 0));
-  const sc = Number(isBack ? (card.backSubjectScale || 1) : (card.subjectScale || 1));
-  dom.inspectSliderOx.value = String(ox);
-  dom.inspectOxVal.textContent = `${Math.round(ox * 100)}%`;
-  dom.inspectSliderOy.value = String(oy);
-  dom.inspectOyVal.textContent = `${Math.round(oy * 100)}%`;
-  dom.inspectSliderScale.value = String(sc);
-  dom.inspectScaleVal.textContent = `${sc.toFixed(2)}×`;
+  state.isInspectFraming = false;
 
   const inspectScale = Math.max(2.2, getPreviewRenderScale());
-  if (isSealed && card.sealedFrontDataUrl) {
+  if (card.isSealed && card.sealedFrontDataUrl) {
     loadImageCached(card.sealedFrontDataUrl).then((img) => {
       if (!img || !dom.inspectCanvasFront) return;
       dom.inspectCanvasFront.width = img.naturalWidth || 978;
@@ -2186,9 +2288,6 @@ async function openCardInspectModal(cardId) {
   state.isInspectFlipped = false;
   state.isInspectFraming = false;
   dom.inspectCardTilt.classList.remove('is-framing', 'is-landscape-back');
-  dom.inspectFramingGuide.hidden = true;
-  dom.inspectFramingSliders.hidden = true;
-  dom.btnInspectFramingToggle.classList.remove('is-active');
   dom.inspectCardTilt.style.transform = '';
   dom.modalInspect.hidden = false;
 
@@ -2519,25 +2618,18 @@ function bindEvents() {
     const ok = window.confirm('确认铸造定型？定型后将固化正反面高饱和成图并存入图鉴，后续不可修改。');
     if (!ok) return;
     dom.btnSaveCard.disabled = true;
-    showToast('正在铸造定型并固化高饱和成图…', 3000);
+    showToast('正在分配全球唯一编号并铸造定型…', 3000);
     await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 16)));
     try {
-      const genUniqueSerial = () => {
-        const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-        const bytes = new Uint8Array(6);
-        if (window.crypto?.getRandomValues) window.crypto.getRandomValues(bytes);
-        else for (let i = 0; i < 6; i += 1) bytes[i] = Math.floor(Math.random() * 256);
-        let code = '';
-        for (let i = 0; i < 6; i += 1) code += alphabet[bytes[i] % alphabet.length];
-        return `CP-${code}`;
-      };
       const cardToSeal = deepClone(state.currentCard);
       const isSample = !cardToSeal.id || String(cardToSeal.id).startsWith('sample-') || cardToSeal.isSealed;
+      const isGlobalNumeric = /^NO\.\d{6,}$/.test(String(cardToSeal.serialNumber || ''));
+      const isDup = state.cards.some((c) => c.id !== cardToSeal.id && c.serialNumber === cardToSeal.serialNumber);
       if (isSample) {
         cardToSeal.id = crypto.randomUUID ? crypto.randomUUID() : `card-${Date.now()}`;
-        cardToSeal.serialNumber = genUniqueSerial();
-      } else if (!cardToSeal.serialNumber || String(cardToSeal.serialNumber).includes('/165') || state.cards.some((c) => c.id !== cardToSeal.id && c.serialNumber === cardToSeal.serialNumber)) {
-        cardToSeal.serialNumber = genUniqueSerial();
+        cardToSeal.serialNumber = await fetchNextGlobalSerial();
+      } else if (!isGlobalNumeric || isDup) {
+        cardToSeal.serialNumber = await fetchNextGlobalSerial();
       }
       cardToSeal.createdAt = cardToSeal.createdAt || Date.now();
       cardToSeal.updatedAt = Date.now();
@@ -3141,17 +3233,10 @@ function bindEvents() {
   const finalizePhotoIntoStudio = async (dataUrl, runAi) => {
     dom.modalCutout.hidden = true;
     state.uploadedCustomSrc = dataUrl;
-    const uniqueSerial = (() => {
-      const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-      const bytes = new Uint8Array(6);
-      if (window.crypto?.getRandomValues) window.crypto.getRandomValues(bytes);
-      else for (let i = 0; i < 6; i += 1) bytes[i] = Math.floor(Math.random() * 256);
-      return 'CP-' + Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
-    })();
     state.currentCard = {
       ...deepClone(state.currentCard),
       id: crypto.randomUUID ? crypto.randomUUID() : `card-${Date.now()}`,
-      serialNumber: uniqueSerial,
+      serialNumber: 'NO.000001',
       cutoutSrc: dataUrl,
       backgroundStyle: runAi ? 'auto' : (state.currentCard.backgroundStyle || 'auto'),
       petMood: runAi ? 'auto' : (state.currentCard.petMood || 'auto'),
@@ -3308,9 +3393,12 @@ function bindEvents() {
   });
   dom.btnInspectArchive?.addEventListener('click', (e) => {
     e.stopPropagation();
-    const targetId = state.inspectCardId || getInspectedCard()?.id;
-    if (targetId) openCardEditModal(targetId);
+    const card = getInspectedCard();
+    if (card) openReadOnlyArchiveModal(card);
   });
+  $('#btn-close-card-archive')?.addEventListener('click', () => { const m = $('#modal-card-archive'); if (m) m.hidden = true; });
+  $('#btn-card-archive-done')?.addEventListener('click', () => { const m = $('#modal-card-archive'); if (m) m.hidden = true; });
+  $('#modal-card-archive')?.addEventListener('click', (e) => { if (e.target.id === 'modal-card-archive') e.target.hidden = true; });
   dom.btnInspectFav?.addEventListener('click', async () => {
     const card = getInspectedCard();
     if (!card) return;

@@ -9,11 +9,40 @@ import { migrateCardToV3 } from './presets.js?v=20261202b';
 const LS_TOKEN = 'CatchPet_CloudToken_v1';
 const LS_USER = 'CatchPet_CloudUser_v1';
 const LS_PENDING_DELETES = 'CatchPet_CloudPendingDeletes_v1';
+const LS_LOCAL_SERIAL_SEQ = 'CatchPet_LocalSerialSeq_v1';
 
 const API_BASE =
   typeof window !== 'undefined' && /^https?:/i.test(window.location.protocol)
     ? ''
     : 'https://catchcat-studio.netlify.app';
+
+export function formatGlobalSerialNumber(seq) {
+  const n = Math.max(1, Math.floor(Number(seq) || 1));
+  return `NO.${String(n).padStart(6, '0')}`;
+}
+
+export async function fetchNextGlobalSerial() {
+  try {
+    const resp = await fetch(`${API_BASE}/.netlify/functions/serial-next`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    if (resp.ok) {
+      const data = await resp.json().catch(() => null);
+      if (data?.serialNumber) {
+        const seqNum = Number(data.seq || 0);
+        if (seqNum > 0) {
+          const prev = Number(localStorage.getItem(LS_LOCAL_SERIAL_SEQ) || 0);
+          localStorage.setItem(LS_LOCAL_SERIAL_SEQ, String(Math.max(prev, seqNum)));
+        }
+        return data.serialNumber;
+      }
+    }
+  } catch { /* offline fallback below */ }
+  const nextLocal = Number(localStorage.getItem(LS_LOCAL_SERIAL_SEQ) || 0) + 1;
+  localStorage.setItem(LS_LOCAL_SERIAL_SEQ, String(nextLocal));
+  return formatGlobalSerialNumber(nextLocal);
+}
 
 export function getCloudSession() {
   try {
