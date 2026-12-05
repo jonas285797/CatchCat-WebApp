@@ -4,6 +4,9 @@
   "description": "零构建纯静态 PWA / H5 + 桌面全功能宠物闪卡制作工坊，打开网页即可使用：",
   "main": "index.js",
   "scripts": {
+    "build:renderer": "node scripts/build-unified-renderer.mjs",
+    "build": "node scripts/build-web-prod.mjs",
+    "build:all": "node scripts/build-unified-renderer.mjs && node scripts/build-web-prod.mjs",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {
@@ -22,5 +25,9 @@
   "dependencies": {
     "@netlify/blobs": "^11.1.12",
     "@netlify/functions": "^6.1.2"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "javascript-obfuscator": "^5.11.0"
   }
 }

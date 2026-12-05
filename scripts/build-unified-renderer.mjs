@@ -1,16 +1,19 @@
 #!/usr/bin/env node
 /**
- * Builds the 100% offline, zero-CORS, single-file unified card rendering kernel:
+ * Builds the 100% offline, zero-CORS, obfuscated single-file unified card rendering kernel:
  *   CatchCat-WebApp/unified-card-renderer.html
  *   CatchCat-iOS/CatchCat/Resources/unified-card-renderer.html
  *   CatchPet-Android/app/src/main/assets/unified-card-renderer.html
  *
  * All 3 platforms (Web / iOS / Android) share this exact Canvas2D master renderer,
- * guaranteeing 100% pixel-identical cards across CatDex, Detail, Studio, 3D & 4K Export.
+ * guaranteeing 100% pixel-identical cards while protecting core rendering logic
+ * against reverse engineering and AI code cloning.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as esbuild from 'esbuild';
+import JavaScriptObfuscator from 'javascript-obfuscator';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const webRoot = path.resolve(__dirname, '..');
@@ -18,10 +21,8 @@ const aitoolsRoot = path.resolve(webRoot, '..');
 
 function stripModuleSyntax(src) {
   let out = src;
-  // Remove multiline and single-line import statements
   out = out.replace(/^\s*import\s+[\s\S]*?from\s+['"][^'"]+['"];?\s*$/gm, '');
   out = out.replace(/^\s*import\s+['"][^'"]+['"];?\s*$/gm, '');
-  // Strip `export ` prefix while keeping declarations intact
   out = out.replace(/^\s*export\s+(?=(?:async\s+)?(?:function|const|let|var|class)\b)/gm, '');
   return out;
 }
@@ -29,7 +30,6 @@ function stripModuleSyntax(src) {
 const presetsSrc = stripModuleSyntax(fs.readFileSync(path.join(webRoot, 'js/presets.js'), 'utf8'));
 const qrSrc = stripModuleSyntax(fs.readFileSync(path.join(webRoot, 'js/qr.js'), 'utf8'));
 
-// Extract only moodMetricsCache + analyzeCutoutMoodMetrics from ai.js (zero network/localStorage code)
 const aiFull = fs.readFileSync(path.join(webRoot, 'js/ai.js'), 'utf8');
 const aiStart = aiFull.indexOf('const moodMetricsCache');
 const aiEnd = aiFull.indexOf('function attachMoodMetadata');
@@ -39,7 +39,6 @@ if (aiStart < 0 || aiEnd < 0) {
 const aiMetricsSrc = stripModuleSyntax(aiFull.slice(aiStart, aiEnd));
 
 let rendererSrc = stripModuleSyntax(fs.readFileSync(path.join(webRoot, 'js/cardRenderer.js'), 'utf8'));
-// Replace relative assets/app-icon.png fetch with embedded data URL in offline bundle
 rendererSrc = rendererSrc.replace(
   /loadImageCached\('assets\/app-icon\.png'\)/g,
   'loadImageCached(window.__CATCHPET_EMBEDDED_EMBLEM__ || "")'
@@ -50,37 +49,14 @@ const iconB64 = fs.existsSync(iconPath)
   ? `data:image/png;base64,${fs.readFileSync(iconPath).toString('base64')}`
   : '';
 
-const html = `<!doctype html>
-<html lang="zh-CN">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CatchPet Unified Offline Card Renderer v4</title>
-  <style>
-    html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; -webkit-text-size-adjust: 100%; }
-  </style>
-</head>
-<body>
-<script>
-window.__CATCHPET_EMBEDDED_EMBLEM__ = ${JSON.stringify(iconB64)};
-window.__CATCHPET_RENDERER_READY__ = false;
-
+const rawKernelJs = `
 (function () {
 'use strict';
-
-// ── 1. presets.js ──
 ${presetsSrc}
-
-// ── 2. qr.js ──
 ${qrSrc}
-
-// ── 3. ai.js (analyzeCutoutMoodMetrics) ──
 ${aiMetricsSrc}
-
-// ── 4. cardRenderer.js ──
 ${rendererSrc}
 
-// ── 5. Cross-Platform Unified Bridge API ──
 window.CatchPetUnifiedRenderer = {
   version: typeof RENDER_ENGINE_VERSION !== 'undefined' ? RENDER_ENGINE_VERSION : 'v4',
 
@@ -153,10 +129,59 @@ window.__CATCHPET_RENDERER_READY__ = true;
 try { window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.rendererReady && window.webkit.messageHandlers.rendererReady.postMessage('ready'); } catch (e) {}
 try { window.AndroidRendererBridge && window.AndroidRendererBridge.onRendererReady && window.AndroidRendererBridge.onRendererReady(); } catch (e) {}
 })();
-</script>
-</body>
-</html>
 `;
+
+const minified = await esbuild.transform(rawKernelJs, {
+  loader: 'js',
+  minify: true,
+  target: ['es2020', 'safari15'],
+  legalComments: 'none'
+});
+
+const obfuscated = JavaScriptObfuscator.obfuscate(minified.code, {
+  compact: true,
+  controlFlowFlattening: true,
+  controlFlowFlatteningThreshold: 0.45,
+  deadCodeInjection: true,
+  deadCodeInjectionThreshold: 0.15,
+  debugProtection: false,
+  disableConsoleOutput: true,
+  identifierNamesGenerator: 'hexadecimal',
+  numbersToExpressions: true,
+  renameGlobals: false,
+  reservedNames: [
+    'CatchPetUnifiedRenderer',
+    'renderCard',
+    'renderCardAsync',
+    '__CATCHPET_RENDERER_READY__',
+    '__CATCHPET_EMBEDDED_EMBLEM__',
+    'AndroidRendererBridge',
+    'onRendererReady',
+    'onRenderResult',
+    'webkit',
+    'messageHandlers',
+    'renderDone',
+    'rendererReady'
+  ],
+  selfDefending: false,
+  simplify: true,
+  splitStrings: true,
+  splitStringsChunkLength: 10,
+  stringArray: true,
+  stringArrayCallsTransform: true,
+  stringArrayEncoding: ['rc4'],
+  stringArrayIndexShift: true,
+  stringArrayRotate: true,
+  stringArrayShuffle: true,
+  stringArrayThreshold: 0.85,
+  stringArrayWrappersCount: 2,
+  stringArrayWrappersType: 'function',
+  target: 'browser',
+  transformObjectKeys: false,
+  unicodeEscapeSequence: false
+}).getObfuscatedCode();
+
+const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><title>CatchPet Core</title><style>html,body{margin:0;padding:0;background:transparent;overflow:hidden;-webkit-text-size-adjust:100%}</style></head><body><script>window.__CATCHPET_EMBEDDED_EMBLEM__=${JSON.stringify(iconB64)};window.__CATCHPET_RENDERER_READY__=false;${obfuscated}</script></body></html>`;
 
 const targets = [
   path.join(webRoot, 'unified-card-renderer.html'),
@@ -167,5 +192,5 @@ const targets = [
 for (const dst of targets) {
   fs.mkdirSync(path.dirname(dst), { recursive: true });
   fs.writeFileSync(dst, html, 'utf8');
-  console.log(`✅ Wrote ${(Buffer.byteLength(html, 'utf8') / 1024).toFixed(1)} KB -> ${dst}`);
+  console.log(`✅ Wrote obfuscated kernel ${(Buffer.byteLength(html, 'utf8') / 1024).toFixed(1)} KB -> ${dst}`);
 }
