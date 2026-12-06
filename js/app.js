@@ -133,6 +133,7 @@ const state = {
   cameraTried: false,
   sessionBuff: { hpBonus: 0, exBoost: 0, count: 0 },
   inspectCardId: null,
+  inspectDeckIds: [],
   inspectCutoutImg: null,
   isInspectFlipped: false,
   isInspectFraming: false,
@@ -1522,6 +1523,7 @@ async function switchTab(tabName) {
   document.body.classList.toggle('tab-studio', tabName === 'studio');
   document.body.classList.toggle('tab-dex', tabName === 'dex');
   document.body.classList.toggle('tab-showcase', tabName === 'showcase');
+  if (tabName !== 'studio') document.body.classList.remove('studio-chrome-hidden');
 
   dom.navPills.forEach((btn) => btn.classList.toggle('is-active', btn.dataset.tab === navActiveTab));
   dom.mobileTabs.forEach((btn) => btn.classList.toggle('is-active', btn.dataset.tab === navActiveTab));
@@ -2019,6 +2021,14 @@ function renderBreedCatalogWall() {
       art.appendChild(qty);
     }
 
+    const catalogIdx = PET_CATALOG_BREEDS.indexOf(b) + 1;
+    if (catalogIdx > 0) {
+      const num = document.createElement('span');
+      num.className = 'dex-catalog-num';
+      num.textContent = `#${String(catalogIdx).padStart(2, '0')}`;
+      art.appendChild(num);
+    }
+
     const meta = document.createElement('div');
     meta.className = 'dex-catalog-meta';
 
@@ -2026,11 +2036,7 @@ function renderBreedCatalogWall() {
     title.textContent = b.name;
     const sub = document.createElement('span');
     sub.className = 'dex-catalog-sub';
-    if (unlocked) {
-      sub.textContent = `已收录 ${matched.length} 张`;
-    } else {
-      sub.textContent = b.coat || '待发现';
-    }
+    sub.textContent = b.coat || '待发现';
     meta.appendChild(title);
     meta.appendChild(sub);
 
@@ -2039,8 +2045,8 @@ function renderBreedCatalogWall() {
 
     cell.addEventListener('click', () => {
       if (unlocked) {
-        const bestCard = [...matched].sort((a, c2) => Number(c2.hp || 0) - Number(a.hp || 0))[0] || matched[0];
-        openCardInspectModal(bestCard.id);
+        const sortedMatched = [...matched].sort((a, c2) => Number(c2.createdAt || 0) - Number(a.createdAt || 0));
+        openCardInspectModal(sortedMatched[0].id, sortedMatched.map((c) => c.id));
       } else {
         showToast(`去「抓拍萌宠」拍摄或上传「${b.name}」即可点亮此图鉴卡位！`);
       }
@@ -2300,11 +2306,16 @@ function renderInspectModalNow() {
   applyFoilMaskToSheen(dom.inspectCardSheen, card, state.inspectCutoutImg);
 }
 
-async function openCardInspectModal(cardId) {
+async function openCardInspectModal(cardId, deckIds = null) {
   const card = state.cards.find((c) => c.id === cardId);
   if (!card || !dom.modalInspect) return;
 
   state.inspectCardId = card.id;
+  if (Array.isArray(deckIds) && deckIds.length > 0) {
+    state.inspectDeckIds = deckIds.filter((id) => state.cards.some((c) => c.id === id));
+  } else if (!state.inspectDeckIds.includes(card.id)) {
+    state.inspectDeckIds = [card.id];
+  }
   state.isInspectFlipped = false;
   state.isInspectFraming = false;
   dom.inspectCardTilt.classList.remove('is-framing', 'is-landscape-back');
@@ -3556,6 +3567,14 @@ function bindEvents() {
     const ny = (e.clientY - rect.top) / Math.max(1, rect.height);
     applyCardParallax(dom.inspectCardTilt, dom.inspectCardSheen, nx, ny);
   });
+  async function switchInspectCardBy(delta) {
+    const deck = state.inspectDeckIds || [];
+    if (deck.length <= 1) return;
+    const idx = deck.indexOf(state.inspectCardId);
+    const nextIdx = idx + delta;
+    if (nextIdx < 0 || nextIdx >= deck.length) return;
+    await openCardInspectModal(deck[nextIdx], deck);
+  }
   const resetInspectTilt = (e) => {
     inspectFramingActive = false;
     if (!state.isInspectFraming && dom.inspectCardTilt) {
@@ -3563,7 +3582,11 @@ function bindEvents() {
       if (e && e.type === 'pointerup' && state.inspectPointerDownPos) {
         const dist = Math.hypot(e.clientX - state.inspectPointerDownPos.x, e.clientY - state.inspectPointerDownPos.y);
         const elapsed = performance.now() - state.inspectPointerDownPos.t;
-        if (dist < 10 && elapsed < 500) {
+        const dx = e.clientX - state.inspectPointerDownPos.x;
+        const dy = e.clientY - state.inspectPointerDownPos.y;
+        if (state.inspectDeckIds.length > 1 && Math.abs(dx) > 58 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+          switchInspectCardBy(dx < 0 ? 1 : -1);
+        } else if (dist < 10 && elapsed < 500) {
           state.isInspectFlipped = !state.isInspectFlipped;
           renderInspectModalNow();
         }
@@ -3574,6 +3597,25 @@ function bindEvents() {
   dom.inspectCardTilt?.addEventListener('pointerup', resetInspectTilt);
   dom.inspectCardTilt?.addEventListener('pointerleave', () => resetInspectTilt(null));
   dom.inspectCardTilt?.addEventListener('pointercancel', () => resetInspectTilt(null));
+  const studioScrollEl = $('#view-studio .axis-body');
+  if (studioScrollEl) {
+    let lastStudioScrollTop = 0;
+    studioScrollEl.addEventListener('scroll', () => {
+      if (state.activeTab !== 'studio') return;
+      const cur = studioScrollEl.scrollTop;
+      const delta = cur - lastStudioScrollTop;
+      if (cur <= 10) {
+        document.body.classList.remove('studio-chrome-hidden');
+        lastStudioScrollTop = cur;
+      } else if (delta > 12 && cur > 24) {
+        document.body.classList.add('studio-chrome-hidden');
+        lastStudioScrollTop = cur;
+      } else if (delta < -12) {
+        document.body.classList.remove('studio-chrome-hidden');
+        lastStudioScrollTop = cur;
+      }
+    }, { passive: true });
+  }
 
   const downloadBlobFile = (blob, filename) => {
     const url = URL.createObjectURL(blob);

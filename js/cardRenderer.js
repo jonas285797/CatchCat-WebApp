@@ -9,6 +9,8 @@ import {
   BACKGROUND_PRESETS,
   FX_PRESETS,
   BADGE_PRESETS,
+  PET_CATALOG_BREEDS,
+  matchCatalogBreed,
   resolveAdaptiveFX,
   inferPetMoodProfile,
   resolveSmartLayoutForPet,
@@ -2284,8 +2286,16 @@ export function renderCardFrontToCanvas(canvas, card, cutoutImg, scale = 2, opti
   ctx.lineWidth = 0.7;
   ctx.stroke();
 
+  let catalogNo = '';
+  if (typeof PET_CATALOG_BREEDS !== 'undefined' && typeof matchCatalogBreed === 'function') {
+    const matched = matchCatalogBreed(card);
+    if (matched) {
+      const idx = PET_CATALOG_BREEDS.indexOf(matched);
+      if (idx >= 0) catalogNo = String(idx + 1).padStart(2, '0');
+    }
+  }
   const rawShortNo = String(card.serialNumber || '001').split('/')[0].trim().replace(/^no\.?\s*/i, '');
-  const shortNo = rawShortNo.replace(/[^0-9A-Za-z-]/g, '') || '001';
+  const shortNo = catalogNo || rawShortNo.replace(/[^0-9A-Za-z-]/g, '') || '01';
   const bodyLen = card.bodyLength || (card.species === 'dog' ? '48cm' : '36cm');
   const bodyWt = card.bodyWeight || (card.species === 'dog' ? '12.5kg' : '4.8kg');
   const leftSpec = `No.${shortNo}  ${card.breedName || '中华田园猫'}  ${bodyLen} · ${bodyWt}${card.tnrClipped ? ' · TNR' : ''}`;
