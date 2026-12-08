@@ -1,5 +1,5 @@
 (() => {
-  // 自动识别当前运行环境（Netlify /site/ 子目录 vs 独立 CatchCat-Site 目录）
+  // 自动识别运行路径（Netlify /site/ vs 独立 CatchCat-Site）
   const isHostedUnderSite = /\/site(\/|$)/.test(window.location.pathname);
   const webAppUrl = isHostedUnderSite ? '../index.html' : './app/index.html';
   const webAppEmbedUrl = `${webAppUrl}?skipSplash=1`;
@@ -11,68 +11,76 @@
   const urlLabel = document.getElementById('embed-url-label');
 
   if (iframe) iframe.src = webAppEmbedUrl;
-  [linkNewTab, linkDirectWeb, linkModalNewTab].forEach((a) => {
-    if (a) a.href = webAppUrl;
-  });
+  [linkNewTab, linkDirectWeb, linkModalNewTab].forEach((a) => { if (a) a.href = webAppUrl; });
   if (urlLabel) {
     urlLabel.textContent = isHostedUnderSite
       ? `${window.location.host} · CatchPet Web Studio（同源直连）`
       : 'CatchPet Web Studio（官网内置版本）';
   }
 
-  // Hero 萌宠典藏卡切换
-  const heroPets = [
-    {
-      img: 'assets/cat-orange.png',
-      tag: 'CATCHPET · 典藏全息卡',
-      name: '奶膘大橘 · 金被银床',
-      note: '温柔跟脚保镖 · 阳光窗台午睡 · 63×88mm 实体标准'
-    },
-    {
-      img: 'assets/cat-lihua.png',
-      tag: 'CATCHPET · 时尚杂志画报',
-      name: '中华狸花 · 琥珀云纹',
-      note: '街区巡逻队长 · 高定杂志封面排版 · 4K 无损直出'
-    },
-    {
-      img: 'assets/cat-cow.png',
-      tag: 'CATCHPET · 拍立得纪念卡',
-      name: '奶牛霸王 · 乌云盖雪',
-      note: '深夜跑酷冠军 · 拍立得手写寄语 · 3D 纪念画册收录'
-    },
-    {
-      img: 'assets/cat-shades.png',
-      tag: 'CATCHPET · 全息投影典藏',
-      name: '墨镜折耳 · 星渊酷飒',
-      note: '派对焦点担当 · 全息光束悬浮 · 600DPI 印厂工程包'
-    }
-  ];
-
-  const heroImg = document.getElementById('hero-pet-img');
-  const heroTag = document.getElementById('hero-pet-tag');
-  const heroName = document.getElementById('hero-pet-name');
-  const heroNote = document.getElementById('hero-pet-note');
-
-  document.querySelectorAll('[data-hero-idx]').forEach((btn) => {
+  // 1. 原创工坊 5 大系列筛选
+  document.querySelectorAll('[data-ws]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const idx = Number(btn.dataset.heroIdx || 0);
-      const item = heroPets[idx];
-      if (!item) return;
-      document.querySelectorAll('[data-hero-idx]').forEach((b) => b.classList.toggle('is-active', b === btn));
-      if (heroImg) {
-        heroImg.style.opacity = '0.25';
-        setTimeout(() => {
-          heroImg.src = item.img;
-          heroImg.style.opacity = '1';
-        }, 120);
-      }
-      if (heroTag) heroTag.textContent = item.tag;
-      if (heroName) heroName.textContent = item.name;
-      if (heroNote) heroNote.textContent = item.note;
+      const target = btn.dataset.ws || 'all';
+      document.querySelectorAll('[data-ws]').forEach((b) => b.classList.toggle('is-active', b === btn));
+      document.querySelectorAll('[data-ws-item]').forEach((card) => {
+        const match = target === 'all' || card.dataset.wsItem === target;
+        card.classList.toggle('is-hidden', !match);
+      });
     });
   });
 
-  // 桌面/手机预览切换 & 刷新
+  // 2. 实体精装 3D 纪念画册：6 款特种纸切换 + 封面/内页翻页与排版切换
+  const albumBook = document.getElementById('demo-album-book');
+  const albumCover = document.getElementById('album-view-cover');
+  const albumInner = document.getElementById('album-view-inner');
+  const albumBadge = document.getElementById('album-theme-badge');
+  const albumSlots = document.getElementById('album-slots');
+  const albumChapter = document.getElementById('album-chapter-title');
+  const albumPageNum = document.getElementById('album-page-num');
+
+  const paperBadges = {
+    linen: 'LINEN EDITION · 亚麻精装',
+    velvet: 'ROYAL VELVET · 丝绒典藏',
+    kraft: 'VINTAGE ARCHIVE · 火漆纪念',
+    starlight: 'CELESTIAL BOOK · 星盘秘藏',
+    sakura: 'SAKURA JOURNAL · 樱花手账',
+    gallery: 'MUSEUM MONOGRAPH · 典藏画集'
+  };
+
+  document.querySelectorAll('[data-paper-pick]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const paper = btn.dataset.paperPick || 'linen';
+      document.querySelectorAll('[data-paper-pick]').forEach((b) => b.classList.toggle('is-active', b === btn));
+      if (albumBook) albumBook.dataset.paper = paper;
+      if (albumBadge) albumBadge.textContent = paperBadges[paper] || paperBadges.linen;
+    });
+  });
+
+  const showAlbumPage = (mode) => {
+    document.querySelectorAll('[data-album-page]').forEach((b) => b.classList.toggle('is-active', b.dataset.albumPage === mode));
+    const isCover = mode === 'cover';
+    if (albumBook) albumBook.dataset.spread = isCover ? 'cover' : 'inner';
+    if (albumCover) albumCover.classList.toggle('is-visible', isCover);
+    if (albumInner) albumInner.classList.toggle('is-visible', !isCover);
+    if (!isCover && albumSlots) {
+      albumSlots.dataset.layout = mode;
+      const meta = {
+        heroFocus: ['Chapter 01 · 焦点主副', 'P.01'],
+        scrapbookFour: ['Chapter 02 · 错落四格', 'P.02'],
+        editorialCascade: ['Chapter 03 · 错位画廊', 'P.03']
+      }[mode] || ['Chapter 01 · 温暖初遇', 'P.01'];
+      if (albumChapter) albumChapter.textContent = meta[0];
+      if (albumPageNum) albumPageNum.textContent = meta[1];
+    }
+  };
+
+  document.querySelectorAll('[data-album-page]').forEach((btn) => {
+    btn.addEventListener('click', () => showAlbumPage(btn.dataset.albumPage || 'cover'));
+  });
+  document.getElementById('btn-album-flip')?.addEventListener('click', () => showAlbumPage('heroFocus'));
+
+  // 3. 桌面/手机预览切换 & 刷新 & 全屏弹窗
   const embedShell = document.getElementById('embed-shell');
   document.querySelectorAll('[data-embed-mode]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -81,12 +89,10 @@
       if (embedShell) embedShell.dataset.mode = mode;
     });
   });
-
   document.getElementById('btn-embed-reload')?.addEventListener('click', () => {
     if (iframe) iframe.src = webAppEmbedUrl;
   });
 
-  // 全屏模态打开 Web 制卡台
   const fsModal = document.getElementById('fullscreen-modal');
   const fsIframe = document.getElementById('fullscreen-iframe');
   const openFullscreen = () => {
@@ -100,29 +106,11 @@
     fsModal.hidden = true;
     document.body.style.overflow = '';
   };
-
-  ['btn-launch-fullscreen', 'btn-hero-fullscreen', 'btn-embed-fullscreen'].forEach((id) => {
+  ['btn-launch-fullscreen', 'btn-embed-fullscreen'].forEach((id) => {
     document.getElementById(id)?.addEventListener('click', openFullscreen);
   });
   document.getElementById('btn-close-fullscreen')?.addEventListener('click', closeFullscreen);
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && fsModal && !fsModal.hidden) closeFullscreen();
-  });
-
-  // 3D 纪念画册三大展示模式预览切换
-  const cinemaStage = document.getElementById('cinema-stage');
-  const cinemaLabel = document.getElementById('cinema-mode-label');
-  const modeLabels = {
-    hologram: '全息投影 · 1080×1920 16Mbps',
-    spotlight: '聚光灯展台 · 美术馆顶光赏析',
-    prism: '3D 悬浮翻面 · 停顿读卡丝滑翻背'
-  };
-  document.querySelectorAll('[data-showcase]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const mode = btn.dataset.showcase || 'hologram';
-      document.querySelectorAll('[data-showcase]').forEach((b) => b.classList.toggle('is-active', b === btn));
-      if (cinemaStage) cinemaStage.dataset.mode = mode;
-      if (cinemaLabel) cinemaLabel.textContent = modeLabels[mode] || modeLabels.hologram;
-    });
   });
 })();
