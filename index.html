@@ -26,15 +26,19 @@
 </head>
 
 <body>
+  <!-- 开屏随机启动动画遮罩（1:1 复刻 iOS 4 支轮播，点击跳过，播完平滑淡出进入卡片定制） -->
+  <div id="launch-splash-overlay" style="position:fixed;inset:0;z-index:9999;background:#0a0f1f;display:flex;align-items:center;justify-content:center;opacity:1;transition:opacity 0.28s ease-out;cursor:pointer;" aria-label="启动动画，轻触跳过">
+    <video id="launch-splash-video" autoplay muted playsinline preload="auto" style="width:100%;height:100%;object-fit:cover;pointer-events:none;"></video>
+  </div>
   <div class="app-shell">
     <!-- 顶部仅桌面端保留 4 栏目纯切页导航；全面移除同步账号、设置与制作传图栏 -->
     <header class="topbar">
       <nav class="desktop-tabs" aria-label="主功能切换">
-        <button type="button" class="nav-pill is-active" data-tab="capture">
+        <button type="button" class="nav-pill" data-tab="capture">
           <span class="nav-pill__dot" aria-hidden="true"></span>
           抓拍萌宠
         </button>
-        <button type="button" class="nav-pill" data-tab="studio">
+        <button type="button" class="nav-pill is-active" data-tab="studio">
           卡片定制
         </button>
         <button type="button" class="nav-pill" data-tab="dex">
@@ -52,7 +56,7 @@
     <main class="workspace" id="workspace">
 
       <!-- ═══════════════════════ VIEW 0: 抓拍萌宠（默认首页 · 实时相机 + 零食投喂台） ═══════════════════════ -->
-      <section class="view is-active" id="view-capture" aria-label="抓拍萌宠">
+      <section class="view" id="view-capture" aria-label="抓拍萌宠">
         <div class="capture-shell">
           <div class="capture-viewport" id="capture-viewport">
             <video id="capture-video" autoplay playsinline muted></video>
@@ -152,7 +156,7 @@
       </section>
 
       <!-- ═══════════════════════ VIEW 1: 全定制制卡工坊 ═══════════════════════ -->
-      <section class="view" id="view-studio" aria-label="全定制制卡工坊">
+      <section class="view is-active" id="view-studio" aria-label="全定制制卡工坊">
         <!-- 手机端 iOS 风格顶栏（桌面端隐藏，沿用顶导航） -->
         <div class="studio-ios-bar">
           <div class="studio-ios-bar__title">
@@ -634,8 +638,9 @@
       <!-- ═══════════════════════ VIEW 3: 萌宠图鉴（1:1 对齐 iOS CatDexView） ═══════════════════════ -->
       <section class="view" id="view-dex" aria-label="萌宠图鉴">
         <div class="dex-wrap">
-          <div class="dex-header">
-            <h2>萌宠图鉴</h2>
+          <div class="dex-header" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+            <h2 style="margin:0;">萌宠图鉴</h2>
+            <button type="button" class="dex-tool-pill" id="btn-open-memory-album" style="background:rgba(255,184,26,0.18);border-color:rgba(255,184,26,0.55);color:#ffb81a;font-weight:800;">📖 制作画册</button>
           </div>
 
           <!-- 收集仪表盘（1:1 复刻 iOS 双行结构：上行环+主信息+达成率，下行独立物种胶囊条） -->
@@ -694,6 +699,10 @@
               <span>🗂</span>
               <span id="dex-mode-cards-label">我的闪卡 (0)</span>
             </button>
+            <button type="button" class="dex-mode-btn" data-dex-mode="albums">
+              <span>📖</span>
+              <span id="dex-mode-albums-label">画册 (0)</span>
+            </button>
             <button type="button" class="dex-mode-btn" data-dex-mode="catalog">
               <span>⊞</span>
               <span id="dex-mode-catalog-label">全套图鉴名录 · 共 64 种</span>
@@ -744,6 +753,11 @@
             <div class="dex-subfilter-bar dex-catalog-scope-bar" id="dex-catalog-scope-bar"></div>
             <div class="dex-subfilter-bar dex-catalog-energy-bar" id="dex-catalog-energy-bar"></div>
             <div class="dex-catalog-grid" id="dex-catalog-grid"></div>
+          </div>
+
+          <!-- 已封印纪念画册墙 -->
+          <div id="dex-albums-wall" hidden>
+            <div class="ma-saved-grid" id="dex-albums-grid"></div>
           </div>
 
           <!-- 底部双列卡片网格（保留用户确认的展示方式） -->
@@ -863,7 +877,7 @@
 
     <!-- 底部原生态浮动 TabBar（与 iOS 端 1:1 对齐 4 个核心入口） -->
     <nav class="mobile-tabbar" aria-label="底部主导航">
-      <button type="button" class="m-tab is-active" data-tab="capture">
+      <button type="button" class="m-tab" data-tab="capture">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
           aria-hidden="true">
           <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M4 16v2a2 2 0 0 0 2 2h2M16 20h2a2 2 0 0 0 2-2v-2" />
@@ -871,7 +885,7 @@
         </svg>
         <span>抓拍萌宠</span>
       </button>
-      <button type="button" class="m-tab" data-tab="studio">
+      <button type="button" class="m-tab is-active" data-tab="studio">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="m5 19 10-10" />

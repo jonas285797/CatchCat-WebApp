@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>抓宠大作战 CatchPet · 4K 萌宠典藏卡 · 3D 纪念画册 · 三端互通官网</title>
+  <meta name="description" content="抓宠大作战 CatchPet 官方网站：端侧 AI 精抠、4K 全息闪卡与原创杂志画报、6 套特种纸 3D 纪念画册、全息投影 / 聚光灯展台 16Mbps 高清影片导出、64 种萌宠图鉴与 iOS / Android / Web 三端云同步。内置在线 Web 制卡台，即开即用。">
+  <meta name="theme-color" content="#090d18">
+  <link rel="icon" type="image/png" href="assets/app-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb--gold"></div>
+    <div class="orb orb--cyan"></div>
+    <div class="orb orb--violet"></div>
+  </div>
+
+  <!-- 顶部导航 -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top">
+        <img src="assets/app-icon.png" alt="CatchPet 抓宠大作战" width="40" height="40">
+        <div class="brand-copy">
+          <strong>抓宠大作战</strong>
+          <span>CATCHPET STUDIO</span>
+        </div>
+      </a>
+
+      <nav class="nav-links" aria-label="主导航">
+        <a href="#live-studio">在线制卡台</a>
+        <a href="#features">六大核心能力</a>
+        <a href="#album-cinema">3D 纪念画册</a>
+        <a href="#catalog-64">64 种图鉴</a>
+        <a href="#platforms">三端互通</a>
+      </nav>
+
+      <div class="header-actions">
+        <a class="btn btn--ghost btn--sm" href="#platforms">iOS / Android</a>
+        <button type="button" class="btn btn--gold btn--sm" id="btn-launch-fullscreen">全屏打开 Web 端</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero 首屏 -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow">
+            <span class="eyebrow-dot"></span>
+            iOS · Android · Web 三端画质零妥协 · 现已支持官网内嵌直玩
+          </div>
+          <h1 class="hero-title">
+            把自家毛孩子<br>
+            <span class="text-gradient">铸成 4K 典藏卡与 3D 纪念画册</span>
+          </h1>
+          <p class="hero-desc">
+            告别粗糙滤镜与廉价拼图。CatchPet 以电影级全息光学渲染、原创时尚杂志画报、6 款典藏特种纸 3D 翻页画册与 1080×1920 16Mbps 全息投影影片导出，为每一段毛茸茸的陪伴留存可触摸的数字与实体艺术。
+          </p>
+
+          <div class="hero-ctas">
+            <a class="btn btn--gold btn--lg" href="#live-studio">立即在官网体验 Web 制卡台 ↓</a>
+            <button type="button" class="btn btn--glass btn--lg" id="btn-hero-fullscreen">全屏沉浸创作 ↗</button>
+          </div>
+
+          <div class="hero-metrics">
+            <div class="metric">
+              <strong>64 种</strong>
+              <span>猫狗鹦鹉豚鼠全图鉴</span>
+            </div>
+            <div class="metric">
+              <strong>4K / 600DPI</strong>
+              <span>无损卡面与印厂 4 层 PSD</span>
+            </div>
+            <div class="metric">
+              <strong>16 Mbps</strong>
+              <span>全息投影画册影片直出</span>
+            </div>
+            <div class="metric">
+              <strong>3 端同步</strong>
+              <span>iOS · Android · Web 互通</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <div class="hero-showcase-frame">
+            <div class="hero-card-glow"></div>
+            <div class="hero-card-stage" id="hero-card-stage">
+              <div class="floating-badge floating-badge--top">✦ 全息投影 · 聚光灯 · 3D 悬浮</div>
+              <img id="hero-pet-img" src="assets/cat-orange.png" alt="CatchPet 4K 萌宠典藏卡主视觉" width="380" height="380">
+              <div class="hero-card-caption">
+                <span class="caption-tag" id="hero-pet-tag">CATCHPET · 典藏全息卡</span>
+                <strong id="hero-pet-name">奶膘大橘 · 金被银床</strong>
+                <p id="hero-pet-note">温柔跟脚保镖 · 阳光窗台午睡 · 63×88mm 实体标准</p>
+              </div>
+              <div class="floating-badge floating-badge--bottom">📖 6 款特种纸画册 · 8 种排版</div>
+            </div>
+            <div class="hero-switcher" role="group" aria-label="切换展示萌宠">
+              <button type="button" class="pill is-active" data-hero-idx="0">大橘</button>
+              <button type="button" class="pill" data-hero-idx="1">中华狸花</button>
+              <button type="button" class="pill" data-hero-idx="2">奶牛喵</button>
+              <button type="button" class="pill" data-hero-idx="3">墨镜折耳</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 核心重磅：官网内嵌完整 Web 制卡台 -->
+    <section class="section studio-embed-section" id="live-studio">
+      <div class="container">
+        <div class="section-head section-head--split">
+          <div>
+            <span class="section-kicker">LIVE WEB STUDIO · 零安装即开即用</span>
+            <h2 class="section-title">官网内置完整 CatchPet Web 制卡台</h2>
+            <p class="section-lead">无需下载安装包，直接在下方窗口完成 AI 抠图、4K 定制闪卡、3D 展厅鉴赏、3D 纪念画册制作与影片导出；登录云账号后与 iOS / Android 端实时互通。</p>
+          </div>
+          <div class="embed-toolbar">
+            <div class="viewport-switch" role="group" aria-label="切换预览视图">
+              <button type="button" class="pill is-active" data-embed-mode="desktop">桌面宽屏</button>
+              <button type="button" class="pill" data-embed-mode="mobile">手机竖屏</button>
+            </div>
+            <button type="button" class="btn btn--gold btn--sm" id="btn-embed-fullscreen">全屏打开 ↗</button>
+          </div>
+        </div>
+
+        <div class="embed-shell" id="embed-shell" data-mode="desktop">
+          <div class="embed-chrome">
+            <div class="chrome-dots" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+            <div class="chrome-url" id="embed-url-label">catchcat-studio.netlify.app · CatchPet Web Studio</div>
+            <div class="chrome-actions">
+              <button type="button" class="chrome-btn" id="btn-embed-reload">刷新</button>
+              <a class="chrome-btn" id="link-embed-newtab" href="../index.html" target="_blank" rel="noopener">新窗口 ↗</a>
+            </div>
+          </div>
+          <div class="embed-stage">
+            <iframe
+              id="catchpet-web-iframe"
+              title="CatchPet 抓宠大作战 Web 制卡台"
+              src="../index.html?skipSplash=1"
+              allow="camera; geolocation; clipboard-write; fullscreen"
+              loading="lazy">
+            </iframe>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 六大核心能力矩阵 -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">ARCHITECTURE &amp; CRAFT</span>
+          <h2 class="section-title">围绕「极致画质与情感留存」重塑的六大能力</h2>
+          <p class="section-lead">坚持「零画质妥协」铁律：所有优化均在渲染管线与 GPU 架构层完成，拒绝压缩卡面分辨率，三端最终观感完全一致。</p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature-card">
+            <div class="feature-icon">✨</div>
+            <h3>4K 卡片全定制工坊</h3>
+            <p>支持经典有框、半面破框、全幅满画 3 种版式与 5 种画窗造型；10 套金属碎钻边框、20 套炫彩背景、14 套全息箔纹与 9 大萌宠性格体系自由混搭，正反双面独立设计。</p>
+            <div class="feature-tags"><span>端侧 AI 精抠</span><span>Three.js 3D 展厅</span><span>4K 无损直出</span></div>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">🗞️</div>
+            <h3>原创杂志画报 &amp; INS 工坊</h3>
+            <p>内置顶级时尚杂志封面画报（PAWPEYE、VOGUE 典藏风等）、复古拍立得、萌宠旅行护照、治愈手账与 INS 极简排版，封面卡片完整无裁切，呈现高定印刷质感。</p>
+            <div class="feature-tags"><span>时尚杂志画报</span><span>拍立得 / 护照</span><span>INS 极简风</span></div>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">📖</div>
+            <h3>实体精装 3D 纪念画册</h3>
+            <p>精选 6 款高级特种纸纹理（暖白亚麻烫金、暗夜丝绒金箔、复古牛皮火漆、星盘典藏、樱花布艺、美术馆极简）与 8 种大画幅排版，支持保存草稿、一键清空与定型收藏。</p>
+            <div class="feature-tags"><span>6 款特种纸</span><span>8 种排版</span><span>草稿与定型</span></div>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">🎬</div>
+            <h3>三大卡片展示 &amp; 16Mbps 影片导出</h3>
+            <p>支持为每张卡片独立指定「全息投影」「聚光灯展台」「3D 悬浮翻面」或「不展示」。导出 1080×1920 16Mbps 高清影片，与手机内浏览状态 1:1 一致，上下同色渐变满屏无黑边。</p>
+            <div class="feature-tags"><span>全息投影光束</span><span>聚光灯展台</span><span>1080P 16Mbps</span></div>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">🐾</div>
+            <h3>64 种全萌宠图鉴名录</h3>
+            <p>完整收录 21 种猫咪、31 种狗狗、4 种鹦鹉、4 种豚鼠与 4 种其他萌宠。配备环形达成仪表盘、五阶珍藏品阶与五维萌宠档案，支持拍照/相册点亮专属编号。</p>
+            <div class="feature-tags"><span>5 大物种</span><span>64 种档案</span><span>全球唯一编号</span></div>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">🖨️</div>
+            <h3>600 DPI 印厂分层工程包</h3>
+            <p>一键导出符合 63×88mm 实体标准的 600 DPI 双面分层 PSD + PNG 工程包（含 3mm 出血、印刷层、白墨防透层、局部 UV 光油层与 R3 刀模线），可直接交付实体精印。</p>
+            <div class="feature-tags"><span>600 DPI PSD</span><span>4 层标准工艺</span><span>1200m 隐私脱敏</span></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3D 纪念画册与三大展示模式专题 -->
+    <section class="section cinema-section" id="album-cinema">
+      <div class="container">
+        <div class="cinema-panel">
+          <div class="cinema-copy">
+            <span class="section-kicker">MEMORY ALBUM · CINEMATIC SHOWCASE</span>
+            <h2 class="section-title">所见即所得的 3D 纪念画册与电影级影片导出</h2>
+            <p class="section-lead">在画册编辑器中点击任意卡片右上角徽章，即可自由设定展示特效。未开启展示的卡片将在翻页中静静停留，开启展示的卡片将以舒缓停顿的节奏优雅弹出、悬浮翻面。</p>
+
+            <div class="showcase-modes" role="tablist" aria-label="切换展示模式预览">
+              <button type="button" class="mode-card is-active" data-showcase="hologram">
+                <strong>✦ 全息投影</strong>
+                <span>底部双光环投射青紫光束 + 扫描光纹悬浮，支持双面 3D 翻转（4.6s 舒缓读卡）</span>
+              </button>
+              <button type="button" class="mode-card" data-showcase="spotlight">
+                <strong>☀ 聚光灯展台</strong>
+                <span>美术馆暗场暖金顶光束 + 缓推典藏赏析，专注呈现卡面工艺与构图细节（3.6s）</span>
+              </button>
+              <button type="button" class="mode-card" data-showcase="prism">
+                <strong>◈ 3D 悬浮翻面</strong>
+                <span>经典破框 3D 悬浮与柔光微倾，停顿读卡后丝滑翻转展示背面全幅萌宠寄语</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="cinema-stage" id="cinema-stage" data-mode="hologram">
+            <div class="cinema-beam"></div>
+            <div class="cinema-ring cinema-ring--outer"></div>
+            <div class="cinema-ring cinema-ring--inner"></div>
+            <div class="cinema-card">
+              <img src="assets/cat-shades.png" alt="全息展示卡面预览" width="260" height="260">
+              <div class="cinema-scanline"></div>
+              <div class="cinema-card-meta">
+                <strong>墨镜折耳 · NO.000057</strong>
+                <span id="cinema-mode-label">全息投影 · 1080×1920 16Mbps</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 64 品种图鉴概览 -->
+    <section class="section" id="catalog-64">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">64 BREEDS ENCYCLOPEDIA</span>
+          <h2 class="section-title">覆盖 5 大物种 · 64 种萌宠全图鉴</h2>
+          <p class="section-lead">无论是街头偶遇的中华田园猫、家里的卷毛比熊，还是软萌的垂耳兔、虎皮鹦鹉与豚鼠，都能精准归档并生成专属文化花色与个性签名。</p>
+        </div>
+
+        <div class="species-grid">
+          <div class="species-tile">
+            <span class="species-emoji">🐱</span>
+            <strong>21 种猫咪</strong>
+            <p>橘猫、中华狸花、奶牛、三花、英短、布偶、美短、无毛猫、折耳猫等</p>
+          </div>
+          <div class="species-tile">
+            <span class="species-emoji">🐶</span>
+            <strong>31 种狗狗</strong>
+            <p>中华田园犬、柯基、柴犬、金毛、萨摩耶、边牧、马尔济斯、比熊等</p>
+          </div>
+          <div class="species-tile">
+            <span class="species-emoji">🦜</span>
+            <strong>4 种鹦鹉</strong>
+            <p>虎皮鹦鹉、玄凤鹦鹉、牡丹鹦鹉、和尚鹦鹉</p>
+          </div>
+          <div class="species-tile">
+            <span class="species-emoji">🐹</span>
+            <strong>4 种豚鼠</strong>
+            <p>短顺毛、阿比西尼亚卷毛、冠毛豚鼠、秘鲁长毛</p>
+          </div>
+          <div class="species-tile">
+            <span class="species-emoji">🐾</span>
+            <strong>4 种其他萌宠</strong>
+            <p>垂耳兔、龙猫、柯尔鸭、仓鼠等掌心治愈伙伴</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 三端互通矩阵 -->
+    <section class="section platforms-section" id="platforms">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">CROSS-PLATFORM PARITY</span>
+          <h2 class="section-title">iOS · Android · Web 三端画质与体验完全同步</h2>
+          <p class="section-lead">统一 4 支开机轮播动画、统一落地「卡片定制」工坊、统一云端账号双向同步与 1200 米街道级隐私脱敏。</p>
+        </div>
+
+        <div class="platform-grid">
+          <div class="platform-card">
+            <span class="platform-badge">iOS Native</span>
+            <h3>iPhone 原生客户端</h3>
+            <p>SwiftUI + Metal / CoreImage 硬件管线，支持 4 支原生开机动画、2048px 纪念画册视频导出、端侧 Vision 抠图与实时相册保存。</p>
+            <div class="platform-meta">iOS 17+ · 硬件 16Mbps H.264</div>
+          </div>
+
+          <div class="platform-card">
+            <span class="platform-badge platform-badge--jade">Android Native</span>
+            <h3>Android 原生客户端</h3>
+            <p>Jetpack Compose + 硬件 MediaCodec Surface 编码管线，预烘焙舞台图层零开销直贴，完整支持开机动画、3D 画册与全息投影影片导出。</p>
+            <div class="platform-meta">Android 8.0+ (API 26+) · 硬件编码</div>
+          </div>
+
+          <div class="platform-card platform-card--featured">
+            <span class="platform-badge platform-badge--gold">Web Studio · 已上线</span>
+            <h3>Web 在线制卡台（免安装）</h3>
+            <p>浏览器端 U²-Net 神经网络精抠 + Three.js PBR 3D 展厅 + 3D 纪念画册与高清影片导出，支持 PWA 添加到主屏幕与云端账号同步。</p>
+            <div class="platform-actions">
+              <a class="btn btn--gold btn--sm" href="#live-studio">在官网内体验</a>
+              <a class="btn btn--ghost btn--sm" id="link-direct-web" href="../index.html" target="_blank" rel="noopener">独立窗口打开 ↗</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="assets/app-icon.png" alt="" width="28" height="28">
+        <span>2026 CatchPet 抓宠大作战 · 萌宠典藏卡与 3D 纪念画册</span>
+      </div>
+      <div class="footer-links">
+        <a href="#live-studio">在线制卡台</a>
+        <a href="#features">核心特性</a>
+        <a href="#album-cinema">3D 纪念画册</a>
+        <a href="#platforms">三端互通</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 全屏 Web 制卡台弹窗 -->
+  <div class="fullscreen-modal" id="fullscreen-modal" hidden role="dialog" aria-modal="true" aria-label="CatchPet Web 制卡台全屏模式">
+    <div class="fullscreen-bar">
+      <div class="fullscreen-title">
+        <img src="assets/app-icon.png" alt="" width="24" height="24">
+        <strong>CatchPet 抓宠大作战 · 全屏 Web 制卡台</strong>
+      </div>
+      <div class="fullscreen-actions">
+        <a class="btn btn--ghost btn--sm" id="link-modal-newtab" href="../index.html" target="_blank" rel="noopener">新标签页打开 ↗</a>
+        <button type="button" class="btn btn--gold btn--sm" id="btn-close-fullscreen">退出全屏 ✕</button>
+      </div>
+    </div>
+    <iframe id="fullscreen-iframe" title="CatchPet Web 制卡台全屏视图" allow="camera; geolocation; clipboard-write; fullscreen"></iframe>
+  </div>
+
+  <script src="main.js" defer></script>
+</body>
+</html>

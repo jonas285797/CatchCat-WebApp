@@ -121,6 +121,7 @@ fs.writeFileSync(path.join(distDir, 'index.html'), html, 'utf8');
 // 5. Copy static runtime assets ONLY (never raw js/ or scripts/)
 copyRecursive(path.join(webRoot, 'assets'), path.join(distDir, 'assets'));
 copyRecursive(path.join(webRoot, 'vendor'), path.join(distDir, 'vendor'));
+copyRecursive(path.join(webRoot, 'site'), path.join(distDir, 'site'));
 for (const file of ['manifest.webmanifest', '.nojekyll', 'unified-card-renderer.html']) {
   const src = path.join(webRoot, file);
   if (fs.existsSync(src)) {

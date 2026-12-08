@@ -63,6 +63,7 @@ import {
   syncCardsBidirectional,
   fetchNextGlobalSerial
 } from './cloudSync.js?v=20261204h';
+import { initMemoryAlbum, renderSavedAlbumsWall } from './memoryAlbum.js?v=20261208a';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -88,7 +89,7 @@ const state = {
   showcaseFromStudio: true,
   uploadedCustomSrc: null,
   activeCutoutImg: null,
-  activeTab: 'capture',
+  activeTab: 'studio',
   activeAxis: 'border',
   frontBgTarget: 'window',
   isFlipped: false,
@@ -1751,14 +1752,17 @@ function updateDexBadgeCount() {
 
 function syncDexModeUI() {
   const isCatalog = state.dexMode === 'catalog';
+  const isAlbums = state.dexMode === 'albums';
   if (dom.dexModeBar) {
     $$('.dex-mode-btn', dom.dexModeBar).forEach((btn) => {
       btn.classList.toggle('is-active', btn.dataset.dexMode === state.dexMode);
     });
   }
-  if (dom.dexCardsToolbar) dom.dexCardsToolbar.hidden = isCatalog;
-  if (dom.dexGrid) dom.dexGrid.hidden = isCatalog;
+  if (dom.dexCardsToolbar) dom.dexCardsToolbar.hidden = isCatalog || isAlbums;
+  if (dom.dexGrid) dom.dexGrid.hidden = isCatalog || isAlbums;
   if (dom.dexCatalogWall) dom.dexCatalogWall.hidden = !isCatalog;
+  const albumsWall = $('#dex-albums-wall');
+  if (albumsWall) albumsWall.hidden = !isAlbums;
 }
 
 function sortDexCards(cards, sortKey = state.dexSort) {
@@ -2111,6 +2115,10 @@ async function renderDexGrid() {
   syncDexModeUI();
   renderDexSubfilters();
 
+  if (state.dexMode === 'albums') {
+    renderSavedAlbumsWall();
+    return;
+  }
   if (state.dexMode === 'catalog') {
     renderBreedCatalogWall();
     return;
@@ -3095,7 +3103,8 @@ function bindEvents() {
   if (dom.dexModeBar) {
     $$('.dex-mode-btn', dom.dexModeBar).forEach((btn) => {
       btn.addEventListener('click', () => {
-        state.dexMode = btn.dataset.dexMode === 'catalog' ? 'catalog' : 'cards';
+        const m = btn.dataset.dexMode;
+        state.dexMode = m === 'catalog' ? 'catalog' : (m === 'albums' ? 'albums' : 'cards');
         renderDexGrid();
       });
     });
@@ -3929,8 +3938,60 @@ function bindEvents() {
   });
 }
 
+// ═══════════════════════ LAUNCH SPLASH VIDEO (1:1 iOS Parity) ═══════════════════════
+function startLaunchSplashVideo() {
+  const overlay = $('#launch-splash-overlay');
+  const video = $('#launch-splash-video');
+  if (!overlay || !video) return;
+
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('skipSplash') === '1') {
+    overlay.remove();
+    return;
+  }
+
+  const clips = [
+    'assets/launch/launch_01.mp4',
+    'assets/launch/launch_02.mp4',
+    'assets/launch/launch_03.mp4',
+    'assets/launch/launch_04.mp4'
+  ];
+  const lastKey = 'CatchCat.lastLaunchVideoName';
+  let last = '';
+  try { last = localStorage.getItem(lastKey) || ''; } catch {}
+  const pool = clips.filter((c) => c !== last);
+  const picked = (pool.length ? pool : clips)[Math.floor(Math.random() * (pool.length ? pool.length : clips.length))];
+  try { localStorage.setItem(lastKey, picked); } catch {}
+
+  let finished = false;
+  const finishSplash = () => {
+    if (finished) return;
+    finished = true;
+    overlay.style.opacity = '0';
+    overlay.style.pointerEvents = 'none';
+    setTimeout(() => {
+      try { video.pause(); } catch {}
+      overlay.remove();
+    }, 300);
+  };
+
+  overlay.addEventListener('click', finishSplash, { once: true });
+  video.addEventListener('ended', finishSplash, { once: true });
+  video.addEventListener('error', finishSplash, { once: true });
+  setTimeout(finishSplash, 2600);
+
+  video.muted = true;
+  video.playsInline = true;
+  video.src = picked;
+  const playPromise = video.play();
+  if (playPromise && typeof playPromise.catch === 'function') {
+    playPromise.catch(() => finishSplash());
+  }
+}
+
 // ═══════════════════════ BOOTSTRAP ═══════════════════════
 async function init() {
+  startLaunchSplashVideo();
   const rawLoaded = await loadAllCards();
   state.cards = rawLoaded.map((c) => migrateCardToV3(c));
   state.currentCard = stripSealedDraftState(migrateCardToV3(deepClone(state.cards[0] || SAMPLE_CARDS[0])));
@@ -3948,6 +4009,24 @@ async function init() {
   state.inspectEmblemImg = emblemImg;
   syncControlsFromCurrentCard();
   renderStudioNow();
+  initMemoryAlbum({
+    getCards: () => state.cards,
+    getCardFrontUrl: async (card) => {
+      if (card.isSealed && card.sealedFrontDataUrl) return card.sealedFrontDataUrl;
+      const img = await loadImageCached(card.cutoutSrc);
+      const c = document.createElement('canvas');
+      renderCardFrontToCanvas(c, card, img, 3.0);
+      return c.toDataURL('image/png');
+    },
+    getCardBackUrl: async (card) => {
+      if (card.isSealed && card.sealedBackDataUrl) return card.sealedBackDataUrl;
+      const img = await loadImageCached(card.cutoutSrc);
+      const c = document.createElement('canvas');
+      renderCardBackToCanvas(c, card, img, 3.0, state.inspectEmblemImg || null, { presentUpright: true });
+      return c.toDataURL('image/png');
+    },
+    showToast
+  });
   if (document.fonts?.ready) {
     document.fonts.ready.then(() => {
       state.dexThumbCache.clear();
@@ -3955,7 +4034,7 @@ async function init() {
       if (state.activeTab === 'dex') renderDexGrid();
     }).catch(() => {});
   }
-  startCameraStream(false);
+  await switchTab('studio');
   if (getCloudSession() && localStorage.getItem('catchcat.privacy.consent.v1') === 'accepted') {
     runCloudSync({ silent: true });
   }
