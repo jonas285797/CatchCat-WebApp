@@ -31,6 +31,14 @@ import {
   pickRandomPetTraits
 } from './presets.js?v=20261204h';
 import {
+  initStickerStudio,
+  openStickerStudio,
+  renderSavedStickersWall,
+  getStickerPackCount,
+  triggerFlightArc,
+  formatSparkleBadge
+} from './stickerStudio.js';
+import {
   loadImageCached,
   getEnergyConfig,
   getCardDisplayTitle,
@@ -1518,6 +1526,7 @@ async function captureFromVideoOrFallback() {
 
 // ═══════════════════════ NAVIGATION & PANES ═══════════════════════
 async function switchTab(tabName) {
+  if (tabName === 'capture') tabName = 'studio';
   state.activeTab = tabName;
   if (tabName !== 'showcase') state.lastNonShowcaseTab = tabName;
   const navActiveTab = tabName === 'showcase' ? (state.lastNonShowcaseTab || 'studio') : tabName;
@@ -1723,8 +1732,10 @@ function updateDexDashboard() {
   if (dom.dexStatEpic) dom.dexStatEpic.textContent = String(stats.epic);
   if (dom.dexStatRare) dom.dexStatRare.textContent = String(stats.rare);
   if (dom.dexCompletionPct) dom.dexCompletionPct.textContent = `${stats.pct}%`;
-  if (dom.dexModeCardsLabel) dom.dexModeCardsLabel.textContent = `我的闪卡 (${state.cards.length})`;
-  if (dom.dexModeCatalogLabel) dom.dexModeCatalogLabel.textContent = `全套图鉴名录 · 共 ${stats.totalCatalog} 种`;
+  if (dom.dexModeCardsLabel) dom.dexModeCardsLabel.textContent = `闪卡 (${state.cards.length})`;
+  const stickersLabel = $('#dex-mode-stickers-label');
+  if (stickersLabel) stickersLabel.textContent = `表情 (${getStickerPackCount()})`;
+  if (dom.dexModeCatalogLabel) dom.dexModeCatalogLabel.textContent = `图鉴 (${stats.totalCatalog})`;
   if (dom.dexOverviewTotalTitle) dom.dexOverviewTotalTitle.textContent = `全套 ${stats.totalCatalog} 种萌宠图鉴名录`;
   if (dom.dexOverviewUnlockedBadge) dom.dexOverviewUnlockedBadge.textContent = `已点亮 ${stats.unlockedCount}/${stats.totalCatalog}`;
   if (dom.dexOverviewDesc) {
@@ -1753,16 +1764,19 @@ function updateDexBadgeCount() {
 function syncDexModeUI() {
   const isCatalog = state.dexMode === 'catalog';
   const isAlbums = state.dexMode === 'albums';
+  const isStickers = state.dexMode === 'stickers';
   if (dom.dexModeBar) {
     $$('.dex-mode-btn', dom.dexModeBar).forEach((btn) => {
       btn.classList.toggle('is-active', btn.dataset.dexMode === state.dexMode);
     });
   }
-  if (dom.dexCardsToolbar) dom.dexCardsToolbar.hidden = isCatalog || isAlbums;
-  if (dom.dexGrid) dom.dexGrid.hidden = isCatalog || isAlbums;
+  if (dom.dexCardsToolbar) dom.dexCardsToolbar.hidden = isCatalog || isAlbums || isStickers;
+  if (dom.dexGrid) dom.dexGrid.hidden = isCatalog || isAlbums || isStickers;
   if (dom.dexCatalogWall) dom.dexCatalogWall.hidden = !isCatalog;
   const albumsWall = $('#dex-albums-wall');
   if (albumsWall) albumsWall.hidden = !isAlbums;
+  const stickersWall = $('#dex-stickers-wall');
+  if (stickersWall) stickersWall.hidden = !isStickers;
 }
 
 function sortDexCards(cards, sortKey = state.dexSort) {
@@ -2052,7 +2066,7 @@ function renderBreedCatalogWall() {
         const sortedMatched = [...matched].sort((a, c2) => Number(c2.createdAt || 0) - Number(a.createdAt || 0));
         openCardInspectModal(sortedMatched[0].id, sortedMatched.map((c) => c.id));
       } else {
-        showToast(`去「抓拍萌宠」拍摄或上传「${b.name}」即可点亮此图鉴卡位！`);
+        showToast(`去「卡片定制」上传「${b.name}」照片即可点亮此图鉴卡位！`);
       }
     });
 
@@ -2115,6 +2129,11 @@ async function renderDexGrid() {
   syncDexModeUI();
   renderDexSubfilters();
 
+  if (state.dexMode === 'stickers') {
+    const wall = $('#dex-stickers-wall');
+    if (wall) renderSavedStickersWall(wall, () => renderDexGrid());
+    return;
+  }
   if (state.dexMode === 'albums') {
     renderSavedAlbumsWall();
     return;
@@ -2149,7 +2168,7 @@ async function renderDexGrid() {
   if (ordered.length === 0) {
     const empty = document.createElement('div');
     empty.style.cssText = 'grid-column: 1 / -1; text-align:center; padding: 36px 16px; color: var(--ink-3); border: 1px dashed var(--border); border-radius: var(--r-md);';
-    empty.innerHTML = '<strong style="display:block;color:var(--ink-1);margin-bottom:6px;">萌宠图鉴里还没有匹配卡片</strong><span style="font-size:12.5px;">换个筛选或关键词试试，或去「抓拍萌宠 / 制卡工坊」新铸一张闪卡存入图鉴。</span>';
+    empty.innerHTML = '<strong style="display:block;color:var(--ink-1);margin-bottom:6px;">萌宠图鉴里还没有匹配卡片</strong><span style="font-size:12.5px;">换个筛选或关键词试试，或去「卡片定制」新铸一张闪卡存入图鉴。</span>';
     dom.dexGrid.appendChild(empty);
     return;
   }
@@ -2696,7 +2715,8 @@ function bindEvents() {
         state.cards.unshift(saved);
       }
       updateDexBadgeCount();
-      showToast(`「${getCardDisplayTitle(saved)}」已铸造定型并锁定存入图鉴`);
+      triggerFlightArc(dom.btnSaveCard, '[data-tab="dex"]', '#23d19a');
+      showToast(formatSparkleBadge(`「${getCardDisplayTitle(saved)}」已铸造存入图鉴`));
       pushCardToCloud(saved, { includeCutout: true }).catch(() => { });
     } catch (err) {
       console.error('铸造定型失败:', err);
@@ -3104,11 +3124,17 @@ function bindEvents() {
     $$('.dex-mode-btn', dom.dexModeBar).forEach((btn) => {
       btn.addEventListener('click', () => {
         const m = btn.dataset.dexMode;
-        state.dexMode = m === 'catalog' ? 'catalog' : (m === 'albums' ? 'albums' : 'cards');
+        state.dexMode = (m === 'catalog' || m === 'albums' || m === 'stickers') ? m : 'cards';
         renderDexGrid();
       });
     });
   }
+  $('#btn-studio-open-stickers')?.addEventListener('click', () => {
+    openStickerStudio(state.currentCard?.cutoutSrc || '');
+  });
+  $('#btn-dex-open-stickers')?.addEventListener('click', () => {
+    openStickerStudio(state.currentCard?.cutoutSrc || '');
+  });
   if (dom.dexDimensionBar) {
     $$('.dex-dim-pill', dom.dexDimensionBar).forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -3938,55 +3964,24 @@ function bindEvents() {
   });
 }
 
-// ═══════════════════════ LAUNCH SPLASH VIDEO (1:1 iOS Parity) ═══════════════════════
+// ═══════════════════════ 0.88s SPOTLIGHT CONVERGENCE SPLASH (1:1 iOS/Android Parity) ═══════════════════════
 function startLaunchSplashVideo() {
   const overlay = $('#launch-splash-overlay');
-  const video = $('#launch-splash-video');
-  if (!overlay || !video) return;
-
+  if (!overlay) return;
   const params = new URLSearchParams(window.location.search);
   if (params.get('skipSplash') === '1') {
     overlay.remove();
     return;
   }
-
-  const clips = [
-    'assets/launch/launch_01.mp4',
-    'assets/launch/launch_02.mp4',
-    'assets/launch/launch_03.mp4',
-    'assets/launch/launch_04.mp4'
-  ];
-  const lastKey = 'CatchCat.lastLaunchVideoName';
-  let last = '';
-  try { last = localStorage.getItem(lastKey) || ''; } catch {}
-  const pool = clips.filter((c) => c !== last);
-  const picked = (pool.length ? pool : clips)[Math.floor(Math.random() * (pool.length ? pool.length : clips.length))];
-  try { localStorage.setItem(lastKey, picked); } catch {}
-
   let finished = false;
   const finishSplash = () => {
     if (finished) return;
     finished = true;
-    overlay.style.opacity = '0';
-    overlay.style.pointerEvents = 'none';
-    setTimeout(() => {
-      try { video.pause(); } catch {}
-      overlay.remove();
-    }, 300);
+    overlay.classList.add('is-leaving');
+    setTimeout(() => overlay.remove(), 260);
   };
-
   overlay.addEventListener('click', finishSplash, { once: true });
-  video.addEventListener('ended', finishSplash, { once: true });
-  video.addEventListener('error', finishSplash, { once: true });
-  setTimeout(finishSplash, 2600);
-
-  video.muted = true;
-  video.playsInline = true;
-  video.src = picked;
-  const playPromise = video.play();
-  if (playPromise && typeof playPromise.catch === 'function') {
-    playPromise.catch(() => finishSplash());
-  }
+  setTimeout(finishSplash, 880);
 }
 
 // ═══════════════════════ BOOTSTRAP ═══════════════════════
@@ -4009,6 +4004,16 @@ async function init() {
   state.inspectEmblemImg = emblemImg;
   syncControlsFromCurrentCard();
   renderStudioNow();
+  initStickerStudio({
+    onPackSaved: () => {
+      updateDexDashboard();
+      if (state.activeTab === 'dex' && state.dexMode === 'stickers') {
+        renderDexGrid();
+      }
+    },
+    getDefaultPhoto: () => state.currentCard?.cutoutSrc || '',
+    showToast
+  });
   initMemoryAlbum({
     getCards: () => state.cards,
     getCardFrontUrl: async (card) => {

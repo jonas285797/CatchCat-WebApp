@@ -28,9 +28,9 @@
 
       <nav class="nav-links" aria-label="主导航">
         <a href="#workshop">原创工坊</a>
+        <a href="#sticker-studio">动态表情包</a>
         <a href="#memory-album">3D 纪念画册</a>
         <a href="#live-studio">在线 Web 制卡</a>
-        <a href="#catalog-64">64 种图鉴</a>
         <a href="#platforms">三端互通</a>
       </nav>
 
@@ -48,25 +48,25 @@
         <div class="hero-copy">
           <div class="eyebrow">
             <span class="eyebrow-dot"></span>
-            4K 零压缩 · 原创画报工坊 · 6 款特种纸 3D 纪念画册
+            Liquid Glass 液态玻璃 · 0 成本招财猫动态表情包 · 3D 特种纸纪念画册
           </div>
           <h1 class="hero-title">
             把毛孩子的日常<br>
-            <span class="text-gradient">印成时尚杂志封面与 3D 典藏画册</span>
+            <span class="text-gradient">印成时尚杂志封面与动态表情包</span>
           </h1>
           <p class="hero-desc">
-            告别游戏化数值和廉价滤镜。CatchPet 打造了专为宠主与藏家设计的高定「原创工坊」与「实体精装 3D 纪念画册」——从 CATCHPET 时尚杂志刊头、PAWPEYE 日系生活志、珠光拍立得，到 6 款特种纸翻页画册与 16Mbps 高清成片直出，三端画质零妥协。
+            全新极简 3 Tab 架构与立体液态玻璃视觉体系，启动 0.88 秒聚光直达「卡片定制」。涵盖高定原创画报工坊、本地 0 成本 9 宫格招财猫透明 GIF 动态表情包、6 款特种纸 3D 纪念画册与 600DPI 精印直出，iOS / Android / Web 三端一致。
           </p>
 
           <div class="hero-ctas">
             <a class="btn btn--gold btn--lg" href="#live-studio">直接在官网制作同款 ↓</a>
-            <a class="btn btn--glass btn--lg" href="#memory-album">翻阅 3D 特种纸画册</a>
+            <a class="btn btn--glass btn--lg" href="#sticker-studio">体验动态表情包工坊</a>
           </div>
 
           <div class="hero-metrics">
-            <div class="metric"><strong>5 大系列</strong><span>原创杂志 / 拍立得 / INS / 护照</span></div>
-            <div class="metric"><strong>6 款特种纸</strong><span>亚麻烫金 / 丝绒 / 牛皮 / 樱花</span></div>
-            <div class="metric"><strong>600 DPI</strong><span>4 层印厂 PSD 直出精印</span></div>
+            <div class="metric"><strong>5 大系列</strong><span>杂志 / 拍立得 / INS / 护照</span></div>
+            <div class="metric"><strong>0 成本 GIF</strong><span>本地 9 宫格透明动图直出</span></div>
+            <div class="metric"><strong>6 款特种纸</strong><span>亚麻 / 丝绒 / 牛皮 / 樱花</span></div>
             <div class="metric"><strong>64 种图鉴</strong><span>猫狗鹦鹉豚鼠三端同步</span></div>
           </div>
         </div>
@@ -258,119 +258,365 @@
       </div>
     </section>
 
-    <!-- ═══════════════ SECTION 2：可交互翻页的 3D 特种纸纪念画册 ═══════════════ -->
+    <!-- ═══════════════ SECTION 1.5：本地 0 成本「招财猫动态表情包工坊」 ═══════════════ -->
+    <section class="section sticker-section" id="sticker-studio">
+      <div class="container">
+        <div class="section-head section-head--split">
+          <div>
+            <span class="section-kicker">LOCAL ANIMATED STICKER STUDIO · 零外调 API</span>
+            <h2 class="section-title">本地 0 成本「招财猫动态表情包工坊」</h2>
+            <p class="section-lead">端侧实时合成 9 宫格透明底动态 GIF 与 3×3 海报，内置招牌招财猫循环摆手、6 大节日与日常主题、大头 / 全身切换与 5 款手账画风，一键存为图鉴资产。</p>
+          </div>
+          <div class="sticker-controls-bar">
+            <div class="sticker-theme-pills" role="tablist" aria-label="切换动态表情包主题">
+              <button type="button" class="pill is-active" data-sticker-theme="daily">日常</button>
+              <button type="button" class="pill" data-sticker-theme="festival">传统节日</button>
+              <button type="button" class="pill" data-sticker-theme="christmas">圣诞</button>
+              <button type="button" class="pill" data-sticker-theme="birthday">生日</button>
+              <button type="button" class="pill" data-sticker-theme="cool">潮酷</button>
+              <button type="button" class="pill" data-sticker-theme="denim">丹宁</button>
+            </div>
+            <div class="sticker-crop-switch" role="group" aria-label="切换裁剪模式">
+              <button type="button" class="pill is-active" data-sticker-crop="head">大头特写</button>
+              <button type="button" class="pill" data-sticker-crop="full">全身萌态</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="sticker-showcase-grid">
+          <div class="sticker-stage-card liquid-glass-hero" id="sticker-stage-card" data-theme="daily" data-crop="head">
+            <div class="sticker-stage-head">
+              <div>
+                <strong id="sticker-theme-title">日常治愈 · 9 宫格透明动图</strong>
+                <span id="sticker-theme-sub">纯本地 LZW GIF89a 编码 · 8 组丝滑循环动效</span>
+              </div>
+              <span class="sparkle-badge" id="sticker-sparkle-badge">✦ 招财摆手就绪 · 实时预览</span>
+            </div>
+
+            <div class="sticker-grid-3x3" id="sticker-grid-3x3">
+              <div class="sticker-cell motion--beckon" data-idx="0">
+                <div class="sticker-art"><img src="assets/cat-orange.png" alt="招财进宝"><span class="paw-wave" aria-hidden="true">🐾</span></div>
+                <span class="sticker-cap">招财进宝</span>
+              </div>
+              <div class="sticker-cell motion--bounce" data-idx="1">
+                <div class="sticker-art"><img src="assets/cat-cow.png" alt="贴贴求抱"></div>
+                <span class="sticker-cap">贴贴求抱</span>
+              </div>
+              <div class="sticker-cell motion--wiggle" data-idx="2">
+                <div class="sticker-art"><img src="assets/cat-shades.png" alt="墨镜大佬"></div>
+                <span class="sticker-cap">稳住别慌</span>
+              </div>
+              <div class="sticker-cell motion--float" data-idx="3">
+                <div class="sticker-art"><img src="assets/cat-lihua.png" alt="干饭第一"></div>
+                <span class="sticker-cap">干饭第一</span>
+              </div>
+              <div class="sticker-cell motion--pulse" data-idx="4">
+                <div class="sticker-art"><img src="assets/cat-orange.png" alt="收到收到"></div>
+                <span class="sticker-cap">收到收到</span>
+              </div>
+              <div class="sticker-cell motion--nod" data-idx="5">
+                <div class="sticker-art"><img src="assets/cat-cow.png" alt="早安打气"></div>
+                <span class="sticker-cap">元气满满</span>
+              </div>
+              <div class="sticker-cell motion--pop" data-idx="6">
+                <div class="sticker-art"><img src="assets/cat-shades.png" alt="大佬点赞"></div>
+                <span class="sticker-cap">必须点赞</span>
+              </div>
+              <div class="sticker-cell motion--sway" data-idx="7">
+                <div class="sticker-art"><img src="assets/cat-lihua.png" alt="摸鱼中"></div>
+                <span class="sticker-cap">优雅摸鱼</span>
+              </div>
+              <div class="sticker-cell motion--beckon" data-idx="8">
+                <div class="sticker-art"><img src="assets/cat-orange.png" alt="好运连连"><span class="paw-wave" aria-hidden="true">✨</span></div>
+                <span class="sticker-cap">好运连连</span>
+              </div>
+            </div>
+
+            <div class="sticker-stage-foot">
+              <div class="sticker-meta-tags">
+                <span>潮酷白边</span>
+                <span>透明底 GIF</span>
+                <span>3×3 纪念海报</span>
+              </div>
+              <button type="button" class="btn btn--gold btn--sm" id="btn-sticker-demo-save">✦ 模拟存为资产</button>
+            </div>
+          </div>
+
+          <div class="sticker-specs-panel">
+            <div class="sticker-spec-card liquid-glass-clear">
+              <span class="spec-tag">01 · 零成本端侧引擎</span>
+              <h3>纯本地编码，无云端等待与费用</h3>
+              <p>Web 端采用纯 JS LZW 编码器、iOS 采用 ImageIO CGImageDestination、Android 采用纯 Kotlin GIF89a 编码器，断网也能毫秒级生成真透明动图。</p>
+            </div>
+            <div class="sticker-spec-card liquid-glass-clear">
+              <span class="spec-tag">02 · 招牌招财猫循环摆手</span>
+              <h3>8 组灵活动效 + 5 款手账画风</h3>
+              <p>内置招财猫循环摆手、弹性 Q 跳、墨镜摇摆、星星闪烁等 8 组物理曲线动效，搭配潮酷白边、日系手账、波普漫画、软萌奶油、复古胶片 5 款风格自由组合。</p>
+            </div>
+            <div class="sticker-spec-card liquid-glass-clear">
+              <span class="spec-tag">03 · 图鉴资产无缝流转</span>
+              <h3>一键飞入「萌宠图鉴 · 表情」</h3>
+              <p>保存整套表情包时触发跨屏抛物线飞行轨迹，直接入驻「萌宠图鉴」独立表情子标签，点击 0.2 秒原位放大赏析并单张转发微信/小红书。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════ SECTION 2：1:1 真实还原 3D 特种纸纪念画册 ═══════════════ -->
     <section class="section album-section" id="memory-album">
       <div class="container">
         <div class="section-head">
           <span class="section-kicker">3D PHYSICAL MEMORY ALBUM · 实体精装纪念画册</span>
-          <h2 class="section-title">6 款高级特种纸 · 8 种大画幅排版 · 可直接翻阅体验</h2>
-          <p class="section-lead">封面强制使用你的 CatchPet 卡片保证整体美学统一，内页采用真实纸张纤维纹理与烫金线框，支持保存草稿、一键清空，并能 1:1 所见即所得导出 1080×1920 16Mbps 满屏无黑边视频。</p>
+          <h2 class="section-title">6 款高级特种纸 · 8 种大画幅排版 · 可直接翻阅与点击赏析</h2>
+          <p class="section-lead">1:1 还原手机端与 Web 端真实精装画册：封面专属哑光布艺书脊配完整 CatchPet 杂志封面卡，内页采用冲压金属活页环与印刷级特种纸纹理，每张卡槽直接陈列完整成品卡牌——点击内页任意卡片即可弹出 3D 悬浮赏析。</p>
         </div>
 
         <div class="album-showcase-grid">
-          <!-- 左侧：可切换主题/翻页的真实精装画册 -->
+          <!-- 左侧：1:1 真实比例 0.67 精装画册舞台（含双层纸页厚度叠影） -->
           <div class="album-book-stage">
-            <div class="album-book" id="demo-album-book" data-paper="linen" data-spread="cover">
-              <!-- 左侧实体书脊 + 活页环 -->
-              <div class="album-spine" aria-hidden="true">
-                <span></span><span></span><span></span><span></span><span></span>
-              </div>
+            <div class="album-book-stack" id="demo-album-stack" data-paper="linen">
+              <div class="album-page-depth album-page-depth--2" aria-hidden="true"></div>
+              <div class="album-page-depth album-page-depth--1" aria-hidden="true"></div>
 
-              <!-- 封面视图 -->
-              <div class="album-view album-view--cover is-visible" id="album-view-cover">
-                <div class="album-inner-frame">
-                  <div class="album-badge" id="album-theme-badge">LINEN EDITION · 亚麻精装</div>
-                  <div class="album-cover-card">
-                    <div class="vogue-top"><span>VOL.2026</span><span>SPECIAL ISSUE</span></div>
-                    <div class="vogue-masthead">CATCHPET</div>
-                    <img src="assets/cat-orange.png" alt="画册封面主卡">
-                    <div class="album-cover-card-name">奶膘大橘 · NO.000063</div>
-                  </div>
-                  <h3 class="album-book-title">我的萌宠纪念画册 · 2026</h3>
-                  <p class="album-book-sub">共收录 6 页 · 22 张珍藏回忆</p>
-                  <button type="button" class="album-open-btn" id="btn-album-flip">翻开画册内页 ›</button>
+              <div class="album-book" id="demo-album-book" data-paper="linen" data-spread="cover">
+                <!-- 真实印刷级特种美术纸物理肌理 Canvas（雾霾蓝云雾浮雕 / 洒金星砂 / 牛皮植物纤维 / 荧光星尘 / 樱花云龙和纸 / 水彩棉纸） -->
+                <canvas class="album-paper-canvas" id="album-paper-canvas" width="380" height="568" aria-hidden="true"></canvas>
+
+                <!-- 封面专属：极简哑光布艺书脊 + 盲压折痕 + 手工亚麻锁线（无活页环） -->
+                <div class="album-cover-spine" aria-hidden="true">
+                  <span class="spine-cloth"></span>
+                  <span class="spine-crease"></span>
+                  <span class="spine-stitch"></span>
                 </div>
-              </div>
 
-              <!-- 内页视图（可切焦点主副 / 错落四格 / 错位画廊） -->
-              <div class="album-view album-view--inner" id="album-view-inner">
-                <div class="album-inner-frame">
-                  <div class="album-page-head">
-                    <strong id="album-chapter-title">Chapter 01 · 温暖初遇</strong>
-                    <span id="album-page-num">P.01</span>
+                <!-- 内页专属：装订折痕暗影 + 5 枚冲压圆孔金属活页环 + 右侧纸边细纹 -->
+                <div class="album-inner-rings" aria-hidden="true">
+                  <span class="ring-unit"><i></i></span>
+                  <span class="ring-unit"><i></i></span>
+                  <span class="ring-unit"><i></i></span>
+                  <span class="ring-unit"><i></i></span>
+                  <span class="ring-unit"><i></i></span>
+                </div>
+                <div class="album-page-edge" aria-hidden="true"></div>
+
+                <!-- 封面视图 -->
+                <div class="album-view album-view--cover is-visible" id="album-view-cover">
+                  <div class="album-cover-frame">
+                    <div class="album-badge" id="album-theme-badge">✦ LINEN EDITION · 亚麻精装</div>
+
+                    <!-- 完整无裁切 CatchPet 时尚杂志封面主卡 -->
+                    <div class="album-cover-hero" id="btn-cover-preview" role="button" tabindex="0" title="点击赏析封面杂志卡">
+                      <div class="real-card real-card--vogue real-card--cover-size">
+                        <div class="rc-vogue-top"><span>VOL.2026 · NO.22</span><span>SPECIAL PET ISSUE</span></div>
+                        <div class="rc-vogue-head">CATCHPET</div>
+                        <div class="rc-vogue-stage">
+                          <div class="rc-vogue-tag rc-vogue-tag--l"><small>COVER STAR</small><strong>温柔跟脚保镖</strong></div>
+                          <div class="rc-vogue-tag rc-vogue-tag--r"><small>COAT</small><strong>金被银床</strong></div>
+                          <img src="assets/cat-orange.png" alt="画册封面 CatchPet 杂志主卡">
+                        </div>
+                        <div class="rc-vogue-foot">
+                          <div><strong>奶膘大橘</strong><span>4K 无损精抠 · 典藏特刊</span></div>
+                          <div class="rc-barcode"><i></i><span>NO.000063</span></div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="album-cover-titles">
+                      <h3 class="album-book-title">我的萌宠纪念画册 · 2026</h3>
+                      <p class="album-book-sub">共收录 4 页 · 13 张珍藏回忆</p>
+                    </div>
+
+                    <button type="button" class="album-open-btn" id="btn-album-flip">轻滑或点此翻开画册 ›</button>
                   </div>
-                  <div class="album-slots" id="album-slots" data-layout="heroFocus">
-                    <div class="album-slot album-slot--1">
-                      <img src="assets/cat-orange.png" alt="主卡大橘">
-                      <span>奶膘大橘 · 杂志封面</span>
+                </div>
+
+                <!-- 内页视图（1:1 复刻 MemoryAlbumVideoExporter 归一化绝对坐标槽位 + 完整成品卡 + 铅笔手写寄语） -->
+                <div class="album-view album-view--inner" id="album-view-inner">
+                  <div class="album-inner-frame">
+                    <div class="album-page-head">
+                      <strong id="album-chapter-title">Chapter 01 · 温暖初遇</strong>
+                      <span id="album-page-num">P.01</span>
                     </div>
-                    <div class="album-slot album-slot--2">
-                      <img src="assets/cat-lihua.png" alt="副卡狸花">
-                      <span>中华狸花 · 拍立得</span>
+
+                    <div class="album-slots-stage" id="album-slots" data-layout="heroFocus">
+                      <!-- 槽位 0：CATCHPET 时尚杂志封面成品卡 -->
+                      <div class="real-slot" data-slot-index="0" data-card-id="vogue_orange" data-showcase="hologram">
+                        <div class="real-slot__card-shell" role="button" tabindex="0" title="点击弹出 3D 赏析">
+                          <div class="real-card real-card--vogue">
+                            <div class="rc-vogue-top"><span>VOL.26</span><span>SPECIAL</span></div>
+                            <div class="rc-vogue-head">CATCHPET</div>
+                            <div class="rc-vogue-stage">
+                              <div class="rc-vogue-tag rc-vogue-tag--l"><small>STAR</small><strong>跟脚保镖</strong></div>
+                              <img src="assets/cat-orange.png" alt="奶膘大橘时尚杂志封面卡">
+                            </div>
+                            <div class="rc-vogue-foot">
+                              <div><strong>奶膘大橘</strong><span>金被银床</span></div>
+                              <div class="rc-barcode"><i></i><span>000063</span></div>
+                            </div>
+                          </div>
+                          <span class="slot-showcase-pill slot-showcase-pill--holo">◈ 全息</span>
+                        </div>
+                        <span class="real-slot__note">金被银床，年度治愈系封面</span>
+                      </div>
+
+                      <!-- 槽位 1：PAWPEYE 城市萌宠生活志成品卡 -->
+                      <div class="real-slot" data-slot-index="1" data-card-id="pawpeye_cow" data-showcase="spotlight">
+                        <div class="real-slot__card-shell" role="button" tabindex="0" title="点击弹出聚光灯赏析">
+                          <div class="real-card real-card--pawpeye">
+                            <div class="rc-paw-head"><span>PAWPEYE</span><em>NO.61</em></div>
+                            <div class="rc-paw-body">
+                              <span class="rc-paw-vert">城市萌宠生活志</span>
+                              <div class="rc-paw-pic"><img src="assets/cat-cow.png" alt="奶牛霸王 PAWPEYE 生活志卡"></div>
+                            </div>
+                            <div class="rc-paw-foot"><strong>奶牛霸王</strong><span>★ 软肚皮陷阱</span></div>
+                          </div>
+                          <span class="slot-showcase-pill slot-showcase-pill--spot">☀ 聚光</span>
+                        </div>
+                        <span class="real-slot__note">软肚皮陷阱 · 城市生活志</span>
+                      </div>
+
+                      <!-- 槽位 2：珠光复古拍立得 INSTAX 成品卡 -->
+                      <div class="real-slot" data-slot-index="2" data-card-id="instax_shades" data-showcase="prism">
+                        <div class="real-slot__card-shell" role="button" tabindex="0" title="点击弹出 3D 悬浮赏析">
+                          <div class="real-card real-card--instax">
+                            <div class="rc-instax-pic">
+                              <img src="assets/cat-shades.png" alt="墨镜折耳拍立得卡">
+                              <em>'26.12.08</em>
+                            </div>
+                            <div class="rc-instax-meta"><strong>墨镜折耳</strong><span>枫林路</span></div>
+                            <div class="rc-instax-foot">FUJIFILM · INSTAX</div>
+                          </div>
+                          <span class="slot-showcase-pill slot-showcase-pill--prism">❖ 3D</span>
+                        </div>
+                        <span class="real-slot__note">窗台晒太阳的呼噜声</span>
+                      </div>
+
+                      <!-- 槽位 3：黑金特刊杂志 / 典藏双面卡 -->
+                      <div class="real-slot" data-slot-index="3" data-card-id="vogue_lihua" data-showcase="prism">
+                        <div class="real-slot__card-shell" role="button" tabindex="0" title="点击弹出双面赏析">
+                          <div class="real-card real-card--vogue-gold">
+                            <div class="rc-vogue-top"><span>NO.57</span><span>ARCHIVE</span></div>
+                            <div class="rc-vogue-head rc-vogue-head--gold">CATCHPET</div>
+                            <div class="rc-vogue-stage">
+                              <img src="assets/cat-lihua.png" alt="中华狸花黑金典藏卡">
+                            </div>
+                            <div class="rc-vogue-foot">
+                              <div><strong>中华狸花</strong><span>街区巡逻队长</span></div>
+                              <div class="rc-barcode"><i></i><span>000057</span></div>
+                            </div>
+                          </div>
+                          <span class="slot-double-badge">双面</span>
+                          <span class="slot-showcase-pill slot-showcase-pill--prism">❖ 3D</span>
+                        </div>
+                        <span class="real-slot__note">琥珀云纹 · 街区巡逻队长</span>
+                      </div>
                     </div>
-                    <div class="album-slot album-slot--3">
-                      <img src="assets/cat-shades.png" alt="副卡折耳">
-                      <span>墨镜折耳 · INS</span>
-                    </div>
-                    <div class="album-slot album-slot--4">
-                      <img src="assets/cat-cow.png" alt="副卡奶牛">
-                      <span>奶牛霸王 · 护照</span>
-                    </div>
+
+                    <p class="album-page-quote" id="album-page-quote">“每一张卡片，都是被定格的毛茸茸瞬间。”</p>
                   </div>
-                  <p class="album-page-quote">“每一张卡片，都是被定格的毛茸茸瞬间。”</p>
                 </div>
               </div>
             </div>
 
             <div class="album-pager">
               <button type="button" class="pill is-active" data-album-page="cover">精装封面</button>
-              <button type="button" class="pill" data-album-page="heroFocus">内页 · 焦点主副</button>
-              <button type="button" class="pill" data-album-page="scrapbookFour">内页 · 错落四格</button>
-              <button type="button" class="pill" data-album-page="editorialCascade">内页 · 错位画廊</button>
+              <button type="button" class="pill" data-album-page="heroFocus">P.01 焦点主副</button>
+              <button type="button" class="pill" data-album-page="scrapbookFour">P.02 错落四格</button>
+              <button type="button" class="pill" data-album-page="editorialCascade">P.03 错位画廊</button>
+              <button type="button" class="pill" data-album-page="fanShowcase">P.04 阶梯扇展</button>
+            </div>
+            <div class="album-cinema-bar">
+              <button type="button" class="btn btn--gold btn--sm" id="btn-play-cinema-spot">☀ 预览电影级聚光推镜</button>
+              <span class="album-tip">或翻开内页直接点击带「☀ 聚光」徽章的卡片</span>
             </div>
           </div>
 
           <!-- 右侧：6 款特种纸实时切换台 + 核心特性 -->
           <div class="album-inspector">
             <h3>实时切换 6 款典藏特种纸纹理</h3>
-            <p class="album-inspector-desc">点击下方纸样，左侧画册封面、书脊、内页纸纹与烫金字色会同步切换，完全还原手机端 3D 纪念画册的真实材质。</p>
+            <p class="album-inspector-desc">点击下方纸样，左侧画册封面布纹、金属活页环色泽、印刷级特种纸物理肌理与烫金字色同步切换，1:1 还原手机端 3D 纪念画册的真实材质。</p>
 
             <div class="paper-swatches" role="radiogroup" aria-label="选择画册特种纸主题">
               <button type="button" class="paper-swatch is-active" data-paper-pick="linen">
-                <span class="paper-dot" style="background:linear-gradient(135deg,#f4ebd9,#d9c7aa)"></span>
-                <div><strong>暖白亚麻烫金</strong><small>微纤维肌理 + 珠光雾纸</small></div>
+                <span class="paper-dot" style="background:linear-gradient(135deg,#f4ebd9,#c9d8e5)"></span>
+                <div><strong>暖白亚麻烫金</strong><small>雾霾蓝云雾晕染 + 立体浮雕肌理</small></div>
               </button>
               <button type="button" class="paper-swatch" data-paper-pick="velvet">
                 <span class="paper-dot" style="background:linear-gradient(135deg,#182342,#0b1020)"></span>
-                <div><strong>暗夜丝绒金箔</strong><small>深邃丝绒 + 24K 金线</small></div>
+                <div><strong>暗夜丝绒金箔</strong><small>星幻黑珠光纸 + 洒金星砂金箔</small></div>
               </button>
               <button type="button" class="paper-swatch" data-paper-pick="kraft">
                 <span class="paper-dot" style="background:linear-gradient(135deg,#996a44,#673f24)"></span>
-                <div><strong>复古牛皮火漆</strong><small>暖棕牛皮 + 档案馆纹样</small></div>
+                <div><strong>复古牛皮火漆</strong><small>天然长短植物纤维 + 草木暗斑</small></div>
               </button>
               <button type="button" class="paper-swatch" data-paper-pick="starlight">
                 <span class="paper-dot" style="background:linear-gradient(135deg,#1e1747,#0d0b26)"></span>
-                <div><strong>星盘典藏精装</strong><small>午夜蓝紫 + 银星烫印</small></div>
+                <div><strong>星盘典藏精装</strong><small>深靛荧光星尘 + 幻彩细闪粒子</small></div>
               </button>
               <button type="button" class="paper-swatch" data-paper-pick="sakura">
                 <span class="paper-dot" style="background:linear-gradient(135deg,#f6e0e6,#dfb9c6)"></span>
-                <div><strong>樱花布艺手账</strong><small>柔粉棉麻 + 蔷薇烫金</small></div>
+                <div><strong>樱花布艺手账</strong><small>樱花云龙和纸丝 + 珍珠粉虹彩</small></div>
               </button>
               <button type="button" class="paper-swatch" data-paper-pick="gallery">
                 <span class="paper-dot" style="background:linear-gradient(135deg,#f7f7f2,#e3e3da)"></span>
-                <div><strong>美术馆极简集</strong><small>冷白画册纸 + 黑炭书脊</small></div>
+                <div><strong>美术馆极简集</strong><small>300g 冷压水彩棉纸 + 黑炭书脊</small></div>
               </button>
             </div>
 
             <ul class="album-highlights">
-              <li><strong>所见即所得 16Mbps 高清直出：</strong>首帧即精装封面，上下同色渐变铺满 9:16 屏幕，杜绝黑边与画质压缩。</li>
-              <li><strong>大画幅自由排版与草稿箱：</strong>8 种放大版式（焦点主副、错落四格、错位画廊、镜像双拼、阶梯扇展等），支持保存草稿与一键新建清空。</li>
-              <li><strong>600 DPI 实体精印底子：</strong>所有卡片同步支持 63×88mm 实体标准 4 层 PSD 工程包导出。</li>
+              <li><strong>完整成品卡原比例落位：</strong>画册内页直接陈列杂志封面、PAWPEYE、拍立得与经典闪卡等完整成品卡，保留真实 63×88 比例、微倾角度、落地投影与手写铅笔寄语。</li>
+              <li><strong>电影级暗场聚光推镜：</strong>全页熄灯瞬间聚光锁定单卡，短暂停顿凝视后，整页平滑移动居中并推近放大至满屏典藏赏析。</li>
+              <li><strong>大画幅自由排版与草稿箱：</strong>8 种放大版式（焦点主副、错落四格、错位画廊、阶梯扇展、镜像双拼等），支持保存草稿与一键新建清空。</li>
             </ul>
           </div>
         </div>
       </div>
     </section>
+
+    <!-- 电影级暗场聚光推镜全屏舞台 -->
+    <div class="cinema-stage" id="cinema-spotlight-stage" hidden role="dialog" aria-modal="true" aria-label="电影级聚光灯推镜展示">
+      <div class="cinema-blackout" id="cinema-blackout"></div>
+      <div class="cinema-camera-world" id="cinema-camera-world"></div>
+      <canvas class="cinema-light-canvas" id="cinema-light-canvas" aria-hidden="true"></canvas>
+      <div class="cinema-vignette" aria-hidden="true"></div>
+      <div class="cinema-hud cinema-hud--top" id="cinema-hud-top">
+        <div class="cinema-hud-meta">
+          <span class="cinema-hud-badge">☀ CINEMA SPOTLIGHT · 电影级聚光推镜</span>
+          <strong id="cinema-hud-title">奶牛霸王 · PAWPEYE 城市萌宠生活志</strong>
+        </div>
+        <div class="cinema-hud-actions">
+          <button type="button" class="btn btn--ghost btn--sm" id="btn-cinema-replay">↻ 重播镜头</button>
+          <button type="button" class="btn btn--gold btn--sm" id="btn-cinema-close">退回画册</button>
+        </div>
+      </div>
+      <div class="cinema-hud cinema-hud--bottom" id="cinema-hud-bottom">
+        <span>熄灯落光 → 0.48s 悬念停顿 → 整页居中推镜放大 · 拖动卡片可微调 3D 顶光视角</span>
+      </div>
+    </div>
+
+    <!-- 画册卡片弹出 3D 赏析弹窗 -->
+    <div class="album-pop-modal" id="album-pop-modal" hidden role="dialog" aria-modal="true" aria-label="画册卡片 3D 赏析">
+      <div class="album-pop-backdrop" id="album-pop-backdrop"></div>
+      <div class="album-pop-beam" id="album-pop-beam" aria-hidden="true"></div>
+      <div class="album-pop-content">
+        <div class="album-pop-top">
+          <div>
+            <strong id="album-pop-title">奶膘大橘</strong>
+            <span id="album-pop-sub">3D 悬浮赏析 · 拖动卡片体验立体倾角</span>
+          </div>
+          <button type="button" class="btn btn--gold btn--sm" id="btn-album-pop-close">放回相册</button>
+        </div>
+        <div class="album-pop-stage" id="album-pop-stage">
+          <div class="album-pop-card-wrap" id="album-pop-card-wrap"></div>
+        </div>
+        <div class="album-pop-modes" role="tablist" aria-label="切换卡片展示模式">
+          <button type="button" class="pill is-active" data-pop-mode="prism">❖ 3D 悬浮</button>
+          <button type="button" class="pill" data-pop-mode="spotlight">☀ 聚光灯展台</button>
+          <button type="button" class="pill" data-pop-mode="hologram">◈ 全息投影</button>
+        </div>
+      </div>
+    </div>
 
     <!-- ═══════════════ SECTION 3：官网内置完整 Web 制卡台 ═══════════════ -->
     <section class="section studio-embed-section" id="live-studio">
@@ -418,7 +664,7 @@
         <div class="section-head">
           <span class="section-kicker">64 BREEDS &amp; CROSS-PLATFORM PARITY</span>
           <h2 class="section-title">64 种全萌宠图鉴 · iOS / Android / Web 三端一致</h2>
-          <p class="section-lead">完整收录 5 大物种 64 种萌宠档案与 1200 米街道级隐私脱敏；三端统一 4 支开机轮播动画、统一落地「卡片定制」工坊、画质零妥协。</p>
+          <p class="section-lead">完整收录 5 大物种 64 种萌宠档案与 1200 米街道级隐私脱敏；三端统一 0.88 秒聚光开屏、极简 3 Tab 架构（卡片定制 / 萌宠图鉴 / 喵星档案）、Liquid Glass 触感体系与本地 0 成本动态表情包工坊。</p>
         </div>
 
         <div class="species-grid">
@@ -431,19 +677,19 @@
 
         <div class="platform-grid" id="platforms">
           <div class="platform-card">
-            <span class="platform-badge">iOS Native</span>
+            <span class="platform-badge">iOS Native · Liquid Glass</span>
             <h3>iPhone 原生客户端</h3>
-            <p>SwiftUI + Metal / CoreImage 硬件渲染管线，支持 4 支开机动画、2048px 纪念画册 16Mbps 视频导出与端侧 Vision 发丝精抠。</p>
+            <p>SwiftUI 立体液态玻璃体系 + Metal 渲染管线，0.88 秒聚光开屏、本地透明 GIF 招财猫表情包工坊、2048px 纪念画册与端侧 Vision 发丝精抠。</p>
           </div>
           <div class="platform-card">
-            <span class="platform-badge platform-badge--jade">Android Native</span>
+            <span class="platform-badge platform-badge--jade">Android Native · Compose</span>
             <h3>Android 原生客户端</h3>
-            <p>Jetpack Compose + 硬件 MediaCodec Surface 编码，预烘焙舞台图层高速直出，与 iOS 保持一致的开机体验与画册成片画质。</p>
+            <p>Jetpack Compose Liquid Glass 触感引擎 + 纯 Kotlin GIF89a 表情包编码 + 硬件 MediaCodec 画册直出，与 iOS 保持一致的 3 Tab 极简体验。</p>
           </div>
           <div class="platform-card platform-card--featured">
             <span class="platform-badge platform-badge--gold">Web Studio · 官网内置</span>
             <h3>Web 在线制卡台（免安装）</h3>
-            <p>端侧 U²-Net 神经网络精抠 + Three.js 3D 展厅 + 3D 纪念画册 + 600DPI 4 层 PSD 工程包导出，支持云端账号三端同步。</p>
+            <p>端侧 U²-Net 精抠 + 纯 JS 透明 GIF 动态表情包工坊 + Three.js 3D 展厅 + 3D 纪念画册 + 600DPI 4 层 PSD 工程包导出，云端三端同步。</p>
             <div class="platform-actions">
               <a class="btn btn--gold btn--sm" href="#live-studio">在官网内体验</a>
               <a class="btn btn--ghost btn--sm" id="link-direct-web" href="../index.html" target="_blank" rel="noopener">新窗口打开 ↗</a>

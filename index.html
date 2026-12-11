@@ -26,18 +26,21 @@
 </head>
 
 <body>
-  <!-- 开屏随机启动动画遮罩（1:1 复刻 iOS 4 支轮播，点击跳过，播完平滑淡出进入卡片定制） -->
-  <div id="launch-splash-overlay" style="position:fixed;inset:0;z-index:9999;background:#0a0f1f;display:flex;align-items:center;justify-content:center;opacity:1;transition:opacity 0.28s ease-out;cursor:pointer;" aria-label="启动动画，轻触跳过">
-    <video id="launch-splash-video" autoplay muted playsinline preload="auto" style="width:100%;height:100%;object-fit:cover;pointer-events:none;"></video>
+  <!-- 液态玻璃 0.88 秒聚光开屏（与 iOS/Android 1:1 同步，轻触跳过，无冗余特效） -->
+  <div id="launch-splash-overlay" class="spotlight-splash" aria-label="启动聚光动画，轻触跳过">
+    <div class="spotlight-splash__beam" aria-hidden="true"></div>
+    <div class="spotlight-splash__core">
+      <div class="spotlight-splash__badge">
+        <img src="assets/app-icon.png" alt="抓宠大作战" class="spotlight-splash__icon" />
+      </div>
+      <strong class="spotlight-splash__title">抓宠大作战</strong>
+      <span class="spotlight-splash__sub">CATCHPET · LIQUID GLASS STUDIO</span>
+    </div>
   </div>
   <div class="app-shell">
-    <!-- 顶部仅桌面端保留 4 栏目纯切页导航；全面移除同步账号、设置与制作传图栏 -->
+    <!-- 顶部仅桌面端保留 3 栏目纯切页导航（已移除抓拍萌宠） -->
     <header class="topbar">
       <nav class="desktop-tabs" aria-label="主功能切换">
-        <button type="button" class="nav-pill" data-tab="capture">
-          <span class="nav-pill__dot" aria-hidden="true"></span>
-          抓拍萌宠
-        </button>
         <button type="button" class="nav-pill is-active" data-tab="studio">
           卡片定制
         </button>
@@ -55,105 +58,7 @@
     <!-- 主内容滚动视图容器（各 Tab 独立视图，保持干净无串扰） -->
     <main class="workspace" id="workspace">
 
-      <!-- ═══════════════════════ VIEW 0: 抓拍萌宠（默认首页 · 实时相机 + 零食投喂台） ═══════════════════════ -->
-      <section class="view" id="view-capture" aria-label="抓拍萌宠">
-        <div class="capture-shell">
-          <div class="capture-viewport" id="capture-viewport">
-            <video id="capture-video" autoplay playsinline muted></video>
-
-            <!-- 当浏览器未开启实时流（如 HTTP 局域网/未授权/无摄像头）时的清晰兜底台 -->
-            <div class="capture-standby" id="capture-standby">
-              <div class="capture-standby__visual" aria-hidden="true">
-                <img src="assets/cat-orange.png" alt="">
-              </div>
-              <p class="capture-standby__msg" id="capture-standby-msg">正在准备相机取景器…</p>
-              <div class="capture-standby__actions">
-                <button type="button" class="btn-jade-sm" id="btn-enable-camera">开启实时相机</button>
-                <button type="button" class="btn-chip" id="btn-demo-capture">直接试拍示范猫</button>
-              </div>
-            </div>
-
-            <!-- 顶部透明悬浮状态栏 -->
-            <div class="capture-hud-top">
-              <div class="capture-pill capture-pill--buff" id="capture-buff-pill" hidden>
-                <span id="capture-buff-text">已投喂 HP+0</span>
-              </div>
-              <div class="capture-hud-right">
-                <button type="button" class="capture-torch-btn" id="btn-toggle-torch" title="开关补光灯" hidden>
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1"
-                    aria-hidden="true">
-                    <path d="M13 2 4 14h7l-1 8 10-12h-7l0-8Z" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-
-            <!-- 取景对焦黄金角标框 -->
-            <div class="capture-reticle" id="capture-reticle">
-              <span class="reticle-corner reticle-corner--tl"></span>
-              <span class="reticle-corner reticle-corner--tr"></span>
-              <span class="reticle-corner reticle-corner--bl"></span>
-              <span class="reticle-corner reticle-corner--br"></span>
-              <div class="reticle-tip" id="capture-reticle-tip">
-                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"
-                  aria-hidden="true">
-                  <rect x="3" y="5" width="18" height="14" rx="3" />
-                  <circle cx="12" cy="12" r="2.2" />
-                </svg>
-                <span id="reticle-tip-text">将萌宠置于框内 · 智能连拍选优</span>
-              </div>
-              <div class="reticle-cross" aria-hidden="true">+</div>
-            </div>
-
-            <!-- 零食飞入抛投特效层 -->
-            <div class="capture-fx-layer" id="capture-fx-layer" aria-hidden="true"></div>
-          </div>
-
-          <!-- 喵星 / 汪星投喂区 -->
-          <div class="capture-feed-bay">
-            <div class="capture-feed-head">
-              <div class="capture-feed-badge" id="capture-feed-badge">
-                <span class="feed-dot" aria-hidden="true"></span>
-                <span>喵星投喂区 · 投喂诱捕进入卡牌</span>
-              </div>
-              <button type="button" class="btn-species-switch" id="btn-toggle-snack-species">
-                换狗狗零食 🐶
-              </button>
-            </div>
-            <div class="snack-grid" id="capture-snack-grid"></div>
-          </div>
-
-          <!-- 底部大快门操控坞 -->
-          <div class="capture-shutter-dock">
-            <button type="button" class="shutter-side-btn" id="btn-capture-album">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
-                aria-hidden="true">
-                <rect x="3" y="4" width="18" height="16" rx="3" />
-                <circle cx="9" cy="10" r="1.6" />
-                <path d="m21 16-5-5L7 20" />
-              </svg>
-              <span>相册制卡</span>
-            </button>
-
-            <button type="button" class="shutter-main-btn" id="btn-shutter" aria-label="抓拍萌宠">
-              <span class="shutter-main-btn__core">
-                <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true">
-                  <path
-                    d="M9 4 7.17 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.17L15 4H9Zm3 13a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Z" />
-                </svg>
-              </span>
-            </button>
-
-            <button type="button" class="shutter-side-btn is-on" id="btn-capture-ai">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
-                aria-hidden="true">
-                <path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z" />
-              </svg>
-              <span id="capture-ai-label">云端识宠</span>
-            </button>
-          </div>
-        </div>
-      </section>
+      <!-- 已精简架构：移除抓拍萌宠，默认直达全定制制卡工坊 -->
 
       <!-- ═══════════════════════ VIEW 1: 全定制制卡工坊 ═══════════════════════ -->
       <section class="view is-active" id="view-studio" aria-label="全定制制卡工坊">
@@ -164,6 +69,9 @@
             <span>自由混搭边框 · 场景 · 箔纹 · 图标 · 4K</span>
           </div>
           <div class="studio-ios-bar__actions">
+            <button type="button" class="studio-mini-pill studio-mini-pill--sticker" id="btn-studio-open-stickers">
+              <span>🐾 表情包</span>
+            </button>
             <label class="studio-mini-pill" for="photo-file-input" id="btn-studio-upload">
               <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1"
                 aria-hidden="true">
@@ -640,7 +548,10 @@
         <div class="dex-wrap">
           <div class="dex-header" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
             <h2 style="margin:0;">萌宠图鉴</h2>
-            <button type="button" class="dex-tool-pill" id="btn-open-memory-album" style="background:rgba(255,184,26,0.18);border-color:rgba(255,184,26,0.55);color:#ffb81a;font-weight:800;">📖 制作画册</button>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button type="button" class="dex-tool-pill dex-tool-pill--sticker" id="btn-dex-open-stickers">🐾 表情包</button>
+              <button type="button" class="dex-tool-pill" id="btn-open-memory-album" style="background:rgba(255,184,26,0.18);border-color:rgba(255,184,26,0.55);color:#ffb81a;font-weight:800;">📖 制作画册</button>
+            </div>
           </div>
 
           <!-- 收集仪表盘（1:1 复刻 iOS 双行结构：上行环+主信息+达成率，下行独立物种胶囊条） -->
@@ -693,11 +604,15 @@
             </div>
           </div>
 
-          <!-- 模式切换条：我的闪卡 vs 全套 64 种图鉴名录 -->
+          <!-- 模式切换条：闪卡 · 表情 · 画册 · 图鉴名录 -->
           <div class="dex-mode-bar" id="dex-mode-bar">
             <button type="button" class="dex-mode-btn is-active" data-dex-mode="cards">
               <span>🗂</span>
-              <span id="dex-mode-cards-label">我的闪卡 (0)</span>
+              <span id="dex-mode-cards-label">闪卡 (0)</span>
+            </button>
+            <button type="button" class="dex-mode-btn" data-dex-mode="stickers">
+              <span>🐾</span>
+              <span id="dex-mode-stickers-label">表情 (0)</span>
             </button>
             <button type="button" class="dex-mode-btn" data-dex-mode="albums">
               <span>📖</span>
@@ -705,7 +620,7 @@
             </button>
             <button type="button" class="dex-mode-btn" data-dex-mode="catalog">
               <span>⊞</span>
-              <span id="dex-mode-catalog-label">全套图鉴名录 · 共 64 种</span>
+              <span id="dex-mode-catalog-label">图鉴名录</span>
             </button>
           </div>
 
@@ -755,6 +670,9 @@
             <div class="dex-catalog-grid" id="dex-catalog-grid"></div>
           </div>
 
+          <!-- 已保存动态表情包资产墙 -->
+          <div id="dex-stickers-wall" class="dex-stickers-wall" hidden></div>
+
           <!-- 已封印纪念画册墙 -->
           <div id="dex-albums-wall" hidden>
             <div class="ma-saved-grid" id="dex-albums-grid"></div>
@@ -795,7 +713,7 @@
                 <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm6 3.5-1.2 3.1L7.7 12l3.1 1.2L12 16.3l1.2-3.1 3.1-1.2-3.1-1.2L12 7.5Z"/></svg>
               </span>
               <strong id="profile-stat-cards">0 张</strong>
-              <span>抓拍全息闪卡</span>
+              <span>典藏全息闪卡</span>
             </div>
             <div class="profile-stat-card">
               <span class="profile-stat-icon profile-stat-icon--pink" aria-hidden="true">
@@ -875,16 +793,8 @@
       </section>
     </main>
 
-    <!-- 底部原生态浮动 TabBar（与 iOS 端 1:1 对齐 4 个核心入口） -->
+    <!-- 底部原生态液态玻璃浮动 TabBar（与 iOS/Android 1:1 对齐 3 个核心入口） -->
     <nav class="mobile-tabbar" aria-label="底部主导航">
-      <button type="button" class="m-tab" data-tab="capture">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
-          aria-hidden="true">
-          <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M4 16v2a2 2 0 0 0 2 2h2M16 20h2a2 2 0 0 0 2-2v-2" />
-          <circle cx="12" cy="12" r="3" />
-        </svg>
-        <span>抓拍萌宠</span>
-      </button>
       <button type="button" class="m-tab is-active" data-tab="studio">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1279,7 +1189,7 @@
       <div class="legal-consent-box">
         <p>为保障您的个人信息与宠物安全，请在使用前了解：</p>
         <ul>
-          <li>相机与本地图片权限仅在您主动抓拍或传图制卡时调用，拒绝不影响浏览图鉴。</li>
+          <li>相机与本地图片权限仅在您主动传图制卡或制作动态表情包时调用，拒绝不影响浏览图鉴。</li>
           <li>街区定位默认关闭；仅在您授权后按约 1200 米街道级脱敏展示，绝不暴露门牌号。</li>
           <li>部分品种识别、技能文案与抠图由 AI 辅助生成，仅供娱乐参考。</li>
           <li>您可随时在「云端账号面板」查看信息清单或一键注销账号并清除云端数据。</li>
